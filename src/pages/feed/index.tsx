@@ -13,6 +13,7 @@ import { MatchOverlay } from "../../components/match";
 import { preloadImage } from "../../components/match/preloadImage";
 import { FeedSkeleton } from "../../components/skeleton";
 import { normalizeFeedImages } from "../../utils/feedImages";
+import { normalizeHobbyList } from "./components/UserCard/tagLabels";
 import type {
   FeedImageEntry,
   FeedImagesMap,
@@ -128,9 +129,11 @@ const Feed = () => {
             preloadImage(pfp);
             setCurrPfp(pfp);
           }
-          const hobbies = data?.user?.hobbies ?? data?.hobbies;
-          if (Array.isArray(hobbies)) {
-            setViewerHobbies(hobbies.filter((h: unknown) => typeof h === "string"));
+          const hobbies = normalizeHobbyList(
+            data?.user?.hobbies ?? data?.hobbies
+          );
+          if (hobbies.length) {
+            setViewerHobbies(hobbies);
           }
         })
         .catch((err) => {

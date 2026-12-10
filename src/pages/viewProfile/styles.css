@@ -6,18 +6,16 @@
   width: 100%;
   max-width: var(--pp-layout-max-card);
   height: 100%;
+  max-height: 100%;
   min-height: 0;
   margin: 0 auto;
   padding: 0 var(--pp-space-3) 0;
   box-sizing: border-box;
   background: var(--pp-color-bg-app);
   color: var(--pp-color-text-primary);
-  overflow-x: hidden;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  /* Content scrolls under the fixed nav; pad so the end can clear it. */
-  padding-bottom: calc(var(--pp-layout-nav-clearance) + var(--pp-space-4));
+  /* Own scroll lives inside the card (same as feed), not the page. */
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .pp-view-profile__chrome {
@@ -90,27 +88,26 @@
   outline-offset: 2px;
 }
 
-.pp-view-profile .userFeedCardDiv {
+/* Card fills remaining height under chrome; internal scroll matches feed. */
+.pp-view-profile__card {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.pp-view-profile__card > .userFeedCardDiv {
   width: 100%;
   max-width: none;
-  height: auto;
-  max-height: none;
+  height: 100%;
+  max-height: 100%;
   margin: 0;
 }
 
-.pp-view-profile .userFeedCardClip,
+/* Feed uses ActionBar padding; profile needs the same nav clearance at scroll end. */
 .pp-view-profile .userFeedCardScroll {
-  flex: none;
-  min-height: 0;
-  height: auto;
-  overflow: visible;
-}
-
-.pp-view-profile .userFeedCardDiv .pp-swipe-card {
-  flex: none;
-  height: auto;
-  min-height: 0;
-  overflow: visible;
+  padding-bottom: calc(var(--pp-layout-nav-clearance) + var(--pp-space-4));
 }
 
 .pp-view-profile .viewProfile {

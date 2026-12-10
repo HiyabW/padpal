@@ -56,7 +56,6 @@ const ViewProfile = () => {
   const [user, setUser] = React.useState<FeedUser | null>(null);
   const [images, setImages] = React.useState<FeedImageEntry[]>([]);
   const [users, setUsers] = React.useState<FeedUsersMap>({});
-  const [viewerHobbies, setViewerHobbies] = React.useState<string[]>([]);
   const [loadError, setLoadError] = React.useState(false);
 
   const previewMode =
@@ -87,7 +86,6 @@ const ViewProfile = () => {
       setUser(fixture);
       setUsers({ [fixture.email]: fixture });
       setImages(PREVIEW_IMAGES);
-      setViewerHobbies(['fashion', 'photography', 'hiking']);
       setLoadError(false);
       return;
     }
@@ -118,35 +116,11 @@ const ViewProfile = () => {
         setUser(fetchedUser);
         setUsers({ [fetchedUser.email]: fetchedUser });
         setImages(normalizeFeedImages(data?.images, fetchedUser.email));
-        const hobbies = data?.user?.hobbies ?? data?.hobbies;
-        // When viewing someone else, pull the viewer's hobbies for shared chips.
-        if (String(fetchedUser._id) === String(authUser?.id) && Array.isArray(hobbies)) {
-          setViewerHobbies(hobbies.filter((h: unknown) => typeof h === 'string'));
-        }
       })
       .catch((err) => {
         console.log(err);
         if (!cancelled) setLoadError(true);
       });
-
-    // Always load the signed-in user's hobbies for shared-interest chips.
-    if (authUser?.id && String(profileId) !== String(authUser.id)) {
-      apiFetch('/feed/getUser', {
-        method: 'POST',
-        body: JSON.stringify({}),
-      })
-        .then((r) => r.json())
-        .then((data) => {
-          if (cancelled) return;
-          const hobbies = data?.user?.hobbies ?? data?.hobbies;
-          if (Array.isArray(hobbies)) {
-            setViewerHobbies(
-              hobbies.filter((h: unknown) => typeof h === 'string')
-            );
-          }
-        })
-        .catch(() => {});
-    }
 
     return () => {
       cancelled = true;
@@ -158,7 +132,6 @@ const ViewProfile = () => {
     previewMode,
     previewAsOther,
     isAuthenticated,
-    authUser?.id,
   ]);
 
   return (
@@ -197,14 +170,15 @@ const ViewProfile = () => {
       </header>
 
       {user ? (
-        <UserCard
-          user={user}
-          users={users}
-          setUsers={setUsers}
-          images={images}
-          feedOrViewProfile="view profile"
-          viewerHobbies={viewerHobbies}
-        />
+        <div className="pp-view-profile__card">
+          <UserCard
+            user={user}
+            users={users}
+            setUsers={setUsers}
+            images={images}
+            feedOrViewProfile="view profile"
+          />
+        </div>
       ) : loadError ? (
         <p className="pp-view-profile__status">Couldn’t load this profile.</p>
       ) : (
