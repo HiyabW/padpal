@@ -6,7 +6,6 @@ import Feed from './pages/feed';
 import Chat from './pages/chat';
 import NavBar from './components/navBar';
 import ViewProfile from './pages/viewProfile';
-import EditProfile from './pages/editProfile';
 import React, { useEffect } from 'react';
 import Cookies from 'js-cookie';
 import { apiFetch } from './utils/apiFetch';
@@ -49,7 +48,6 @@ function App() {
           <Route exact path='/feed' element={<Feed />} />
           <Route exact path='/chat' element={<Chat />} />
           <Route exact path='/viewProfile' element={<ViewProfile />} />
-          <Route exact path='/editProfile' element={<EditProfile />} />
         </Routes>
     </>
   );

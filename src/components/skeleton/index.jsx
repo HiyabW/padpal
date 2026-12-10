@@ -137,38 +137,6 @@ export const ChatSkeleton = () => (
   </div>
 );
 
-export const EditProfileSkeleton = () => (
-  <div
-    className="pp-skeleton-screen pp-skeleton-screen--fill"
-    role="status"
-    aria-label="Loading profile editor"
-  >
-    <div className="pp-skeleton-edit">
-      <Skeleton width="55%" height="2.25rem" />
-      <div className="pp-skeleton-edit__photos">
-        <Skeleton variant="rounded" />
-        <Skeleton variant="rounded" />
-        <Skeleton variant="rounded" />
-      </div>
-      <Skeleton width="30%" height="1rem" style={{ alignSelf: "center" }} />
-      <div className="pp-skeleton-edit__fields">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div className="pp-skeleton-edit__field" key={i}>
-            <Skeleton width="80%" height="1rem" />
-            <Skeleton width="100%" height="2.5rem" variant="rounded" />
-          </div>
-        ))}
-      </div>
-      <Skeleton
-        width="8rem"
-        height="2.75rem"
-        variant="pill"
-        style={{ alignSelf: "flex-end" }}
-      />
-    </div>
-  </div>
-);
-
 export const SignInSkeleton = () => (
   <div
     className="pp-skeleton-signin"
