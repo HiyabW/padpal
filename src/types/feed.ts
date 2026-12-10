@@ -1,4 +1,5 @@
 export type FeedPrompt = {
+  id?: string;
   prompt: string;
   answer: string;
   emoji?: string;

@@ -8,14 +8,14 @@ import {
 import { buildSlimSurveyPayload } from './submit';
 import type { OnboardingAnswers } from './types';
 
-describe('slim onboarding steps (KAN-11)', () => {
-  test('defines nine required steps with unique ids', () => {
-    expect(ONBOARDING_STEPS).toHaveLength(9);
+describe('slim onboarding steps (KAN-11 / KAN-67)', () => {
+  test('defines ten required steps with unique ids', () => {
+    expect(ONBOARDING_STEPS).toHaveLength(10);
     const ids = ONBOARDING_STEPS.map((step) => step.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test('starts with username, phone, then SMS verify (KAN-58 / KAN-59)', () => {
+  test('ends with required fun prompt after budget (KAN-67)', () => {
     expect(ONBOARDING_STEPS.map((step) => step.id)).toEqual([
       'username',
       'phone',
@@ -26,6 +26,7 @@ describe('slim onboarding steps (KAN-11)', () => {
       'genderPreferences',
       'city',
       'budget',
+      'funPrompt',
     ]);
   });
 
@@ -43,7 +44,7 @@ describe('slim onboarding steps (KAN-11)', () => {
     expect(isValidPhone('0619772543')).toBe(false);
   });
 
-  test('builds slim survey payload', () => {
+  test('builds slim survey payload with required fun prompt', () => {
     const answers: OnboardingAnswers = {
       age: new Date(2000, 3, 9),
       agePreferences: { min: 21, max: 30 },
@@ -55,6 +56,10 @@ describe('slim onboarding steps (KAN-11)', () => {
       phone: '6619772543',
       phoneCode: '',
       phoneVerified: true,
+      funPromptAnswer: 'pineapple on pizza is elite',
+      funPromptId: 'hear-me-out',
+      funPromptEmoji: '🌶️',
+      funPromptLabel: 'My biggest hear me out...',
     };
 
     expect(buildSlimSurveyPayload(answers)).toEqual({
@@ -66,6 +71,14 @@ describe('slim onboarding steps (KAN-11)', () => {
       genderPreferences: ['Women', 'Men'],
       username: 'ada_lovelace',
       phone: '6619772543',
+      prompts: [
+        {
+          id: 'hear-me-out',
+          emoji: '🌶️',
+          prompt: 'My biggest hear me out...',
+          answer: 'pineapple on pizza is elite',
+        },
+      ],
     });
   });
 });

@@ -1,10 +1,18 @@
 import { apiFetch } from '../../api/client';
+import { REQUIRED_SIGNUP_PROMPT_ID } from '../../api/prompts';
 import { ageFromBirthday } from './steps';
 import type { OnboardingAnswers, SlimSurveyPayload } from './types';
 
 export function buildSlimSurveyPayload(answers: OnboardingAnswers): SlimSurveyPayload {
   if (!answers.age) {
     throw new Error('Birthday is required');
+  }
+
+  const promptId = answers.funPromptId || REQUIRED_SIGNUP_PROMPT_ID;
+  const promptLabel = answers.funPromptLabel || 'My biggest hear me out...';
+  const promptAnswer = answers.funPromptAnswer.trim();
+  if (!promptAnswer) {
+    throw new Error('Fun prompt answer is required');
   }
 
   return {
@@ -16,6 +24,14 @@ export function buildSlimSurveyPayload(answers: OnboardingAnswers): SlimSurveyPa
     genderPreferences: answers.genderPreferences,
     username: answers.username.replace(/^@/, '').toLowerCase(),
     phone: answers.phone,
+    prompts: [
+      {
+        id: promptId,
+        emoji: answers.funPromptEmoji || '🌶️',
+        prompt: promptLabel,
+        answer: promptAnswer,
+      },
+    ],
   };
 }
 

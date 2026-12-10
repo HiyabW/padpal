@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
@@ -6,13 +6,21 @@ import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
+import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import { useAuth } from '../../../context/AuthContext';
-import { apiFetch } from '../../../api/client';
+import { apiFetch, ApiError } from '../../../api/client';
+import {
+  FALLBACK_PROMPT_CATALOG,
+  REQUIRED_SIGNUP_PROMPT_ID,
+  buildPromptAnswersPayload,
+  fetchPromptCatalog,
+  type PromptCatalogEntry,
+} from '../../../api/prompts';
 import { ROUTES, appNavigate } from '../../../navigation';
-import type { FeedUser } from '../../../types/feed';
+import type { FeedPrompt, FeedUser } from '../../../types/feed';
 import './ProfileSettingsSheet.css';
 
 export type ProfileSettingsSheetProps = {
@@ -28,6 +36,7 @@ type Panel =
   | 'verify'
   | 'password'
   | 'profile'
+  | 'prompts'
   | 'notifications'
   | 'privacy';
 
@@ -37,6 +46,7 @@ const PANEL_TITLES: Record<Panel, string> = {
   verify: 'Verify identity',
   password: 'Change password',
   profile: 'Edit bio & details',
+  prompts: 'Fun questions',
   notifications: 'Notifications',
   privacy: 'Privacy & safety',
 };
@@ -49,6 +59,43 @@ function isIdentityIncomplete(user: FeedUser | null): boolean {
     user.facialVerification === true ||
     user.facialVerification === 'complete'
   );
+}
+
+function apiErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ApiError) return err.message || fallback;
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
+function answersFromUserPrompts(
+  catalog: PromptCatalogEntry[],
+  prompts: FeedPrompt[] | undefined
+): Record<string, string> {
+  const next: Record<string, string> = {};
+  for (const entry of catalog) {
+    next[entry.id] = '';
+  }
+  if (!Array.isArray(prompts)) return next;
+  for (const item of prompts) {
+    if (!item) continue;
+    const byId =
+      typeof item.id === 'string'
+        ? catalog.find((entry) => entry.id === item.id)
+        : undefined;
+    const byPrompt = catalog.find((entry) => entry.prompt === item.prompt);
+    const match = byId || byPrompt;
+    if (!match) continue;
+    next[match.id] = String(item.answer || '');
+  }
+  return next;
+}
+
+function promptsSublabel(user: FeedUser | null): string {
+  const count = Array.isArray(user?.prompts)
+    ? user.prompts.filter((p) => String(p?.answer || '').trim()).length
+    : 0;
+  if (!count) return 'Answer prepicked funny prompts';
+  return `${count} answered`;
 }
 
 type RowProps = {
@@ -125,6 +172,11 @@ function ProfileSettingsSheet({
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [bio, setBio] = useState(String(user?.bio || ''));
+  const [promptCatalog, setPromptCatalog] = useState<PromptCatalogEntry[]>(
+    FALLBACK_PROMPT_CATALOG
+  );
+  const [promptAnswers, setPromptAnswers] = useState<Record<string, string>>({});
+  const [catalogLoading, setCatalogLoading] = useState(false);
   const [status, setStatus] = useState<{ type: 'error' | 'success'; message: string } | null>(
     null
   );
@@ -135,6 +187,22 @@ function ProfileSettingsSheet({
     () => isIdentityIncomplete(user),
     [user]
   );
+
+  useEffect(() => {
+    if (!open || panel !== 'prompts') return undefined;
+    let cancelled = false;
+    (async () => {
+      setCatalogLoading(true);
+      const catalog = await fetchPromptCatalog();
+      if (cancelled) return;
+      setPromptCatalog(catalog.prompts);
+      setPromptAnswers(answersFromUserPrompts(catalog.prompts, user?.prompts));
+      setCatalogLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, panel, user?.prompts]);
 
   if (!open) return null;
 
@@ -167,6 +235,9 @@ function ProfileSettingsSheet({
     resetTransient();
     if (next === 'email') setEmail(String(user?.email || ''));
     if (next === 'profile') setBio(String(user?.bio || ''));
+    if (next === 'prompts') {
+      setPromptAnswers(answersFromUserPrompts(promptCatalog, user?.prompts));
+    }
     setPanel(next);
   };
 
@@ -201,10 +272,10 @@ function ProfileSettingsSheet({
     } catch (err) {
       setStatus({
         type: 'error',
-        message:
-          err instanceof Error
-            ? err.message
-            : 'Email change isn’t available yet (KAN-63).',
+        message: apiErrorMessage(
+          err,
+          'Email change isn’t available yet (KAN-63).'
+        ),
       });
     } finally {
       setBusy(false);
@@ -240,10 +311,10 @@ function ProfileSettingsSheet({
     } catch (err) {
       setStatus({
         type: 'error',
-        message:
-          err instanceof Error
-            ? err.message
-            : 'Password change isn’t available yet (KAN-61).',
+        message: apiErrorMessage(
+          err,
+          'Password change isn’t available yet (KAN-61).'
+        ),
       });
     } finally {
       setBusy(false);
@@ -268,8 +339,46 @@ function ProfileSettingsSheet({
     } catch (err) {
       setStatus({
         type: 'error',
-        message:
-          err instanceof Error ? err.message : 'Could not save profile details.',
+        message: apiErrorMessage(err, 'Could not save profile details.'),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitPrompts(event: React.FormEvent) {
+    event.preventDefault();
+    const prompts = buildPromptAnswersPayload(promptCatalog, promptAnswers);
+    const requiredId =
+      promptCatalog.find((entry) => entry.required)?.id || REQUIRED_SIGNUP_PROMPT_ID;
+    if (!prompts.some((entry) => entry.id === requiredId)) {
+      setStatus({
+        type: 'error',
+        message: 'Keep an answer for the required fun question.',
+      });
+      return;
+    }
+
+    setBusy(true);
+    setStatus(null);
+    try {
+      const response = await apiFetch('/auth/survey', {
+        method: 'POST',
+        body: JSON.stringify({ prompts }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.message || data.error || 'Could not save prompts.');
+      }
+      setStatus({ type: 'success', message: 'Fun questions updated.' });
+      if (user) onUserUpdated?.({ ...user, prompts });
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(
+          err,
+          'Fun questions need the prompt catalog API (KAN-66).'
+        ),
       });
     } finally {
       setBusy(false);
@@ -296,10 +405,10 @@ function ProfileSettingsSheet({
       setDeleteConfirm(false);
       setStatus({
         type: 'error',
-        message:
-          err instanceof Error
-            ? err.message
-            : 'Delete account isn’t available yet (KAN-61).',
+        message: apiErrorMessage(
+          err,
+          'Delete account isn’t available yet (KAN-61).'
+        ),
       });
     }
   }
@@ -362,6 +471,12 @@ function ProfileSettingsSheet({
                   label="Edit bio & details"
                   icon={<PhotoCameraOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('profile')}
+                />
+                <SettingsRow
+                  label="Fun questions"
+                  sublabel={promptsSublabel(user)}
+                  icon={<ChatBubbleOutlineRoundedIcon fontSize="small" />}
+                  onClick={() => openPanel('prompts')}
                 />
               </div>
             </section>
@@ -538,6 +653,54 @@ function ProfileSettingsSheet({
               disabled={busy}
             >
               {busy ? 'Saving…' : 'Save bio'}
+            </button>
+          </form>
+        ) : null}
+
+        {panel === 'prompts' ? (
+          <form className="pp-profile-settings__panel" onSubmit={submitPrompts}>
+            <p className="pp-profile-settings__hint">
+              Answer prepicked funny questions for your feed card. The required
+              signup prompt must stay answered; leave others blank to hide them.
+            </p>
+            {catalogLoading ? (
+              <p className="pp-profile-settings__hint">Loading catalog…</p>
+            ) : null}
+            {promptCatalog.map((entry) => (
+              <label key={entry.id} className="pp-profile-settings__field">
+                <span>
+                  {entry.emoji ? `${entry.emoji} ` : ''}
+                  {entry.prompt}
+                  {entry.required ? ' (required)' : ''}
+                </span>
+                <textarea
+                  value={promptAnswers[entry.id] || ''}
+                  rows={3}
+                  maxLength={280}
+                  placeholder="Your answer"
+                  onChange={(e) =>
+                    setPromptAnswers((prev) => ({
+                      ...prev,
+                      [entry.id]: e.target.value,
+                    }))
+                  }
+                  required={entry.required}
+                />
+              </label>
+            ))}
+            {status ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              className="pp-profile-settings__submit"
+              disabled={busy || catalogLoading}
+            >
+              {busy ? 'Saving…' : 'Save answers'}
             </button>
           </form>
         ) : null}
