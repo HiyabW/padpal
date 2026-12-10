@@ -13,6 +13,9 @@ import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import PhotoCameraOutlinedIcon from "@mui/icons-material/PhotoCameraOutlined";
+import CollectionsOutlinedIcon from "@mui/icons-material/CollectionsOutlined";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import PrivacyTipOutlinedIcon from "@mui/icons-material/PrivacyTipOutlined";
@@ -42,6 +45,7 @@ const PANEL_TITLES = {
   email: "Change email",
   verify: "Verify identity",
   profile: "Edit bio & details",
+  photos: "Edit photos",
   password: "Change password",
   notifications: "Notifications",
   privacy: "Privacy & safety",
@@ -98,6 +102,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [bio, setBio] = useState(user?.bio || "");
+  const [photos, setPhotos] = useState([]);
   const [status, setStatus] = useState(null);
   const [busy, setBusy] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -131,11 +136,55 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
     setPanel("menu");
   };
 
-  const openPanel = (next) => {
+  const openPanel = async (next) => {
     resetTransient();
     if (next === "email") setEmail(user?.email || "");
     if (next === "profile") setBio(user?.bio || "");
+    if (next === "photos") {
+      setPanel(next);
+      setBusy(true);
+      try {
+        const response = await apiFetch("/feed/getUser", {
+          method: "POST",
+          body: JSON.stringify({}),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(
+            data.message || data.error?.message || "Could not load photos."
+          );
+        }
+        const list = Array.isArray(data.images) ? data.images : [];
+        setPhotos(
+          [...list].sort((a, b) => {
+            const orderA = Number.isFinite(a?.order) ? a.order : 0;
+            const orderB = Number.isFinite(b?.order) ? b.order : 0;
+            return orderA - orderB;
+          })
+        );
+      } catch (err) {
+        setStatus({
+          type: "error",
+          message: err.message || "Could not load photos.",
+        });
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     setPanel(next);
+  };
+
+  const movePhoto = (index, direction) => {
+    setPhotos((prev) => {
+      const next = [...prev];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return prev;
+      const tmp = next[index];
+      next[index] = next[target];
+      next[target] = tmp;
+      return next;
+    });
   };
 
   async function submitChangeEmail(event) {
@@ -236,6 +285,49 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
     }
   }
 
+  async function submitPhotoOrder(event) {
+    event.preventDefault();
+    if (!photos.length) {
+      setStatus({ type: "error", message: "No photos to reorder." });
+      return;
+    }
+    setBusy(true);
+    setStatus(null);
+    try {
+      const response = await apiFetch("/images/reorder", {
+        method: "POST",
+        body: JSON.stringify({
+          imageIds: photos.map((photo) => photo._id),
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            data.error?.message ||
+            data.error ||
+            "Could not reorder photos."
+        );
+      }
+      if (Array.isArray(data.images)) {
+        setPhotos(data.images);
+      }
+      setStatus({
+        type: "success",
+        message: "Photo order saved. The first photo is your chat photo.",
+      });
+    } catch (err) {
+      setStatus({
+        type: "error",
+        message:
+          err.message ||
+          "Photo reorder isn’t available yet on the server. Backend ticket: KAN-69.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submitDeleteAccount() {
     setBusy(true);
     setStatus(null);
@@ -315,6 +407,12 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
                   label="Edit bio & details"
                   icon={<PhotoCameraOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel("profile")}
+                />
+                <SettingsRow
+                  label="Edit photos"
+                  sublabel="Reorder profile pictures"
+                  icon={<CollectionsOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel("photos")}
                 />
               </div>
             </section>
@@ -461,6 +559,66 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
               className="pp-settings-submit"
             >
               {busy ? "Saving…" : "Save bio"}
+            </Button>
+          </form>
+        )}
+
+        {panel === "photos" && (
+          <form className="pp-settings-panel" onSubmit={submitPhotoOrder}>
+            <p className="pp-settings-panel__hint">
+              Move photos up or down. The first photo is used as your chat
+              profile picture and leads the feed carousel.
+            </p>
+            {!photos.length && !busy && (
+              <p className="pp-settings-panel__hint">No photos uploaded yet.</p>
+            )}
+            <ul className="pp-settings-photo-list">
+              {photos.map((photo, index) => (
+                <li key={photo._id || photo.image} className="pp-settings-photo-row">
+                  <img
+                    src={photo.image}
+                    alt={`Profile photo ${index + 1}`}
+                    className="pp-settings-photo-thumb"
+                  />
+                  <div className="pp-settings-photo-meta">
+                    <span>{index === 0 ? "Primary photo" : `Photo ${index + 1}`}</span>
+                    <div className="pp-settings-photo-actions">
+                      <IconButton
+                        aria-label="Move photo up"
+                        size="small"
+                        disabled={busy || index === 0}
+                        onClick={() => movePhoto(index, -1)}
+                      >
+                        <ArrowUpwardIcon fontSize="inherit" />
+                      </IconButton>
+                      <IconButton
+                        aria-label="Move photo down"
+                        size="small"
+                        disabled={busy || index === photos.length - 1}
+                        onClick={() => movePhoto(index, 1)}
+                      >
+                        <ArrowDownwardIcon fontSize="inherit" />
+                      </IconButton>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {status && (
+              <p
+                className={`pp-settings-status pp-settings-status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            )}
+            <Button
+              type="submit"
+              variant="contained"
+              disableElevation
+              disabled={busy || photos.length < 2}
+              className="pp-settings-submit"
+            >
+              {busy ? "Saving…" : "Save order"}
             </Button>
           </form>
         )}
