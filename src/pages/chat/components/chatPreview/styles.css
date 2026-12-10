@@ -4,7 +4,7 @@
   gap: var(--pp-space-4);
   width: 100%;
   min-height: 5.25rem;
-  padding: var(--pp-space-2) var(--pp-space-8);
+  padding: var(--pp-space-2) var(--pp-space-5);
   border: 0;
   background: transparent;
   text-align: left;
@@ -46,8 +46,14 @@
   color: var(--pp-color-text-primary);
   font-family: var(--pp-font-body);
   font-size: var(--pp-text-sm);
-  font-weight: var(--pp-font-bold);
+  font-weight: var(--pp-font-semibold);
   line-height: var(--pp-leading-tight);
+}
+
+.ChatPreview.is-unread .ChatPreview__name,
+.ChatPreview.is-unread .ChatPreview__message {
+  font-weight: var(--pp-font-bold);
+  color: var(--pp-color-text-primary);
 }
 
 .ChatPreview__time {
@@ -69,6 +75,14 @@
   font-size: var(--pp-text-sm);
   font-weight: var(--pp-font-regular);
   line-height: var(--pp-leading-normal);
+}
+
+.ChatPreview__unreadDot {
+  flex-shrink: 0;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: var(--pp-radius-full);
+  background: var(--pp-color-accent);
 }
 
 .ChatPreview:hover,

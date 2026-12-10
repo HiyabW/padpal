@@ -61,28 +61,6 @@
   scroll-behavior: auto;
 }
 
-.ChatRoomDiv__back {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2.25rem;
-  height: 2.25rem;
-  margin: 0 0 0 calc(var(--pp-space-2) * -1);
-  padding: 0;
-  border: 0;
-  border-radius: var(--pp-radius-full);
-  background: transparent;
-  color: var(--pp-color-text-primary);
-  cursor: pointer;
-}
-
-.ChatRoomDiv__back:hover,
-.ChatRoomDiv__back:focus-visible {
-  background: var(--pp-color-bg-elevated);
-  outline: none;
-}
-
 .ChatRoomDiv__message {
   background: var(--pp-color-bg-elevated);
   color: var(--pp-color-text-primary);
@@ -150,6 +128,8 @@
   gap: var(--pp-space-2);
   flex-shrink: 0;
   padding-top: var(--pp-space-3);
+  /* Keep input above the fixed Instagram-style tab bar. */
+  padding-bottom: calc(var(--pp-layout-nav-clearance) + var(--pp-space-2));
 }
 
 .ChatRoomDiv__input {
@@ -180,16 +160,17 @@
 }
 
 .ChatRoomDiv__send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  min-height: 2.75rem;
-  padding: 0 var(--pp-space-4);
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   border: 0;
-  border-radius: var(--pp-radius-md);
+  border-radius: var(--pp-radius-full);
   background: var(--pp-color-accent);
   color: var(--pp-color-text-on-accent);
-  font-family: var(--pp-font-body);
-  font-size: var(--pp-text-sm);
-  font-weight: var(--pp-font-semibold);
   cursor: pointer;
 }
 

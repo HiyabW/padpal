@@ -2,8 +2,11 @@ import {
   formatThreadTime,
   getLatestPreview,
   getMessageText,
+  isInboxThread,
   isNewMatchThread,
+  isThreadUnread,
   sortThreads,
+  threadMatchesQuery,
 } from './threadHelpers';
 import type { ChatThread } from '../../types/chat';
 
@@ -46,6 +49,28 @@ describe('threadHelpers', () => {
         sortedMessages: [{ message: 'hey' }],
       })
     ).toBe(false);
+  });
+
+  it('keeps messaged threads in the inbox and respects unread flags', () => {
+    const messaged = {
+      id: '2',
+      sortedMessages: [{ message: 'hey' }],
+    };
+    expect(isInboxThread(messaged)).toBe(true);
+    expect(isInboxThread({ id: '1', sortedMessages: [] })).toBe(false);
+    expect(isThreadUnread({ ...messaged, hasUnread: true })).toBe(true);
+    expect(isThreadUnread({ ...messaged, unreadCount: 2 })).toBe(true);
+    expect(isThreadUnread(messaged, true)).toBe(true);
+    expect(isThreadUnread(messaged, false)).toBe(false);
+    expect(
+      isThreadUnread({ id: '1', sortedMessages: [], hasUnread: true })
+    ).toBe(false);
+  });
+
+  it('filters threads by name query', () => {
+    expect(threadMatchesQuery({ id: '1', name: 'Sydney' }, '')).toBe(true);
+    expect(threadMatchesQuery({ id: '1', name: 'Sydney' }, 'syd')).toBe(true);
+    expect(threadMatchesQuery({ id: '1', name: 'Sydney' }, 'ali')).toBe(false);
   });
 
   it('formats thread timestamps relative to today', () => {

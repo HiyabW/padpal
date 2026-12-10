@@ -1,13 +1,16 @@
 .MatchesStrip {
-  padding: var(--pp-space-2) var(--pp-space-8) var(--pp-space-3);
+  flex-shrink: 0;
+  padding: var(--pp-space-2) var(--pp-space-5) var(--pp-space-3);
 }
 
 .MatchesStrip__label {
   margin: 0 0 var(--pp-space-3);
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--pp-color-text-muted);
   font-family: var(--pp-font-body);
-  font-size: var(--pp-text-sm);
-  font-weight: var(--pp-font-medium);
+  font-size: var(--pp-text-xs);
+  font-weight: var(--pp-font-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .MatchesStrip__row {
