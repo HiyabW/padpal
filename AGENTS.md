@@ -1,6 +1,6 @@
 # PadPal — Agent Guide
 
-PadPal is a React roommate-matching app (swipe UI, identity verification, chat). The API lives in a separate `palpal-api` repo. Full process is in `WORKFLOW.md`. Follow it; this file is the short version.
+PadPal is a React roommate-matching app (swipe UI, identity verification, chat). It runs as a web app today, but the product is moving to an iOS-first mobile app wrapped with Capacitor, so all UI work is mobile-first. The API lives in a separate `palpal-api` repo. Full process is in `WORKFLOW.md`. Follow it; this file is the short version.
 
 ## Scope
 
@@ -27,7 +27,8 @@ Docs live in Confluence under [Engineering](https://padpal.atlassian.net/wiki/sp
 - Match existing patterns in the files you edit. Prefer the smallest change that meets the ticket.
 - **Comments:** add one only when the code cannot be made clear on its own — a non-obvious constraint, a workaround, or a safety invariant. Do not narrate what the code does. Do not leave commented-out code. Do not scatter comments through a change.
 - Do not commit secrets (`.env`, credentials).
-- For UI, layout, routing, or client-state changes, verify the flow in the browser before calling the work done.
+- **Mobile first:** design for an iPhone in portrait first; desktop is secondary. Use touch targets of at least 44pt, respect safe areas (notch, home indicator), and never rely on hover alone.
+- For UI, layout, routing, or client-state changes, verify the flow in the browser at a mobile viewport before calling the work done. When the change touches native behavior (camera, push, keyboard, safe areas), also check it in the iOS simulator.
 
 ## Do not
 

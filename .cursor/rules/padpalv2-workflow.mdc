@@ -38,6 +38,10 @@ Cut all branches from `padpal-v2`.
 
 Types: `feat` · `fix` · `perf` · `refactor` · `chore` · `docs`
 
+## Mobile First
+
+PadPal runs as a web app today but is becoming an iOS-first mobile app wrapped with Capacitor. Design every UI change for an iPhone in portrait first; desktop is secondary. Use touch targets of at least 44pt, respect safe areas (notch, home indicator), and never rely on hover alone. Verify UI changes at a mobile viewport, and in the iOS simulator when the change touches native behavior.
+
 ## Design System v2
 
 Before a Phase 0 design-system ticket, read the [v2 mockup reference](https://padpal.atlassian.net/wiki/spaces/SD/pages/491522/v2+mockup+reference) and `src/design/README.md`. Update the mockup reference **decision log** when choices are locked. Archive that page when [KAN-9](https://padpal.atlassian.net/browse/KAN-9) is merged.

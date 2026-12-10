@@ -5,6 +5,8 @@
 
 > PadPal is a web application designed to help individuals find like-minded roommates using a Tinder-styled interface. Users answer a handful of varying questions to understand who they are and what they're looking for in a roommate. Then, PadPal analyzes their results and pairs the user with the top candidates who match their criteria.
 
+> **Direction:** PadPal is moving from a web app to an iOS-first mobile app, packaged with [Capacitor](https://capacitorjs.com/) from this same React codebase. UI and UX decisions are made for phones first.
+
 ***[VIEW LIVE DEMO](http://padpal.onrender.com)***
 
 ___
