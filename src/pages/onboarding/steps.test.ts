@@ -9,16 +9,17 @@ import { buildSlimSurveyPayload } from './submit';
 import type { OnboardingAnswers } from './types';
 
 describe('slim onboarding steps (KAN-11)', () => {
-  test('defines eight required steps with unique ids', () => {
-    expect(ONBOARDING_STEPS).toHaveLength(8);
+  test('defines nine required steps with unique ids', () => {
+    expect(ONBOARDING_STEPS).toHaveLength(9);
     const ids = ONBOARDING_STEPS.map((step) => step.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test('starts with username then phone before preference steps (KAN-58)', () => {
+  test('starts with username, phone, then SMS verify (KAN-58 / KAN-59)', () => {
     expect(ONBOARDING_STEPS.map((step) => step.id)).toEqual([
       'username',
       'phone',
+      'phoneVerify',
       'age',
       'agePreferences',
       'gender',
@@ -52,6 +53,8 @@ describe('slim onboarding steps (KAN-11)', () => {
       genderPreferences: ['Women', 'Men'],
       username: '@Ada_Lovelace',
       phone: '6619772543',
+      phoneCode: '',
+      phoneVerified: true,
     };
 
     expect(buildSlimSurveyPayload(answers)).toEqual({

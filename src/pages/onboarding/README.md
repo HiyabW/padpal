@@ -6,12 +6,13 @@ Replaces the legacy 16-step MUI survey for new signups.
 
 1. `@username` (uniqueness checked)  
 2. Phone  
-3. Birthday → age  
-4. Age preferences (range)  
-5. Gender  
-6. Gender preferences  
-7. City (+ Locate me)  
-8. Budget (range)  
+3. SMS code verification (KAN-59)  
+4. Birthday → age  
+5. Age preferences (range)  
+6. Gender  
+7. Gender preferences  
+8. City (+ Locate me)  
+9. Budget (range)  
 
 Lifestyle fields stay in Settings / edit profile.
 
@@ -31,6 +32,8 @@ City map: default Los Angeles uses a bundled chrome-free mosaic (`public/onboard
 
 - `POST /auth/survey` with slim payload (`src/pages/onboarding/submit.ts`)
 - `GET /auth/username/available?username=` — soft-fails if undeployed; submit should still reject duplicates
+- `POST /auth/phone/send-code` `{ phone }` — Twilio Verify SMS (mock in test / when `TWILIO_VERIFY_MOCK=1`)
+- `POST /auth/phone/verify-code` `{ phone, code }` — sets `phoneVerifiedAt`
 
 ## Layout
 
