@@ -4,6 +4,8 @@
   width: 80%;
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  min-height: var(--nav-height);
   padding-top: 0.7rem;
   padding-bottom: 0.7rem;
   padding-left: 2.2rem;
@@ -46,15 +48,22 @@
   .navBarOptions {
     display: flex;
     align-items: center;
+    gap: var(--space-1);
+  }
 
-    &:hover {
-      cursor: pointer;
-    }
+  .navBarTab,
+  .navBarSettingsButton {
+    width: var(--hit-target) !important;
+    height: var(--hit-target) !important;
+    color: inherit !important;
+  }
+
+  .navBarTab--active {
+    color: var(--color-brand) !important;
   }
 
   .navBarSettingsButton {
-    margin-left: 0.75rem;
-    color: inherit !important;
+    margin-left: 0.25rem;
   }
 }
 
@@ -73,6 +82,7 @@
     width: 90%;
     transform: translateX(5.5%);
     background-color: var(--theme-feed-background-color) !important;
+    min-height: var(--nav-height);
 
     /* Brand/username live in the mobile pageTopBar */
     .navBarTitle {
@@ -88,10 +98,6 @@
       width: 100%;
       justify-content: space-evenly;
     }
-
-    .navBarOptions > * {
-      margin-left: 0 !important;
-    }
   }
 
   .pageTopBar {
@@ -104,6 +110,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    min-height: var(--nav-height);
     padding: 0.65rem 1rem;
     background-color: #f2f4fca7;
     border-bottom-left-radius: 0.5rem;
@@ -129,6 +136,8 @@
   }
 
   .pageTopBar .navBarSettingsButton {
+    width: var(--hit-target) !important;
+    height: var(--hit-target) !important;
     color: #12141c !important;
     margin-right: -0.35rem;
   }
