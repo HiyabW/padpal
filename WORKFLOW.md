@@ -16,10 +16,11 @@
 | File | Purpose |
 |------|---------|
 | `AUDIT.md` | Full system bottleneck and scalability audit — root causes and fix directions |
-| `docs/product/PRD.md` | Product requirements and intended system behavior |
+| [Product requirements](https://padpal.atlassian.net/wiki/spaces/SD/pages/327713/Product+requirements) | Product requirements and intended system behavior |
+| [Product index](https://padpal.atlassian.net/wiki/spaces/SD/pages/524289/Product) | Current issue map on the padpal Jira project |
 | `WORKFLOW.md` | This file — the development process and conventions |
 
-Always read `AUDIT.md` and `docs/product/PRD.md` before starting any ticket. If a ticket's fix direction conflicts with what is described in either document, update the relevant document first.
+Always read `AUDIT.md` and the [product requirements](https://padpal.atlassian.net/wiki/spaces/SD/pages/327713/Product+requirements) before starting any ticket. If a ticket's fix direction conflicts with either, update the Confluence page or `AUDIT.md` first.
 
 ---
 
@@ -38,14 +39,10 @@ Always read `AUDIT.md` and `docs/product/PRD.md` before starting any ticket. If 
 
 ### Project
 
-- **Board:** PadPal (`SCRUM` project key on Atlassian)
-- **Ticket reference format in commits/branches:** `SCRUM-XXX`
-
-### Sprints
-
-- Phase 1 tickets (SCRUM-1 through SCRUM-18) are in the **"PadPal V2 - Phase 1"** sprint
-- Phase 2 tickets (SCRUM-19 through SCRUM-33) will be in a Phase 2 sprint
-- Phase 3 tickets (SCRUM-34 through SCRUM-48) will be in a Phase 3 sprint
+- **Site:** [padpal.atlassian.net](https://padpal.atlassian.net)
+- **Project:** padpal, key `KAN` — [board](https://padpal.atlassian.net/jira/software/projects/KAN)
+- **Ticket reference format in commits/branches:** `KAN-XXX`
+- Older commits on `padpal-v2` still use the previous site's `SCRUM` keys. Do not create new `SCRUM` issues.
 
 ### Ticket Requirements
 
@@ -62,7 +59,7 @@ Each Jira ticket must represent **ONE clearly scoped engineering task** — smal
 ### Branch naming
 
 ```
-feature/SCRUM-XXX-short-kebab-title
+feature/KAN-XXX-short-kebab-title
 ```
 
 Examples:
@@ -79,7 +76,7 @@ All feature branches are cut from **`padpal-v2`**.
 ```bash
 git checkout padpal-v2
 git pull origin padpal-v2
-git checkout -b feature/SCRUM-XXX-short-title
+git checkout -b feature/KAN-XXX-short-title
 ```
 
 ---
@@ -89,7 +86,7 @@ git checkout -b feature/SCRUM-XXX-short-title
 ### Format
 
 ```
-<type>(<scope>): <short description> [SCRUM-XXX]
+<type>(<scope>): <short description> [KAN-XXX]
 ```
 
 ### Types
@@ -149,7 +146,7 @@ Every PR must include all of the following sections:
 
 ```markdown
 ## Jira Ticket
-[SCRUM-XXX](https://hiyabwoldegebriel.atlassian.net/browse/SCRUM-XXX)
+[KAN-XXX](https://padpal.atlassian.net/browse/KAN-XXX)
 
 ## Summary
 
@@ -183,100 +180,60 @@ Every PR must include all of the following sections:
 
 ## Priority Override — Phase 0 Product Launch (ACTIVE)
 
-**Status:** Highest priority · **Effective:** June 8, 2026  
-**Plan:** `docs/product/plans/2026-06-08-design-system-rooms-roadmap.md`
+**Status:** Highest priority  
+**Board:** [padpal / KAN](https://padpal.atlassian.net/jira/software/projects/KAN)  
+**Issue map:** [Product](https://padpal.atlassian.net/wiki/spaces/SD/pages/524289/Product)
 
-The **Phase 0** initiative (design system, marketing MVP, Rooms feature) **takes precedence over all Phase 1–3 audit tickets** until the marketing milestone (SCRUM-62) and Rooms epic (SCRUM-84) are complete.
+Marketing MVP and Rooms still take precedence over Phase 2 and Phase 3. Phase 1 security work is already on `padpal-v2`. Record marketing videos when [KAN-8](https://padpal.atlassian.net/browse/KAN-8) (chat redesign) is done.
 
-| Rule | Detail |
-|------|--------|
-| Work Phase 0 first | SCRUM-49–62, 66, 68–89 unless explicitly told otherwise |
-| Security exception | SCRUM-1, SCRUM-2, SCRUM-3 still run in parallel — required before public beta |
-| Reserved numbers | SCRUM-63, SCRUM-64, SCRUM-65, SCRUM-67 — Capacitor (separate track) |
-| Deferred | SCRUM-4–48 unless a ticket blocks marketing flows or Rooms |
-| Sprint name | **"PadPal V2 - Phase 0 Product Launch"** |
-
-### Phase 0 — Product Launch (SCRUM-49+)
-
-| Epic | Jira Epic | Stories | Scope |
-|------|-----------|---------|-------|
-| Design System v2 | [SCRUM-72](https://hiyabwoldegebriel.atlassian.net/browse/SCRUM-72) | SCRUM-74–79 | Tokens, SwipeCard, FeedStack, MatchOverlay, BottomNavBar |
-| Marketing MVP | [SCRUM-70](https://hiyabwoldegebriel.atlassian.net/browse/SCRUM-70) | SCRUM-83–87, 89, 91 | App shell, sign-in, slim onboarding, Home feed, chat, profile — **record videos at SCRUM-89** |
-| Rooms Backend | [SCRUM-71](https://hiyabwoldegebriel.atlassian.net/browse/SCRUM-71) | SCRUM-80–82, 93, 95, 97–98, 100 | Listing models, APIs, group chat (`palpal-api`) |
-| Rooms Frontend | [SCRUM-69](https://hiyabwoldegebriel.atlassian.net/browse/SCRUM-69) | SCRUM-88, 90, 92, 94, 96, 99, 101 | Mode entry, wizard, feeds, invites, group chat, lifecycle |
-| Safety & Polish | [SCRUM-73](https://hiyabwoldegebriel.atlassian.net/browse/SCRUM-73) | SCRUM-102–105 | Report/block, image moderation, T&C, empty states |
-
-Full key map: `docs/product/plans/jira-phase-0-key-map.md`
+| Epic | Scope still open |
+|------|------------------|
+| [KAN-3](https://padpal.atlassian.net/browse/KAN-3) Marketing MVP | Sign-in, slim onboarding, Home feed v2 content, chat redesign, profile |
+| [KAN-1](https://padpal.atlassian.net/browse/KAN-1) Rooms backend | Invites, feeds, listing match, group chat (`palpal-api`) |
+| [KAN-2](https://padpal.atlassian.net/browse/KAN-2) Rooms frontend | Mode entry, wizard, feeds, invites, group chat, lifecycle |
+| [KAN-4](https://padpal.atlassian.net/browse/KAN-4) Safety | Report and block, image moderation, Terms, feed empty states |
+| [KAN-7](https://padpal.atlassian.net/browse/KAN-7) Capacitor | Native push ([KAN-47](https://padpal.atlassian.net/browse/KAN-47)) |
 
 ---
 
 ## Phase Reference
 
-### Phase 1 — Critical Fixes (SCRUM-1 to SCRUM-18)
-Correctness and security blockers. The system must NOT be opened to real users until all Phase 1 tickets are complete.
+### Phase 1 — Critical Fixes
 
-| SCRUM-# | Summary | Severity |
-|---------|---------|----------|
-| SCRUM-1 | Enforce JWT authentication middleware on all API routes | critical |
-| SCRUM-2 | Fix mass-assignment vulnerability in POST /auth/survey | critical |
-| SCRUM-3 | Add .env to .gitignore and rotate committed secrets | critical |
-| SCRUM-4 | Fix editProfile update payload reading .current from useState | critical |
-| SCRUM-5 | Fix signIn setTimeout firing on every render | critical |
-| SCRUM-6 | Replace deprecated bcrypt-nodejs with bcryptjs | high |
-| SCRUM-7 | Fix expectedMoveOut type inconsistency | high |
-| SCRUM-8 | Fix smokerPreferences duplicate key in userModels.js | high |
-| SCRUM-9 | Fix DELETE /auth/logout undefined variable ReferenceError | medium |
-| SCRUM-10 | Fix POST /auth/register to issue real refresh token | high |
-| SCRUM-11 | Add rate limiting to auth routes; reduce JSON body limit | high |
-| SCRUM-12 | Fix viewProfile passing single user object as users map | high |
-| SCRUM-13 | Fix handleKeyPress stale closure and multiple listeners | high |
-| SCRUM-14 | Fix duplicate question id:19 in survey/questions.js | medium |
-| SCRUM-15 | Fix isLastItem bug in chatRoom (SortedMessages.length) | medium |
-| SCRUM-16 | Add asyncHandler wrapper to all Express route handlers | high |
-| SCRUM-17 | Apply Joi validation to POST /auth/register and login | high |
-| SCRUM-18 | Remove dead base64 image artifact from chatRoom/index.jsx | high |
+Shipped on `padpal-v2` (old SCRUM-1 through SCRUM-18). Not recreated on the new board.
 
-### Phase 2 — Scaling Improvements (SCRUM-19 to SCRUM-33)
-Performance and architectural issues that become blockers as user count grows.
+### Phase 2 — Still open
 
-| SCRUM-# | Summary | Severity |
-|---------|---------|----------|
-| SCRUM-19 | Migrate images from MongoDB base64 to object storage | critical |
-| SCRUM-20 | Add database indexes to all hot query paths | critical |
-| SCRUM-21 | Fix N+1 query in POST /feed/ with aggregation pipeline | critical |
-| SCRUM-22 | Add Redis caching for feed results | critical |
-| SCRUM-23 | Create centralized frontend API client module | high |
-| SCRUM-24 | Add cursor-based message pagination to chat | critical |
-| SCRUM-25 | Replace chat HTTP polling with WebSockets (Socket.io) | critical |
-| SCRUM-26 | Implement route-level code splitting (React.lazy) | high |
-| SCRUM-27 | Remove unused dependencies, consolidate MUI | medium |
-| SCRUM-28 | Resolve dual build pipeline — commit to Webpack 5 | high |
-| SCRUM-29 | Add client-side data caching with TanStack React Query | high |
-| SCRUM-30 | Move facial verification to backend CV service | high |
-| SCRUM-31 | Replace window.location with React Router useNavigate | high |
-| SCRUM-32 | Add React.memo and useCallback to feed card stack | high |
-| SCRUM-33 | Create useWindowWidth hook; remove inline window.innerWidth | medium |
+[KAN-6](https://padpal.atlassian.net/browse/KAN-6). Already shipped: object storage, indexes, feed aggregation, Redis cache, API client, WebSockets, route splitting, feed memoization, and chat pagination.
 
-### Phase 3 — Production Hardening (SCRUM-34 to SCRUM-48)
-Observability, UX completeness, resilience, and long-term reliability.
+| Key | Summary |
+|-----|---------|
+| [KAN-31](https://padpal.atlassian.net/browse/KAN-31) | Remove unused dependencies, consolidate MUI |
+| [KAN-30](https://padpal.atlassian.net/browse/KAN-30) | Commit the build to Webpack 5 |
+| [KAN-32](https://padpal.atlassian.net/browse/KAN-32) | Cache client data with React Query |
+| [KAN-29](https://padpal.atlassian.net/browse/KAN-29) | Move facial verification to the backend |
+| [KAN-36](https://padpal.atlassian.net/browse/KAN-36) | Navigate with React Router |
+| [KAN-35](https://padpal.atlassian.net/browse/KAN-35) | Add a useWindowWidth hook |
 
-| SCRUM-# | Summary | Severity |
-|---------|---------|----------|
-| SCRUM-34 | Add structured logging with pino | high |
-| SCRUM-35 | Add Sentry error tracking (frontend + backend) | high |
-| SCRUM-36 | Add comprehensive rate limiting to all API routes | high |
-| SCRUM-37 | Add email verification on registration | high |
-| SCRUM-38 | Add password reset flow (forgot password) | high |
-| SCRUM-39 | Add onboarding survey progress persistence | high |
-| SCRUM-40 | Upgrade backend hosting; add health check endpoint | high |
-| SCRUM-41 | Add push notifications (Web Push / FCM) | high |
-| SCRUM-42 | Store JWT in HttpOnly cookie server-side | high |
-| SCRUM-43 | Add account deletion with full data purge | medium |
-| SCRUM-44 | Add empty states and error states across all pages | medium |
-| SCRUM-45 | Replace CRA default metadata in manifest.json / index.html | low |
-| SCRUM-46 | Add ARIA labels and keyboard accessibility audit | medium |
-| SCRUM-47 | Remove console.log from production builds + ESLint rule | medium |
-| SCRUM-48 | Add TTL indexes on match records; chat archival strategy | medium |
+### Phase 3 — Still open
+
+[KAN-5](https://padpal.atlassian.net/browse/KAN-5). HttpOnly cookie auth and the PadPal web manifest title already shipped.
+
+| Key | Summary |
+|-----|---------|
+| [KAN-34](https://padpal.atlassian.net/browse/KAN-34) | Structured logging with pino |
+| [KAN-33](https://padpal.atlassian.net/browse/KAN-33) | Sentry |
+| [KAN-37](https://padpal.atlassian.net/browse/KAN-37) | Rate limit the remaining API routes |
+| [KAN-39](https://padpal.atlassian.net/browse/KAN-39) | Email verification |
+| [KAN-38](https://padpal.atlassian.net/browse/KAN-38) | Password reset |
+| [KAN-40](https://padpal.atlassian.net/browse/KAN-40) | Persist onboarding progress |
+| [KAN-41](https://padpal.atlassian.net/browse/KAN-41) | Health check and hosting notes |
+| [KAN-44](https://padpal.atlassian.net/browse/KAN-44) | Web push |
+| [KAN-42](https://padpal.atlassian.net/browse/KAN-42) | Account deletion |
+| [KAN-43](https://padpal.atlassian.net/browse/KAN-43) | Error states across pages |
+| [KAN-45](https://padpal.atlassian.net/browse/KAN-45) | Keyboard and ARIA |
+| [KAN-46](https://padpal.atlassian.net/browse/KAN-46) | Strip console.log from production |
+| [KAN-48](https://padpal.atlassian.net/browse/KAN-48) | TTL indexes and chat archival |
 
 ---
 
@@ -287,7 +244,7 @@ If during any ticket you discover:
 - Unclear product behavior
 - Incorrect assumptions in the codebase
 
-You **MUST** update `docs/product/PRD.md` to reflect the correct system understanding before or alongside the code change.
+You **MUST** update the [product requirements](https://padpal.atlassian.net/wiki/spaces/SD/pages/327713/Product+requirements) page to reflect the correct system understanding before or alongside the code change.
 
 ---
 

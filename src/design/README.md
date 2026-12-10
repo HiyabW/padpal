@@ -2,8 +2,8 @@
 
 Single source of truth for PadPal v2 visual design. All new components must use `--pp-*` tokens — no hardcoded hex or rgb in new code.
 
-**Specs:** `docs/superpowers/specs/2026-06-09-design-tokens-design.md` · `docs/superpowers/specs/2026-06-09-form-primitives-design.md`  
-**Mockup scratch notes (temporary):** `docs/design/v2-mockup-reference.md`
+**Specs:** [Design tokens](https://padpal.atlassian.net/wiki/spaces/SD/pages/163861/Design+tokens+spec) · [Form primitives](https://padpal.atlassian.net/wiki/spaces/SD/pages/163848/Form+primitives+spec)  
+**Mockup scratch notes (temporary):** [v2 mockup reference](https://padpal.atlassian.net/wiki/spaces/SD/pages/491522/v2+mockup+reference)
 
 ## Usage
 

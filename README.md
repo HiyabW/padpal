@@ -67,3 +67,5 @@ npm run serve
 ```
 
 to run the application.
+
+For iOS and Android builds, see [Capacitor iOS and Android setup](https://padpal.atlassian.net/wiki/spaces/SD/pages/458754/Capacitor+iOS+and+Android+setup). Project docs live in [Confluence](https://padpal.atlassian.net/wiki/spaces/SD/pages/524332/Engineering).
