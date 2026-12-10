@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - padpal-v2
+  pull_request:
+    branches:
+      - padpal-v2
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
