@@ -26,9 +26,9 @@ function IconText({
 }) {
   const { icon, text } = splitLeadingIcon(label);
   if (!icon) return <>{text}</>;
-  // Text symbols (♀ ♂ ⚧) sit lower in the em-box than emoji — nudge them.
-  const isEmoji = /\p{Extended_Pictographic}/u.test(icon);
-  const iconClass = isEmoji
+  // Color emoji (Emoji_Presentation) vs text symbols (♀ ♂ ⚧) — symbols sit low.
+  const isColorEmoji = /\p{Emoji_Presentation}/u.test(icon);
+  const iconClass = isColorEmoji
     ? iconClassName
     : `${iconClassName} ${iconClassName}--symbol`;
   return (
