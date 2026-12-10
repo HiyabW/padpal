@@ -1,5 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
+import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
+import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
+import AddCircleOutlineRoundedIcon from '@mui/icons-material/AddCircleOutlineRounded';
+import CollectionsOutlinedIcon from '@mui/icons-material/CollectionsOutlined';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
@@ -11,6 +15,7 @@ import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import CircularProgress from '@mui/material/CircularProgress';
 import { useAuth } from '../../../context/AuthContext';
 import { apiFetch, ApiError } from '../../../api/client';
 import {
@@ -21,14 +26,19 @@ import {
   type PromptCatalogEntry,
 } from '../../../api/prompts';
 import { ROUTES, appNavigate } from '../../../navigation';
-import type { FeedPrompt, FeedUser } from '../../../types/feed';
+import { uploadProfileImage } from '../../../utils/uploadImage';
+import { normalizeFeedImages } from '../../../utils/feedImages';
+import type { FeedImageEntry, FeedPrompt, FeedUser } from '../../../types/feed';
 import './ProfileSettingsSheet.css';
+
+const MAX_PROFILE_PHOTOS = 6;
 
 export type ProfileSettingsSheetProps = {
   open: boolean;
   onClose: () => void;
   user: FeedUser | null;
   onUserUpdated?: (user: FeedUser) => void;
+  onImagesUpdated?: (images: FeedImageEntry[]) => void;
 };
 
 type Panel =
@@ -37,6 +47,7 @@ type Panel =
   | 'verify'
   | 'password'
   | 'profile'
+  | 'photos'
   | 'prompts'
   | 'socials'
   | 'notifications'
@@ -48,11 +59,33 @@ const PANEL_TITLES: Record<Panel, string> = {
   verify: 'Verify identity',
   password: 'Change password',
   profile: 'Edit bio & details',
+  photos: 'Edit photos',
   prompts: 'Fun questions',
   socials: 'Social links',
   notifications: 'Notifications',
   privacy: 'Privacy & safety',
 };
+
+type EditablePhoto = FeedImageEntry & {
+  _id?: string;
+  image: string;
+  order?: number;
+};
+
+type ProfilePatchResponse = {
+  message?: string;
+  error?: string | { message?: string };
+  user?: FeedUser;
+  images?: Array<{ image?: string; order?: number; _id?: string }>;
+};
+
+function sortPhotos(list: EditablePhoto[]): EditablePhoto[] {
+  return [...list].sort((a, b) => {
+    const orderA = Number.isFinite(a?.order) ? Number(a.order) : 0;
+    const orderB = Number.isFinite(b?.order) ? Number(b.order) : 0;
+    return orderA - orderB;
+  });
+}
 
 type SocialNetwork = 'instagram' | 'twitter' | 'tiktok';
 
@@ -114,11 +147,23 @@ function answersFromUserPrompts(
 }
 
 function promptsSublabel(user: FeedUser | null): string {
-  const count = Array.isArray(user?.prompts)
-    ? user.prompts.filter((p) => String(p?.answer || '').trim()).length
-    : 0;
+  const prompts: FeedPrompt[] = Array.isArray(user?.prompts)
+    ? user!.prompts!
+    : [];
+  const count = prompts.filter((p) => String(p?.answer || '').trim()).length;
   if (!count) return 'Answer prepicked funny prompts';
   return `${count} answered`;
+}
+
+function mergeUserUpdate(
+  user: FeedUser | null,
+  patch: Partial<FeedUser>
+): FeedUser {
+  return {
+    email: String(user?.email || patch.email || ''),
+    ...(user || {}),
+    ...patch,
+  };
 }
 
 function displaySocialValue(value: unknown): string {
@@ -190,6 +235,7 @@ function ProfileSettingsSheet({
   onClose,
   user,
   onUserUpdated,
+  onImagesUpdated,
 }: ProfileSettingsSheetProps) {
   const { clearUser } = useAuth();
   const [panel, setPanel] = useState<Panel>('menu');
@@ -199,6 +245,10 @@ function ProfileSettingsSheet({
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [bio, setBio] = useState(String(user?.bio || ''));
+  const [name, setName] = useState(String(user?.name || ''));
+  const [username, setUsername] = useState(
+    String(user?.username || '').replace(/^@/, '')
+  );
   const [promptCatalog, setPromptCatalog] = useState<PromptCatalogEntry[]>(
     FALLBACK_PROMPT_CATALOG
   );
@@ -207,11 +257,15 @@ function ProfileSettingsSheet({
   const [instagram, setInstagram] = useState(displaySocialValue(user?.instagram));
   const [twitter, setTwitter] = useState(displaySocialValue(user?.twitter));
   const [tiktok, setTiktok] = useState(displaySocialValue(user?.tiktok));
+  const [photos, setPhotos] = useState<EditablePhoto[]>([]);
+  const [photosLoading, setPhotosLoading] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [status, setStatus] = useState<{ type: 'error' | 'success'; message: string } | null>(
     null
   );
   const [busy, setBusy] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   const identityIncomplete = useMemo(
     () => isIdentityIncomplete(user),
@@ -261,10 +315,69 @@ function ProfileSettingsSheet({
     setPanel('menu');
   };
 
+  async function patchProfile(
+    payload: Record<string, unknown>,
+    fallbackMessage: string
+  ): Promise<ProfilePatchResponse> {
+    const response = await apiFetch('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+    const data = (await response.json().catch(() => ({}))) as ProfilePatchResponse;
+    if (!response.ok) {
+      const nested =
+        typeof data.error === 'object' && data.error
+          ? data.error.message
+          : undefined;
+      throw new Error(
+        data.message ||
+          (typeof data.error === 'string' ? data.error : nested) ||
+          fallbackMessage
+      );
+    }
+    return data;
+  }
+
+  async function loadPhotos() {
+    setPhotosLoading(true);
+    try {
+      const response = await apiFetch('/feed/getUser', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(
+          data.message || data.error || 'Could not load photos.'
+        );
+      }
+      const list = normalizeFeedImages(data?.images, user?.email).filter(
+        (entry): entry is EditablePhoto => Boolean(entry.image)
+      ) as EditablePhoto[];
+      setPhotos(sortPhotos(list));
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not load photos.'),
+      });
+    } finally {
+      setPhotosLoading(false);
+    }
+  }
+
   const openPanel = (next: Panel) => {
     resetTransient();
     if (next === 'email') setEmail(String(user?.email || ''));
-    if (next === 'profile') setBio(String(user?.bio || ''));
+    if (next === 'profile') {
+      setBio(String(user?.bio || ''));
+      setName(String(user?.name || ''));
+      setUsername(String(user?.username || '').replace(/^@/, ''));
+    }
+    if (next === 'photos') {
+      setPanel(next);
+      void loadPhotos();
+      return;
+    }
     if (next === 'prompts') {
       setPromptAnswers(answersFromUserPrompts(promptCatalog, user?.prompts));
     }
@@ -360,17 +473,19 @@ function ProfileSettingsSheet({
     event.preventDefault();
     setBusy(true);
     setStatus(null);
+    const next = {
+      bio: bio.trim(),
+      name: name.trim(),
+      username: username.trim().replace(/^@/, ''),
+    };
     try {
-      const response = await apiFetch('/auth/survey', {
-        method: 'POST',
-        body: JSON.stringify({ bio: bio.trim() }),
+      const data = await patchProfile(next, 'Could not save profile.');
+      const updatedUser = mergeUserUpdate(user, {
+        ...(data.user || {}),
+        ...next,
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.message || data.error || 'Could not save profile.');
-      }
       setStatus({ type: 'success', message: 'Profile updated.' });
-      if (user) onUserUpdated?.({ ...user, bio: bio.trim() });
+      onUserUpdated?.(updatedUser);
     } catch (err) {
       setStatus({
         type: 'error',
@@ -397,23 +512,17 @@ function ProfileSettingsSheet({
     setBusy(true);
     setStatus(null);
     try {
-      const response = await apiFetch('/auth/survey', {
-        method: 'POST',
-        body: JSON.stringify({ prompts }),
+      const data = await patchProfile({ prompts }, 'Could not save prompts.');
+      const updatedUser = mergeUserUpdate(user, {
+        ...(data.user || {}),
+        prompts,
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.message || data.error || 'Could not save prompts.');
-      }
       setStatus({ type: 'success', message: 'Fun questions updated.' });
-      if (user) onUserUpdated?.({ ...user, prompts });
+      onUserUpdated?.(updatedUser);
     } catch (err) {
       setStatus({
         type: 'error',
-        message: apiErrorMessage(
-          err,
-          'Fun questions need the prompt catalog API (KAN-66).'
-        ),
+        message: apiErrorMessage(err, 'Could not save fun questions.'),
       });
     } finally {
       setBusy(false);
@@ -430,26 +539,142 @@ function ProfileSettingsSheet({
     setBusy(true);
     setStatus(null);
     try {
-      const response = await apiFetch('/auth/survey', {
-        method: 'POST',
-        body: JSON.stringify(next),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.message || data.error || 'Could not save social links.');
-      }
+      const data = await patchProfile(next, 'Could not save social links.');
       setInstagram(next.instagram);
       setTwitter(next.twitter);
       setTiktok(next.tiktok);
+      const updatedUser = mergeUserUpdate(user, {
+        ...(data.user || {}),
+        ...next,
+      });
       setStatus({ type: 'success', message: 'Social links updated.' });
-      if (user) onUserUpdated?.({ ...user, ...next });
+      onUserUpdated?.(updatedUser);
     } catch (err) {
       setStatus({
         type: 'error',
-        message: apiErrorMessage(
-          err,
-          'Social links need the profile socials API (KAN-65).'
-        ),
+        message: apiErrorMessage(err, 'Could not save social links.'),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const movePhoto = (index: number, direction: -1 | 1) => {
+    setPhotos((prev) => {
+      const next = [...prev];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return prev;
+      const tmp = next[index];
+      next[index] = next[target];
+      next[target] = tmp;
+      return next;
+    });
+  };
+
+  const removePhoto = (index: number) => {
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
+    setStatus(null);
+  };
+
+  async function handleAddPhoto(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (photos.length >= MAX_PROFILE_PHOTOS) {
+      setStatus({
+        type: 'error',
+        message: `You can upload up to ${MAX_PROFILE_PHOTOS} photos.`,
+      });
+      return;
+    }
+
+    setUploadingPhoto(true);
+    setStatus(null);
+    try {
+      const imageUrl = await uploadProfileImage(file);
+      setPhotos((prev) => [
+        ...prev,
+        {
+          _id: `pending-${Date.now()}`,
+          image: imageUrl,
+          order: prev.length,
+        },
+      ]);
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not upload photo.'),
+      });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
+  async function submitPhotos(event: React.FormEvent) {
+    event.preventDefault();
+    if (!photos.length) {
+      setStatus({
+        type: 'error',
+        message: 'Keep at least one photo on your profile.',
+      });
+      return;
+    }
+
+    setBusy(true);
+    setStatus(null);
+    try {
+      const imageUrls = photos
+        .map((photo) => String(photo.image || '').trim())
+        .filter(Boolean);
+      const data = await patchProfile(
+        { images: imageUrls },
+        'Could not save photos.'
+      );
+
+      let nextPhotos: EditablePhoto[];
+      try {
+        const response = await apiFetch('/feed/getUser', {
+          method: 'POST',
+          body: JSON.stringify({}),
+        });
+        const fresh = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error('reload failed');
+        nextPhotos = sortPhotos(
+          normalizeFeedImages(fresh?.images, user?.email).filter(
+            (entry): entry is EditablePhoto => Boolean(entry.image)
+          ) as EditablePhoto[]
+        );
+      } catch {
+        nextPhotos = Array.isArray(data.images)
+          ? sortPhotos(
+              data.images
+                .map((entry, index) => ({
+                  _id: entry._id || `saved-${index}`,
+                  image: String(entry.image || ''),
+                  order: Number.isFinite(entry.order) ? Number(entry.order) : index,
+                }))
+                .filter((entry) => entry.image)
+            )
+          : imageUrls.map((image, index) => ({
+              _id: `saved-${index}`,
+              image,
+              order: index,
+            }));
+      }
+
+      setPhotos(nextPhotos);
+      onImagesUpdated?.(nextPhotos);
+      if (data.user && user) {
+        onUserUpdated?.({ ...user, ...data.user });
+      }
+      setStatus({
+        type: 'success',
+        message: 'Photos saved. The first photo is your chat photo.',
+      });
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not save photos.'),
       });
     } finally {
       setBusy(false);
@@ -542,6 +767,12 @@ function ProfileSettingsSheet({
                   label="Edit bio & details"
                   icon={<PhotoCameraOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('profile')}
+                />
+                <SettingsRow
+                  label="Edit photos"
+                  sublabel="Add, remove, or reorder your pictures"
+                  icon={<CollectionsOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel('photos')}
                 />
                 <SettingsRow
                   label="Fun questions"
@@ -706,9 +937,27 @@ function ProfileSettingsSheet({
         {panel === 'profile' ? (
           <form className="pp-profile-settings__panel" onSubmit={submitBio}>
             <p className="pp-profile-settings__hint">
-              Update the bio others see on your card. More preference editors
-              will land with KAN-61.
+              Update how you appear on your card.
             </p>
+            <label className="pp-profile-settings__field">
+              <span>Name</span>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            <label className="pp-profile-settings__field">
+              <span>Username</span>
+              <input
+                type="text"
+                value={username}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </label>
             <label className="pp-profile-settings__field">
               <span>Bio</span>
               <textarea
@@ -729,7 +978,120 @@ function ProfileSettingsSheet({
               className="pp-profile-settings__submit"
               disabled={busy}
             >
-              {busy ? 'Saving…' : 'Save bio'}
+              {busy ? 'Saving…' : 'Save profile'}
+            </button>
+          </form>
+        ) : null}
+
+        {panel === 'photos' ? (
+          <form className="pp-profile-settings__panel" onSubmit={submitPhotos}>
+            <p className="pp-profile-settings__hint">
+              Add, remove, or reorder photos. The first photo is your chat
+              profile picture and leads the feed carousel.
+            </p>
+            {photosLoading ? (
+              <p className="pp-profile-settings__hint">Loading photos…</p>
+            ) : null}
+            {!photosLoading && !photos.length && !uploadingPhoto ? (
+              <p className="pp-profile-settings__hint">
+                No photos yet — add one below.
+              </p>
+            ) : null}
+            <ul className="pp-profile-settings__photo-list">
+              {photos.map((photo, index) => (
+                <li
+                  key={String(photo._id || photo.image || index)}
+                  className="pp-profile-settings__photo-row"
+                >
+                  <img
+                    src={String(photo.image)}
+                    alt={`Profile photo ${index + 1}`}
+                    className="pp-profile-settings__photo-thumb"
+                  />
+                  <div className="pp-profile-settings__photo-meta">
+                    <span>
+                      {index === 0 ? 'Primary photo' : `Photo ${index + 1}`}
+                    </span>
+                    <div className="pp-profile-settings__photo-actions">
+                      <button
+                        type="button"
+                        aria-label="Move photo up"
+                        disabled={busy || uploadingPhoto || index === 0}
+                        onClick={() => movePhoto(index, -1)}
+                      >
+                        <ArrowUpwardRoundedIcon fontSize="inherit" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Move photo down"
+                        disabled={
+                          busy ||
+                          uploadingPhoto ||
+                          index === photos.length - 1
+                        }
+                        onClick={() => movePhoto(index, 1)}
+                      >
+                        <ArrowDownwardRoundedIcon fontSize="inherit" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Remove photo"
+                        disabled={busy || uploadingPhoto}
+                        onClick={() => removePhoto(index)}
+                      >
+                        <DeleteOutlineRoundedIcon fontSize="inherit" />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="pp-profile-settings__photo-file-input"
+              onChange={handleAddPhoto}
+            />
+            <button
+              type="button"
+              className="pp-profile-settings__add-photo"
+              disabled={
+                busy ||
+                uploadingPhoto ||
+                photosLoading ||
+                photos.length >= MAX_PROFILE_PHOTOS
+              }
+              onClick={() => photoInputRef.current?.click()}
+            >
+              {uploadingPhoto ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : (
+                <AddCircleOutlineRoundedIcon fontSize="small" />
+              )}
+              <span>
+                {uploadingPhoto
+                  ? 'Uploading…'
+                  : photos.length >= MAX_PROFILE_PHOTOS
+                    ? `Limit ${MAX_PROFILE_PHOTOS} photos`
+                    : 'Add photo'}
+              </span>
+            </button>
+            {status ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              className="pp-profile-settings__submit"
+              disabled={
+                busy || uploadingPhoto || photosLoading || !photos.length
+              }
+            >
+              {busy ? 'Saving…' : 'Save photos'}
             </button>
           </form>
         ) : null}

@@ -242,7 +242,13 @@ const ViewProfile = () => {
           open={settingsOpen}
           onClose={() => setSettingsOpen(false)}
           user={user}
-          onUserUpdated={setUser}
+          onUserUpdated={(next) => {
+            setUser(next);
+            if (next.email) {
+              setUsers({ [next.email]: next });
+            }
+          }}
+          onImagesUpdated={setImages}
         />
       ) : null}
     </div>
