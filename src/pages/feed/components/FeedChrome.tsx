@@ -1,11 +1,14 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import './FeedChrome.css';
 
 export type FeedChromeProps = {
-  /** 0–100 scroll progress for the active card. */
-  progress: number;
+  /**
+   * Live 0–100 scroll progress. Prefer a ref so the fill can track mid-scroll
+   * without React re-renders every frame (critical on iOS momentum scroll).
+   */
+  progressRef: React.MutableRefObject<number>;
   onUndo?: () => void;
   canUndo?: boolean;
   onOpenSettings?: () => void;
@@ -16,12 +19,45 @@ export type FeedChromeProps = {
  * PadPal (left) + undo/filter (right), then a thin scroll progress track below.
  */
 function FeedChrome({
-  progress,
+  progressRef,
   onUndo,
   canUndo = false,
   onOpenSettings,
 }: FeedChromeProps) {
-  const clamped = Math.min(100, Math.max(0, progress));
+  const fillRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const displayRef = useRef(0);
+
+  useEffect(() => {
+    let raf = 0;
+    let lastTarget = Number.NaN;
+
+    const tick = () => {
+      const target = Math.min(100, Math.max(0, progressRef.current || 0));
+      const current = displayRef.current;
+      // Ease toward the live target — keeps motion smooth when samples jump.
+      const next =
+        Math.abs(target - current) < 0.08
+          ? target
+          : current + (target - current) * 0.42;
+      displayRef.current = next;
+
+      const fill = fillRef.current;
+      if (fill) {
+        fill.style.transform = `scaleX(${next / 100})`;
+      }
+      const track = trackRef.current;
+      if (track && target !== lastTarget) {
+        track.setAttribute('aria-valuenow', String(Math.round(target)));
+        lastTarget = target;
+      }
+
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [progressRef]);
 
   return (
     <header className="pp-feed-chrome">
@@ -50,17 +86,15 @@ function FeedChrome({
         </div>
       </div>
       <div
+        ref={trackRef}
         className="pp-feed-chrome__progress"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={Math.round(clamped)}
+        aria-valuenow={0}
         aria-label="Profile scroll progress"
       >
-        <div
-          className="pp-feed-chrome__progress-fill"
-          style={{ width: `${clamped}%` }}
-        />
+        <div ref={fillRef} className="pp-feed-chrome__progress-fill" />
       </div>
     </header>
   );

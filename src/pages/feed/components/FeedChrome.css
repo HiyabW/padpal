@@ -71,8 +71,12 @@
 }
 
 .pp-feed-chrome__progress-fill {
+  width: 100%;
   height: 100%;
   border-radius: inherit;
   background: #fff;
-  transition: width 0.12s linear;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+  /* Motion is driven by rAF lerp in FeedChrome — no CSS width transition. */
 }

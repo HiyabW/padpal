@@ -62,14 +62,15 @@ const Feed = () => {
   const [viewerHobbies, setViewerHobbies] = React.useState<string[]>([]);
   const [open, setOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
-  const [scrollProgress, setScrollProgress] = React.useState(0);
+  /** Mutated every scroll sample — FeedChrome reads this via rAF (no re-renders). */
+  const scrollProgressRef = React.useRef(0);
 
   const handleClose = useCallback(() => {
     setOpen(false);
   }, []);
 
   const handleScrollProgress = useCallback((percent: number) => {
-    setScrollProgress(percent);
+    scrollProgressRef.current = percent;
   }, []);
 
   useEffect(() => {
@@ -173,7 +174,7 @@ const Feed = () => {
   // Reset progress when the front card identity changes.
   const frontKey = userCards[0]?.key;
   useEffect(() => {
-    setScrollProgress(0);
+    scrollProgressRef.current = 0;
   }, [frontKey]);
 
   return (
@@ -199,7 +200,7 @@ const Feed = () => {
           ) : null}
 
           <FeedChrome
-            progress={scrollProgress}
+            progressRef={scrollProgressRef}
             onOpenSettings={() => setSettingsOpen(true)}
           />
 

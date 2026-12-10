@@ -86,18 +86,64 @@ const UserCard = ({
     const el = scrollRef.current;
     if (!el) return;
 
-    const report = () => {
+    let raf = 0;
+    let sampling = false;
+    let lastTop = el.scrollTop;
+    let stillFrames = 0;
+
+    const readPercent = () => {
       const max = el.scrollHeight - el.clientHeight;
-      const pct = max <= 0 ? 0 : (el.scrollTop / max) * 100;
-      onScrollProgress(pct);
+      return max <= 0 ? 0 : (el.scrollTop / max) * 100;
     };
 
-    report();
-    el.addEventListener("scroll", report, { passive: true });
-    window.addEventListener("resize", report);
+    const stopSampling = () => {
+      sampling = false;
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+
+    // iOS often withholds `scroll` events during momentum; sample scrollTop
+    // every frame until the position settles so the chrome bar stays live.
+    const sample = () => {
+      const top = el.scrollTop;
+      onScrollProgress(readPercent());
+      if (Math.abs(top - lastTop) < 0.5) {
+        stillFrames += 1;
+      } else {
+        stillFrames = 0;
+        lastTop = top;
+      }
+      if (stillFrames >= 8) {
+        stopSampling();
+        return;
+      }
+      raf = requestAnimationFrame(sample);
+    };
+
+    const kick = () => {
+      lastTop = el.scrollTop;
+      stillFrames = 0;
+      onScrollProgress(readPercent());
+      if (sampling) return;
+      sampling = true;
+      raf = requestAnimationFrame(sample);
+    };
+
+    onScrollProgress(readPercent());
+    el.addEventListener("scroll", kick, { passive: true });
+    el.addEventListener("touchstart", kick, { passive: true });
+    el.addEventListener("touchmove", kick, { passive: true });
+    el.addEventListener("wheel", kick, { passive: true });
+    window.addEventListener("resize", kick);
     return () => {
-      el.removeEventListener("scroll", report);
-      window.removeEventListener("resize", report);
+      stopSampling();
+      el.removeEventListener("scroll", kick);
+      el.removeEventListener("touchstart", kick);
+      el.removeEventListener("touchmove", kick);
+      el.removeEventListener("wheel", kick);
+      window.removeEventListener("resize", kick);
     };
   }, [isFront, onScrollProgress, user.email]);
 
