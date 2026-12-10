@@ -2,6 +2,8 @@ export type ChatMessage = {
   _id?: string;
   from?: string | number;
   to?: string | number;
+  /** Legacy API field used by chat list/room. */
+  message?: string;
   text?: string;
   date?: string | Date;
   [key: string]: unknown;
