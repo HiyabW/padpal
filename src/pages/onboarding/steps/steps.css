@@ -15,12 +15,10 @@
 }
 
 .pp-onboarding-step--city {
-  flex: 1;
   gap: var(--pp-space-4);
   align-items: stretch;
   /* Leave room for the floating next FAB without growing past the viewport. */
   padding-bottom: var(--pp-space-8);
-  min-height: 0;
 }
 
 .pp-onboarding-step__hint {
@@ -147,15 +145,14 @@
 
 .pp-onboarding-map {
   position: relative;
-  /* Prefer a large square on phone; flex-shrink on short desktop heights. */
-  width: min(100%, 360px);
-  max-height: min(360px, 42dvh);
+  /* Square map that scales with viewport height (keeps mockup proportions). */
+  width: min(100%, 40dvh, 360px);
   aspect-ratio: 1;
   margin-inline: auto;
   overflow: hidden;
   border-radius: var(--pp-radius-xl);
   background: var(--pp-color-bg-input);
-  flex: 1 1 auto;
+  flex: 0 0 auto;
 }
 
 .pp-onboarding-map__static {
