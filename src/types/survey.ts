@@ -42,7 +42,7 @@ export function stringsFromAnswer(value: SurveyAnswerValue | undefined): string[
 export type ProfileFieldPayload = {
   age?: string;
   agePreferences?: number[];
-  budget?: number[];
+  budget?: number[] | { min: number; max: number };
   city?: string[];
   cleanlinessPreferences?: string;
   gender?: string;
@@ -59,4 +59,6 @@ export type ProfileFieldPayload = {
   phone?: string;
   password?: string;
   name?: string;
+  /** Public handle collected in slim onboarding (KAN-11). */
+  username?: string;
 };

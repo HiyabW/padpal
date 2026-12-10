@@ -11,7 +11,7 @@ const Feed = React.lazy(() => import('./pages/feed'));
 const Chat = React.lazy(() => import('./pages/chat'));
 const ViewProfile = React.lazy(() => import('./pages/viewProfile'));
 const EditProfile = React.lazy(() => import('./pages/editProfile'));
-const Survey = React.lazy(() => import('./pages/survey'));
+const Survey = React.lazy(() => import('./pages/onboarding'));
 const SignIn = React.lazy(() => import('./pages/signIn'));
 const Rooms = React.lazy(() => import('./pages/rooms'));
 
