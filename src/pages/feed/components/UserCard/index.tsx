@@ -59,7 +59,11 @@ const UserCard = ({
         .then((r) => r.json())
         .then((data) => {
           if (data.isAMatch) {
-            setMatch?.({ name: user.name ?? "", pfp: images[0]?.image ?? "" });
+            setMatch?.({
+              id: String(user._id ?? ""),
+              name: user.name ?? "",
+              pfp: images[0]?.image ?? "",
+            });
           }
         })
         .catch(console.log);
