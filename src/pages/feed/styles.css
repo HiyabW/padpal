@@ -7,7 +7,11 @@
   max-height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
-  padding-top: 4.5rem;
+  /* Clear BottomNavBar; AppShell has no top header — keep a slim top inset. */
+  padding-top: calc(var(--pp-space-4) + var(--pp-safe-top));
+  padding-bottom: var(--pp-layout-nav-clearance);
+  box-sizing: border-box;
+  background: var(--pp-color-bg-app);
 
   .helpTooltip {
     color: white!important;

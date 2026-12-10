@@ -20,6 +20,7 @@ type UserCardProps = {
   images: FeedImageEntry[];
   setMatch?: (match: MatchPreview) => void;
   feedOrViewProfile?: string;
+  viewerHobbies?: string[];
 };
 
 const UserCard = ({
@@ -31,6 +32,7 @@ const UserCard = ({
   images,
   setMatch,
   feedOrViewProfile = "feed",
+  viewerHobbies = [],
 }: UserCardProps) => {
   const isViewProfile = feedOrViewProfile === "view profile";
   const isFront = isViewProfile ? true : Boolean(isFrontProp);
@@ -97,6 +99,7 @@ const UserCard = ({
                 images={images}
                 feedOrViewProfile={feedOrViewProfile}
                 isActive={isFront}
+                viewerHobbies={viewerHobbies}
               />
               {enabled && (
                 <ActionBar
@@ -106,7 +109,6 @@ const UserCard = ({
                   onMatch={() =>
                     gesture.swipeProgrammatic("right", { slow: true })
                   }
-                  onShare={() => {}}
                   onReport={() => {}}
                   disabled={!isFront}
                 />
