@@ -2,6 +2,7 @@ import {
   ageFromBirthday,
   hobbyChipLabel,
   lifestyleTagsFromUser,
+  normalizeHobbyList,
   sharedHobbyTags,
 } from './tagLabels';
 
@@ -27,6 +28,12 @@ describe('home feed tag helpers (KAN-9)', () => {
     expect(
       sharedHobbyTags(['Fashion', 'Makeup', 'Cooking'], ['fashion', 'Hiking'])
     ).toEqual(['Fashion']);
+  });
+
+  test('normalizes object hobby payloads from the API', () => {
+    expect(
+      normalizeHobbyList([{ label: 'Fashion' }, { name: 'Makeup' }, 'cooking', 3])
+    ).toEqual(['Fashion', 'Makeup', 'cooking']);
   });
 
   test('formats shared hobby chips with emoji', () => {

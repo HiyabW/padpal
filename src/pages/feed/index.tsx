@@ -13,6 +13,7 @@ import { MatchOverlay } from "../../components/match";
 import { preloadImage } from "../../components/match/preloadImage";
 import { FeedSkeleton } from "../../components/skeleton";
 import { normalizeFeedImages } from "../../utils/feedImages";
+import { normalizeHobbyList } from "./components/UserCard/tagLabels";
 import type {
   FeedImageEntry,
   FeedImagesMap,
@@ -61,14 +62,15 @@ const Feed = () => {
   const [viewerHobbies, setViewerHobbies] = React.useState<string[]>([]);
   const [open, setOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
-  const [scrollProgress, setScrollProgress] = React.useState(0);
+  /** Mutated every scroll sample — FeedChrome reads this via rAF (no re-renders). */
+  const scrollProgressRef = React.useRef(0);
 
   const handleClose = useCallback(() => {
     setOpen(false);
   }, []);
 
   const handleScrollProgress = useCallback((percent: number) => {
-    setScrollProgress(percent);
+    scrollProgressRef.current = percent;
   }, []);
 
   useEffect(() => {
@@ -128,9 +130,11 @@ const Feed = () => {
             preloadImage(pfp);
             setCurrPfp(pfp);
           }
-          const hobbies = data?.user?.hobbies ?? data?.hobbies;
-          if (Array.isArray(hobbies)) {
-            setViewerHobbies(hobbies.filter((h: unknown) => typeof h === "string"));
+          const hobbies = normalizeHobbyList(
+            data?.user?.hobbies ?? data?.hobbies
+          );
+          if (hobbies.length) {
+            setViewerHobbies(hobbies);
           }
         })
         .catch((err) => {
@@ -170,7 +174,7 @@ const Feed = () => {
   // Reset progress when the front card identity changes.
   const frontKey = userCards[0]?.key;
   useEffect(() => {
-    setScrollProgress(0);
+    scrollProgressRef.current = 0;
   }, [frontKey]);
 
   return (
@@ -196,7 +200,7 @@ const Feed = () => {
           ) : null}
 
           <FeedChrome
-            progress={scrollProgress}
+            progressRef={scrollProgressRef}
             onOpenSettings={() => setSettingsOpen(true)}
           />
 

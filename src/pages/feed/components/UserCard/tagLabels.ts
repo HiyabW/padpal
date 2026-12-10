@@ -84,13 +84,35 @@ const HOBBY_EMOJI: Record<string, string> = {
   reading: '📚',
 };
 
+/** Normalize API hobby payloads (string[] or { label }[]) into lowercase labels. */
+export function normalizeHobbyList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string' && item.trim()) {
+      out.push(item.trim());
+      continue;
+    }
+    if (item && typeof item === 'object') {
+      const label =
+        (item as { label?: unknown }).label ??
+        (item as { name?: unknown }).name ??
+        (item as { value?: unknown }).value;
+      if (typeof label === 'string' && label.trim()) out.push(label.trim());
+    }
+  }
+  return out;
+}
+
 export function sharedHobbyTags(
   theirs: string[] | undefined,
   ours: string[] | undefined
 ): string[] {
-  if (!theirs?.length || !ours?.length) return [];
-  const mine = new Set(ours.map((h) => h.toLowerCase()));
-  return theirs.filter((h) => mine.has(h.toLowerCase())).slice(0, 4);
+  const theirList = normalizeHobbyList(theirs);
+  const ourList = normalizeHobbyList(ours);
+  if (!theirList.length || !ourList.length) return [];
+  const mine = new Set(ourList.map((h) => h.toLowerCase()));
+  return theirList.filter((h) => mine.has(h.toLowerCase())).slice(0, 4);
 }
 
 /** Format a hobby for the shared-interest chip, e.g. "👗 fashion". */

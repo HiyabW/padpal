@@ -87,9 +87,11 @@ function UserCardContent({
   const rest = safeImages.slice(1);
   const age = ageFromBirthday(user.age);
   const tags = useMemo(() => lifestyleTagsFromUser(user), [user]);
+  // Shared interests are a feed-only cue (“you + this candidate”), never own/other profile.
+  const onFeed = feedOrViewProfile === 'feed';
   const commonHobbies = useMemo(
-    () => sharedHobbyTags(user.hobbies, viewerHobbies),
-    [user.hobbies, viewerHobbies]
+    () => (onFeed ? sharedHobbyTags(user.hobbies, viewerHobbies) : []),
+    [onFeed, user.hobbies, viewerHobbies]
   );
   const socials = useMemo(() => socialLinksFromUser(user), [user]);
   const points = readPoints(user);
@@ -97,7 +99,7 @@ function UserCardContent({
   const isOwnProfile = Boolean(
     currentUserId && String(user._id) === String(currentUserId)
   );
-  const hasCommon = commonHobbies.length > 0;
+  const hasCommon = onFeed && commonHobbies.length > 0;
 
   const markBroken = (src: string | undefined) => {
     if (!src) return;
@@ -165,7 +167,7 @@ function UserCardContent({
             aria-label={`Share ${user.name ?? 'profile'}`}
             onClick={handleShare}
           >
-            <IosShareRoundedIcon fontSize="small" />
+            <IosShareRoundedIcon className="pp-user-card__share-icon" />
           </button>
 
           <div className="pp-user-card__hero-footer">
