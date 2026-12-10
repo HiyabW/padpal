@@ -4,7 +4,9 @@
     }
 
     .addImageIcon {
-        transform: scale(0.8);
+        font-size: var(--icon-md) !important;
+        width: var(--icon-md);
+        height: var(--icon-md);
     }
 
     .addPicDesc {

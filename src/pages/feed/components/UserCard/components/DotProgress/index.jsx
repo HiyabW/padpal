@@ -11,8 +11,11 @@ const DotProgress = ({ steps, currentStep, user, nextPicture, previousPicture, i
         className="mobilePictureCaroselButtons"
         sx={{ marginRight: "4rem"}}
         disabled={imageIndex===0 ? true : false}
+        aria-label="Previous photo"
+        onClick={previousPicture}
+        size="large"
       >
-        <ChevronLeftIcon sx={{marginBottom: '0.5rem'}} onClick={previousPicture} />
+        <ChevronLeftIcon sx={{ marginBottom: "0.5rem", fontSize: "var(--icon-md)" }} />
       </IconButton>
 
       {steps.map((step, index) => {
@@ -25,8 +28,11 @@ const DotProgress = ({ steps, currentStep, user, nextPicture, previousPicture, i
         className="mobilePictureCaroselButtons"
         sx={{ marginLeft: "4rem"}}
         disabled={imageIndex===images.length-1 ? true : false}
+        aria-label="Next photo"
+        onClick={nextPicture}
+        size="large"
       >
-        <ChevronRightIcon sx={{marginBottom: '0.5rem'}} onClick={nextPicture} />
+        <ChevronRightIcon sx={{ marginBottom: "0.5rem", fontSize: "var(--icon-md)" }} />
       </IconButton>
     </div>
   );

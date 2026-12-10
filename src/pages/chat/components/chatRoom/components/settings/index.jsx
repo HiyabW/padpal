@@ -1,11 +1,15 @@
 import * as React from "react";
 import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogContentText from "@mui/material/DialogContentText";
+import DialogActions from "@mui/material/DialogActions";
 import { apiFetch } from "../../../../../../utils/apiFetch";
-import Modal from 'react-bootstrap/Modal';
-import Cookies from 'js-cookie';
 
 export default function Settings({user}) {
   const [anchorEl, setAnchorEl] = React.useState(null);
@@ -50,32 +54,36 @@ export default function Settings({user}) {
 
   return (
     <div>
-      <Modal centered show={show} onHide={handleCloseModal}>
-        <Modal.Header closeButton>
-          <Modal.Title>Unmatch with {user.name}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>Are you sure you want to unmatch with {user.name}? This action cannot be undone.</Modal.Body>
-        <Modal.Footer>
-          <Button variant="outlined" sx={{marginRight: '0.5rem'}} onClick={handleCloseModal}>
+      <Dialog open={show} onClose={handleCloseModal} maxWidth="sm" fullWidth>
+        <DialogTitle>Unmatch with {user.name}</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to unmatch with {user.name}? This action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button variant="outlined" sx={{ marginRight: '0.5rem' }} onClick={handleCloseModal}>
             Nevermind
           </Button>
           <Button variant="contained" disableElevation onClick={unmatch}>
             Yes
           </Button>
-        </Modal.Footer>
-      </Modal>
+        </DialogActions>
+      </Dialog>
 
 
-      <Button
-        color="white"
+      <IconButton
+        color="inherit"
         id="basic-button"
+        aria-label="Chat settings"
         aria-controls={open ? "basic-menu" : undefined}
         aria-haspopup="true"
         aria-expanded={open ? "true" : undefined}
         onClick={handleClick}
+        size="large"
       >
-        <MoreVertIcon fontSize="large" />
-      </Button>
+        <MoreVertIcon sx={{ fontSize: "var(--icon-md)" }} />
+      </IconButton>
       <Menu
         id="basic-menu"
         anchorEl={anchorEl}

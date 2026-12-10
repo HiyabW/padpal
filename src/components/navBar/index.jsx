@@ -1,35 +1,17 @@
 import Box from "@mui/material/Box";
-import Tooltip from "@mui/material/Tooltip";
 import IconButton from "@mui/material/IconButton";
 import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
 import PersonIcon from "@mui/icons-material/Person";
 import GroupsIcon from "@mui/icons-material/Groups";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
-import LogoutIcon from "@mui/icons-material/Logout";
 import React, { useEffect, useMemo, useState } from "react";
 import "./styles.css";
 import Cookies from "js-cookie";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { apiFetch } from "../../utils/apiFetch";
 import ProfileSettings from "../profileSettings";
 
-function redirectToFeed() {
-  window.location = "/feed";
-}
-
-function redirectToViewProfile() {
-  window.location = `/viewProfile?id=${Cookies.get("id")}`;
-}
-
-function redirectToChat() {
-  window.location = "/chat";
-}
-
-function logout() {
-  Cookies.remove("id");
-  Cookies.remove("isLoggedIn");
-  window.location = "/";
-}
+const iconSx = { fontSize: "var(--icon-md)" };
 
 function getDisplayUsername(user) {
   if (!user) return "";
@@ -38,14 +20,17 @@ function getDisplayUsername(user) {
 
 const NavBar = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const chatOrFeedButton = location.pathname === "/chat" ? "feed" : "chat";
   const profileId = searchParams.get("id");
   const ownId = Cookies.get("id");
   const isProfilePage = location.pathname === "/viewProfile";
   const isOwnProfile =
     isProfilePage && Boolean(ownId) && profileId === ownId;
   const isFeed = location.pathname === "/feed";
+  const isChat = location.pathname === "/chat";
+  const isProfileTabActive =
+    isProfilePage && Boolean(ownId) && profileId === ownId;
 
   const [profileUser, setProfileUser] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -79,12 +64,18 @@ const NavBar = () => {
     [profileUser]
   );
 
+  const goFeed = () => navigate("/feed");
+  const goChat = () => navigate("/chat");
+  const goOwnProfile = () => navigate(`/viewProfile?id=${ownId}`);
+
   return (
     <>
       <Box
         className={`navBar${isProfilePage ? " navBar--profile" : ""}${
           isFeed ? " navBar--feed" : ""
         }`}
+        component="nav"
+        aria-label="Main navigation"
       >
         <h1
           className={
@@ -92,56 +83,50 @@ const NavBar = () => {
               ? "navBarTitle navBarTitle--username"
               : "navBarTitle navBarTitle--brand"
           }
-          onClick={isProfilePage ? undefined : redirectToFeed}
+          onClick={isProfilePage ? undefined : goFeed}
         >
           {isProfilePage ? username || "…" : <i>PadPal</i>}
         </h1>
         <Box className="navBarOptions">
-          {chatOrFeedButton === "chat" && (
-            <Box display={"flex"} marginLeft={"1rem"} onClick={redirectToChat}>
-              <Tooltip title="Chat">
-                <ChatBubbleIcon sx={{ marginTop: "0.1rem" }} />
-              </Tooltip>
-            </Box>
-          )}
+          <IconButton
+            className={`navBarTab${isFeed ? " navBarTab--active" : ""}`}
+            aria-label="Feed"
+            aria-current={isFeed ? "page" : undefined}
+            onClick={goFeed}
+            size="large"
+          >
+            <GroupsIcon sx={iconSx} />
+          </IconButton>
 
-          {chatOrFeedButton !== "chat" && (
-            <Box display={"flex"} marginLeft={"1rem"} onClick={redirectToFeed}>
-              <Tooltip title="Feed">
-                <GroupsIcon />
-              </Tooltip>
-            </Box>
-          )}
+          <IconButton
+            className={`navBarTab${isChat ? " navBarTab--active" : ""}`}
+            aria-label="Chat"
+            aria-current={isChat ? "page" : undefined}
+            onClick={goChat}
+            size="large"
+          >
+            <ChatBubbleIcon sx={iconSx} />
+          </IconButton>
 
-          {!isOwnProfile && (
-            <Box
-              display={"flex"}
-              marginLeft={"2rem"}
-              onClick={redirectToViewProfile}
+          <IconButton
+            className={`navBarTab${isProfileTabActive ? " navBarTab--active" : ""}`}
+            aria-label="Profile"
+            aria-current={isProfileTabActive ? "page" : undefined}
+            onClick={goOwnProfile}
+            size="large"
+          >
+            <PersonIcon sx={iconSx} />
+          </IconButton>
+
+          {isOwnProfile && (
+            <IconButton
+              className="navBarSettingsButton"
+              aria-label="Open settings"
+              onClick={() => setSettingsOpen(true)}
+              size="large"
             >
-              <Tooltip title="View Profile">
-                <PersonIcon />
-              </Tooltip>
-            </Box>
-          )}
-
-          {isOwnProfile ? (
-            <Tooltip title="Settings">
-              <IconButton
-                className="navBarSettingsButton"
-                aria-label="Open settings"
-                onClick={() => setSettingsOpen(true)}
-                size="large"
-              >
-                <SettingsOutlinedIcon />
-              </IconButton>
-            </Tooltip>
-          ) : (
-            <Box display={"flex"} marginLeft={"2rem"} onClick={logout}>
-              <Tooltip title="Logout">
-                <LogoutIcon />
-              </Tooltip>
-            </Box>
+              <SettingsOutlinedIcon sx={iconSx} />
+            </IconButton>
           )}
         </Box>
       </Box>
@@ -169,7 +154,7 @@ const NavBar = () => {
               onClick={() => setSettingsOpen(true)}
               size="large"
             >
-              <SettingsOutlinedIcon />
+              <SettingsOutlinedIcon sx={iconSx} />
             </IconButton>
           )}
         </Box>

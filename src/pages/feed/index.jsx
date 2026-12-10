@@ -4,9 +4,9 @@ import { apiFetch } from "../../utils/apiFetch";
 import UserCard from "./components/UserCard";
 import "./styles.css";
 import { useEffect, useRef } from "react";
-import { styled } from '@mui/material/styles';
-import Button from "@mui/material/Button";
+import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
+import PpButton from "../../components/ui/PpButton";
 import { motion } from "framer-motion";
 import Particles from "react-tsparticles";
 import { loadFull } from "tsparticles";
@@ -14,27 +14,12 @@ import { loadConfettiPreset } from "tsparticles-preset-confetti";
 import Onboarding from "./components/onboarding";
 import Grid from "@mui/material/Grid2";
 import { Player } from '@lordicon/react'; // Import the Player component
-import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
-import Tooltip, { TooltipProps, tooltipClasses } from '@mui/material/Tooltip';
-import ClickAwayListener from '@mui/material/ClickAwayListener';
 import { FeedSkeleton } from "../../components/skeleton";
 const thumbDownIcon = require(`${process.env.PUBLIC_URL}/public/animatedIcons/thumbDownIcon.json`);
 const heartIcon = require(`${process.env.PUBLIC_URL}/public/animatedIcons/heartIcon.json`);
 
-const LightTooltip = styled(({ className, ...props }) => (
-  <Tooltip {...props} classes={{ popper: className }} />
-))(({ theme }) => ({
-  [`& .${tooltipClasses.tooltip}`]: {
-    backgroundColor: theme.palette.common.white,
-    color: 'rgba(0, 0, 0, 0.87)',
-    boxShadow: theme.shadows[1],
-    fontSize: '1rem',
-    maxWidth: window.innerWidth <= 900 ? '18rem' : '40rem',
-  },
-}));
-
-
 const Feed = () => {
+  const navigate = useNavigate();
   const isLoggedIn = Cookies.get("isLoggedIn");
   const [loaded, setLoaded] = React.useState(false);
   const [users, setUsers] = React.useState({});
@@ -44,15 +29,6 @@ const Feed = () => {
   const [open, setOpen] = React.useState(false);
   const [accept, setAccept] = React.useState(false)
   const [reject, setReject] = React.useState(false)
-  const [openTooltip, setOpenTooltip] = React.useState(false);
-
-  const handleTooltipClose = () => {
-    setOpenTooltip(false);
-  };
-
-  const handleTooltipOpen = () => {
-    setOpenTooltip(true);
-  };
 
   const handleClose = () => {
     setOpen(false);
@@ -98,6 +74,11 @@ const Feed = () => {
 
   function closeMatchScreen() {
     setMatch(null);
+  }
+
+  function openChatFromMatch() {
+    setMatch(null);
+    navigate("/chat");
   }
 
   const particlesInit = async (main) => {
@@ -210,13 +191,22 @@ const Feed = () => {
                     Head over to your chats to start a new conversation with{" "}
                     {match.name}.
                   </h2>
-                  <Button
-                    className="gotIt"
-                    variant="contained"
-                    onClick={closeMatchScreen}
-                  >
-                    Got it!
-                  </Button>
+                  <Box className="matchedScreenActions">
+                    <PpButton
+                      className="openChat"
+                      variant="contained"
+                      onClick={openChatFromMatch}
+                    >
+                      Open chat
+                    </PpButton>
+                    <PpButton
+                      className="gotIt"
+                      variant="outlined"
+                      onClick={closeMatchScreen}
+                    >
+                      Dismiss
+                    </PpButton>
+                  </Box>
                 </motion.div>
               </motion.div>
             </Grid>
@@ -242,42 +232,6 @@ const Feed = () => {
           <Onboarding open={open} handleClose={handleClose} />
           {!loaded && <FeedSkeleton />}
 
-          {
-            loaded && Object.keys(users).length > 0 && (
-              <ClickAwayListener onClickAway={handleTooltipClose}>
-                <div>
-                  <LightTooltip placement='left-start' title={
-                    <React.Fragment>
-                      {window.innerWidth > 900 && "Click the ← arrow on your keyboard to decline, and → to match. Use the ↑ and ↓ arrows to toggle through pictures."}
-                      {window.innerWidth <= 900 && "Swipe left to decline, and swipe right to match."}
-                    </React.Fragment>
-                  }
-                    onClose={handleTooltipClose}
-                    open={openTooltip}
-                    disableFocusListener
-                    disableHoverListener
-                    disableTouchListener
-                    slotProps={{
-                      popper: {
-                        modifiers: [
-                          {
-                            name: 'offset',
-                            options: {
-                              offset: window.innerWidth <= 900 ? [0, -14] : [0, 0],
-                            },
-                          },
-                        ],
-                      },
-                    }}
-                  >
-                    <Button className='helpTooltip' onClick={handleTooltipOpen}>
-                      <HelpOutlineOutlinedIcon fontSize="large" />
-                    </Button>
-                  </LightTooltip>
-                </div>
-              </ClickAwayListener>)
-          }
-
           {Object.entries(users).map(([key, value]) => {
             isRotated += 1;
             return (
@@ -297,14 +251,14 @@ const Feed = () => {
           })}
 
           {Object.keys(users).length === 0 && loaded && (
-            <Box className="p-4">
+            <Box className="pp-p-4">
               <h1>no more candidates, come back later!</h1>
             </Box>
           )}
         </>
       )}
       {!isLoggedIn && (
-        <div className="p-4 centeredDiv">
+        <div className="pp-p-4 centeredDiv">
           Session expired, please log back in.
         </div>
       )}

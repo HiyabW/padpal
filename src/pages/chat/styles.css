@@ -5,14 +5,15 @@
   color: var(--theme-dark-mode-primary-text);
 
   h1 {
-    font-size: 1.5rem;
+    font-size: var(--text-xl);
+    font-family: var(--font-ui);
     color: white;
     text-align: center;
   }
 
   .ChatRoom {
     height: 100%;
-    padding: 3vw;
+    padding: var(--space-6);
   }
 
   .ChatListGrid {

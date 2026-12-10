@@ -6,6 +6,7 @@ import Cookies from "js-cookie";
 import { apiFetch } from "../../utils/apiFetch";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid2";
+import IconButton from "@mui/material/IconButton";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIos";
 import { ChatSkeleton } from "../../components/skeleton";
 
@@ -68,10 +69,14 @@ const Chat = () => {
             <Box className="ChatRoom">
               {selectedUser && (
                 <>
-                  <ArrowBackIosNewIcon
+                  <IconButton
                     onClick={() => setCurrViewMobile("ChatPreview")}
-                    id={`chatBackIcon`}
-                    fontSize="large" />
+                    id="chatBackIcon"
+                    aria-label="Back to chat list"
+                    size="large"
+                  >
+                    <ArrowBackIosNewIcon sx={{ fontSize: "var(--icon-md)" }} />
+                  </IconButton>
                   <ChatRoom
                     user={data["Messages"][selectedUser]}
                     justSent={justSent}

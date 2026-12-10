@@ -11,7 +11,7 @@ const MobileIntro = ({ text }) => {
     }, [])
 
     return <motion.div
-        className="mobileIntro text-center"
+        className="mobileIntro pp-text-center"
         // initial={{ scale: 0 }}           // Initial scale (small)
         // animate={{ scale: 1 }}           // Animate to original size
         // transition={{

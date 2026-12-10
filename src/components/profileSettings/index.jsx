@@ -7,6 +7,7 @@ import DialogActions from "@mui/material/DialogActions";
 import IconButton from "@mui/material/IconButton";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
+import PpButton from "../ui/PpButton";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
@@ -691,15 +692,14 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
                 {status.message}
               </p>
             )}
-            <Button
+            <PpButton
               type="submit"
               variant="contained"
-              disableElevation
               disabled={busy}
               className="pp-settings-submit"
             >
               {busy ? "Saving…" : "Update email"}
-            </Button>
+            </PpButton>
           </form>
         )}
 
