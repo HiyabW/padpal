@@ -96,50 +96,27 @@ export const ViewProfileSkeleton = () => (
 );
 
 export const ChatSkeleton = () => (
-  <div className="pp-skeleton-chat" role="status" aria-label="Loading chats">
-    <div className="pp-skeleton-chat__panel">
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <div className="pp-skeleton-chat__row" key={i}>
-          <Skeleton variant="circle" width="3.25rem" height="3.25rem" />
-          <div className="pp-skeleton-chat__row-text">
-            <Skeleton width="45%" height="1rem" />
-            <Skeleton width="80%" height="0.85rem" />
-          </div>
+  <div className="pp-skeleton-matches" role="status" aria-label="Loading chats">
+    <Skeleton width="42%" height="2rem" style={{ marginBottom: "1.25rem" }} />
+    <Skeleton width="28%" height="0.9rem" style={{ marginBottom: "0.85rem" }} />
+    <div className="pp-skeleton-matches__strip">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div className="pp-skeleton-matches__strip-item" key={i}>
+          <Skeleton variant="circle" width="3.75rem" height="3.75rem" />
+          <Skeleton width="3.25rem" height="0.7rem" />
         </div>
       ))}
     </div>
-    <div className="pp-skeleton-chat__panel pp-skeleton-chat__room">
-      <div className="pp-skeleton-chat__row">
-        <Skeleton variant="circle" width="2.75rem" height="2.75rem" />
-        <Skeleton width="30%" height="1.1rem" />
-      </div>
-      <div className="pp-skeleton-chat__messages">
-        <Skeleton
-          className="pp-skeleton-chat__bubble"
-          width="55%"
-          height="2.5rem"
-          variant="rounded"
-        />
-        <Skeleton
-          className="pp-skeleton-chat__bubble pp-skeleton-chat__bubble--self"
-          width="45%"
-          height="2.5rem"
-          variant="rounded"
-        />
-        <Skeleton
-          className="pp-skeleton-chat__bubble"
-          width="60%"
-          height="3.25rem"
-          variant="rounded"
-        />
-        <Skeleton
-          className="pp-skeleton-chat__bubble pp-skeleton-chat__bubble--self"
-          width="40%"
-          height="2.5rem"
-          variant="rounded"
-        />
-      </div>
-      <Skeleton width="100%" height="3rem" variant="rounded" />
+    <div className="pp-skeleton-matches__list">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <div className="pp-skeleton-matches__row" key={i}>
+          <Skeleton variant="circle" width="3.25rem" height="3.25rem" />
+          <div className="pp-skeleton-matches__row-text">
+            <Skeleton width="36%" height="1rem" />
+            <Skeleton width="78%" height="0.85rem" />
+          </div>
+        </div>
+      ))}
     </div>
   </div>
 );
