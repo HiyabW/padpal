@@ -9,11 +9,10 @@ import {
   clearChatSocketHandlers,
   setChatSocketHandlers,
 } from "../../api/socket";
-import CircularProgress from "@mui/material/CircularProgress";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid2";
-import { motion } from "framer-motion";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIos";
+import { ChatSkeleton } from "../../components/skeleton";
 import type { ChatMessage, ChatThread, ChatsResponse } from "../../types/chat";
 
 const CHAT_MESSAGE_LIMIT = 25;
@@ -204,32 +203,7 @@ const Chat = () => {
   return (
     <div className="Chat gradient-background2">
     <Grid container className="Chat Chatdiv">
-      {!isLoaded && isAuthenticated && (
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: "easeInOut" }}
-          style={{
-            textAlign: "center",
-            width: "100%",
-            height: "100%",
-            alignItems: "center",
-            display: "flex",
-            justifyContent: "center",
-          }}
-        >
-          <div style={{ display: "block" }}>
-            <CircularProgress
-              size="10rem"
-              style={{ color: "white", marginBottom: "2rem" }}
-              sx={{
-                "--CircularProgress-thickness": "24px",
-              }}
-            />
-            <h1>Gathering Chats...</h1>
-          </div>
-        </motion.div>
-      )}
+      {!isLoaded && isAuthenticated && <ChatSkeleton />}
 
       {isLoaded && isAuthenticated && messages && (
         <>

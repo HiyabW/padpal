@@ -1,0 +1,287 @@
+/* Base shimmer block — grey placeholder with a moving gradient sweep */
+.pp-skeleton {
+  --pp-skeleton-base: rgba(255, 255, 255, 0.18);
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.45);
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background-color: var(--pp-skeleton-base);
+  border-radius: 0.5rem;
+  flex-shrink: 0;
+}
+
+.pp-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--pp-skeleton-highlight) 45%,
+    var(--pp-skeleton-highlight) 55%,
+    transparent 100%
+  );
+  animation: pp-shimmer-sweep 1.4s ease-in-out infinite;
+}
+
+.pp-skeleton--circle {
+  border-radius: 50%;
+}
+
+.pp-skeleton--rounded {
+  border-radius: 1rem;
+}
+
+.pp-skeleton--pill {
+  border-radius: 999px;
+}
+
+@keyframes pp-shimmer-sweep {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-skeleton::after {
+    animation: none;
+    transform: none;
+    opacity: 0.35;
+  }
+}
+
+/* Layout shells */
+.pp-skeleton-screen {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
+
+.pp-skeleton-screen--fill {
+  min-height: 100%;
+}
+
+/* Feed / view-profile card shape */
+.pp-skeleton-feed-card {
+  width: min(85vw, 56rem);
+  height: min(80vh, 40rem);
+  margin-top: 5rem;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 1rem;
+  overflow: hidden;
+  display: flex;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+}
+
+.pp-skeleton-feed-card__media {
+  width: 60%;
+  height: 100%;
+}
+
+.pp-skeleton-feed-card__body {
+  width: 40%;
+  height: 100%;
+  padding: 2rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pp-skeleton-feed-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+@media screen and (max-width: 900px) {
+  .pp-skeleton-feed-card {
+    width: 90vw;
+    height: 70vh;
+    margin-top: 4rem;
+    flex-direction: column;
+  }
+
+  .pp-skeleton-feed-card__media {
+    width: 100%;
+    height: 55%;
+  }
+
+  .pp-skeleton-feed-card__body {
+    width: 100%;
+    height: 45%;
+    padding: 1.25rem;
+  }
+}
+
+/* Chat list + room */
+.pp-skeleton-chat {
+  width: 100%;
+  height: 95%;
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1rem;
+  padding: 1rem;
+  padding-top: 3rem;
+  box-sizing: border-box;
+}
+
+.pp-skeleton-chat__panel {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 1rem;
+  padding: 1rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  overflow: hidden;
+}
+
+.pp-skeleton-chat__row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.pp-skeleton-chat__row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pp-skeleton-chat__messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+.pp-skeleton-chat__bubble {
+  max-width: 70%;
+}
+
+.pp-skeleton-chat__bubble--self {
+  align-self: flex-end;
+}
+
+@media screen and (max-width: 768px) {
+  .pp-skeleton-chat {
+    grid-template-columns: 1fr;
+    padding-top: 1rem;
+  }
+
+  .pp-skeleton-chat__room {
+    display: none;
+  }
+}
+
+/* Edit profile card */
+.pp-skeleton-edit {
+  width: min(85vw, 56rem);
+  min-height: min(80vh, 42rem);
+  margin-top: 5rem;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 1rem;
+  padding: 2rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.pp-skeleton-edit .pp-skeleton {
+  --pp-skeleton-base: #e4e4e7;
+  --pp-skeleton-highlight: #f4f4f5;
+}
+
+.pp-skeleton-edit__photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.pp-skeleton-edit__photos .pp-skeleton {
+  aspect-ratio: 1;
+  width: 100%;
+  height: auto;
+}
+
+.pp-skeleton-edit__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pp-skeleton-edit__field {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1rem;
+  align-items: center;
+}
+
+@media screen and (max-width: 900px) {
+  .pp-skeleton-edit {
+    width: 92vw;
+    margin-top: 4rem;
+    padding: 1.25rem;
+  }
+
+  .pp-skeleton-edit__field {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Sign-in card placeholder */
+.pp-skeleton-signin {
+  width: 100%;
+  max-width: 28rem;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 1rem;
+  padding: 2rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.pp-skeleton-signin .pp-skeleton {
+  --pp-skeleton-base: #e4e4e7;
+  --pp-skeleton-highlight: #f4f4f5;
+}
+
+.pp-skeleton-signin__header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.pp-skeleton-signin__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Survey save / centered card */
+.pp-skeleton-survey {
+  width: min(90vw, 32rem);
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 1rem;
+  padding: 2rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  align-items: stretch;
+}

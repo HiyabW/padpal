@@ -1,12 +1,10 @@
 import React, { useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import UserCard from "../feed/components/UserCard";
-import CircularProgress from "@mui/material/CircularProgress";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import { motion } from "framer-motion";
 import './styles.css'
 import { apiFetch } from "../../api/client";
+import { ViewProfileSkeleton } from "../../components/skeleton";
 import type { FeedImageEntry, FeedUser, FeedUsersMap } from "../../types/feed";
 
 const ViewProfile = () => {
@@ -56,23 +54,7 @@ const ViewProfile = () => {
             />
           </Box>
         )}
-        {!user && (
-          <motion.div
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: "easeInOut" }}
-            style={{ textAlign: "center" }}
-          >
-            <CircularProgress
-              size="10rem"
-              style={{ color: "white", marginBottom: "2rem" }}
-              sx={{
-                "--CircularProgress-thickness": "24px",
-              }}
-            />
-            <h1>Gathering user data...</h1>
-          </motion.div>
-        )}
+        {!user && <ViewProfileSkeleton />}
       </>
     </div>
   );
