@@ -43,9 +43,9 @@ const ChatRoom = ({
   const needsInitialScrollRef = useRef(true);
   const previousUserIdRef = useRef(null);
   const regExp = /[a-zA-Z]/g;
-  const sortedMessages = Array.isArray(user.SortedMessages)
-    ? user.SortedMessages
-    : Object.values(user.SortedMessages || {});
+  const sortedMessages = Array.isArray(user.sortedMessages)
+    ? user.sortedMessages
+    : Object.values(user.sortedMessages || {});
   const displayMessages = [...sortedMessages].reverse();
   const hasMore = user.hasMore !== false;
 
@@ -237,14 +237,9 @@ const ChatRoom = ({
 
     if (
       currDate.current &&
-      (isOverAnHourApart(new Date(currDate.current), date) || isLastItem)
+      isOverAnHourApart(new Date(currDate.current), date)
     ) {
-      if (isLastItem || previousMessageDate === undefined) {
-        dateIfOverHourApart = date;
-      } else {
-        dateIfOverHourApart = previousMessageDate;
-      }
-
+      dateIfOverHourApart = date;
       currDate.current = date;
     }
     let dateObj = null;
@@ -267,7 +262,7 @@ const ChatRoom = ({
 
     return (
       <>
-        {!isLastItem && dateObj}
+        {dateObj}
         <Tooltip
           title={date.toLocaleTimeString("en-US", {
             hour: "numeric",
@@ -286,7 +281,6 @@ const ChatRoom = ({
             <p>{message}</p>
           </Box>
         </Tooltip>
-        {isLastItem && dateObj}
       </>
     );
   }
@@ -325,7 +319,7 @@ const ChatRoom = ({
           display={"flex"}
           sx={{ justifyContent: "center", alignItems: "center" }}
         >
-          <img src={user.Pfp} />
+          <img src={user.pfp} alt={user?.name ? `${user.name} profile photo` : ""} />
           <br></br>
           <h1>{user.name}</h1>
         </Box>

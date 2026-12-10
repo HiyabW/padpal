@@ -14,7 +14,7 @@ const ChatPreview = ({userId, user, selectedUser, justSent, setSelectedUser, set
       <Stack direction="column">
         <Grid container spacing={4}>
           <Grid size={3}>
-            <img src={user?.Pfp} />
+            <img src={user?.pfp} alt={user?.name ? `${user.name} profile photo` : ""} />
           </Grid>
           <Grid size={9}>
             <Stack direction="column">
@@ -22,7 +22,7 @@ const ChatPreview = ({userId, user, selectedUser, justSent, setSelectedUser, set
                     <h1>{user?.name}</h1>
                 </Box>
                 <Box className="recentMessageBox">
-                    <p>{(justSent && selectedUser.id===user.id) ? justSent : user?.SortedMessages?.length > 0 ? user?.SortedMessages[0].message : <b><i>Start new chat!</i></b>}</p>
+                    <p>{(justSent && selectedUser.id===user.id) ? justSent : user?.sortedMessages?.length > 0 ? user?.sortedMessages[0].message : <b><i>Start new chat!</i></b>}</p>
                 </Box>
             </Stack>
           </Grid>

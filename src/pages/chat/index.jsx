@@ -6,8 +6,7 @@ import ChatRoom from "./components/chatRoom";
 import { apiFetch } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import {
-  destroyChatSocket,
-  ensureChatSocketConnected,
+  clearChatSocketHandlers,
   setChatSocketHandlers,
 } from "../../api/socket";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -25,19 +24,19 @@ function findPartnerId(message, myId) {
 }
 
 function prependOlderMessagesToData(prevData, partnerId, olderMessages, hasMore) {
-  if (!prevData?.Messages) return prevData;
+  if (!prevData?.messages) return prevData;
 
   const chatKey =
-    prevData.Messages[partnerId] != null
+    prevData.messages[partnerId] != null
       ? partnerId
-      : Object.keys(prevData.Messages).find(
-          (key) => String(prevData.Messages[key].id) === String(partnerId)
+      : Object.keys(prevData.messages).find(
+          (key) => String(prevData.messages[key].id) === String(partnerId)
         );
 
   if (!chatKey) return prevData;
 
-  const chat = prevData.Messages[chatKey];
-  const existing = chat.SortedMessages || [];
+  const chat = prevData.messages[chatKey];
+  const existing = chat.sortedMessages || [];
   const existingIds = new Set(existing.map((entry) => String(entry._id)));
   const uniqueOlder = olderMessages.filter(
     (entry) => !existingIds.has(String(entry._id))
@@ -49,11 +48,11 @@ function prependOlderMessagesToData(prevData, partnerId, olderMessages, hasMore)
 
   return {
     ...prevData,
-    Messages: {
-      ...prevData.Messages,
+    messages: {
+      ...prevData.messages,
       [chatKey]: {
         ...chat,
-        SortedMessages: [...existing, ...uniqueOlder],
+        sortedMessages: [...existing, ...uniqueOlder],
         hasMore,
       },
     },
@@ -61,38 +60,38 @@ function prependOlderMessagesToData(prevData, partnerId, olderMessages, hasMore)
 }
 
 function appendMessageToData(prevData, message, myId) {
-  if (!prevData?.Messages) return prevData;
+  if (!prevData?.messages) return prevData;
 
   const partnerId = findPartnerId(message, myId);
   const chat =
-    prevData.Messages[partnerId] ||
-    Object.values(prevData.Messages).find(
+    prevData.messages[partnerId] ||
+    Object.values(prevData.messages).find(
       (entry) => String(entry.id) === partnerId
     );
 
   if (!chat) return prevData;
 
   const chatKey =
-    prevData.Messages[partnerId] != null
+    prevData.messages[partnerId] != null
       ? partnerId
-      : Object.keys(prevData.Messages).find(
-          (key) => String(prevData.Messages[key].id) === partnerId
+      : Object.keys(prevData.messages).find(
+          (key) => String(prevData.messages[key].id) === partnerId
         );
 
   if (!chatKey) return prevData;
 
-  const existing = chat.SortedMessages || [];
+  const existing = chat.sortedMessages || [];
   if (existing.some((entry) => String(entry._id) === String(message._id))) {
     return prevData;
   }
 
   return {
     ...prevData,
-    Messages: {
-      ...prevData.Messages,
+    messages: {
+      ...prevData.messages,
       [chatKey]: {
         ...chat,
-        SortedMessages: [message, ...existing],
+        sortedMessages: [message, ...existing],
       },
     },
   };
@@ -117,10 +116,12 @@ const Chat = () => {
         body: JSON.stringify({ limit: CHAT_MESSAGE_LIMIT }),
       });
       const nextData = await response.json();
+      console.log("[Chat] /chat/getChats response:", JSON.stringify(nextData, null, 2));
       setData(nextData);
       setIsLoaded(true);
     } catch (err) {
-      console.log(err);
+      console.error("[Chat] fetchData error:", err);
+      setIsLoaded(true); // show empty state instead of infinite spinner
     }
   }, [isAuthenticated]);
 
@@ -172,14 +173,13 @@ const Chat = () => {
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    ensureChatSocketConnected();
     setChatSocketHandlers({
       onNewMessage: (message) =>
         socketHandlersRef.current.handleIncomingMessage(message),
       onMatchCreated: () => socketHandlersRef.current.handleMatchCreated(),
     });
 
-    return () => destroyChatSocket();
+    return () => clearChatSocketHandlers();
   }, [isAuthenticated]);
 
   return (
@@ -216,13 +216,13 @@ const Chat = () => {
         <>
           <Grid size={4} className={`ChatListGrid ${currViewMobile === "ChatPreview" ? 'currViewMobile' : 'notCurrViewMobile'}`} sx={{ border: 1 }} spacing={2}>
             <Box className="ChatList">
-              {Object.entries(data["Messages"]).map(([key]) => (
+              {Object.entries(data?.["messages"] ?? {}).map(([key]) => (
                 <ChatPreview
                   key={key}
                   userId={key}
-                  user={data["Messages"][key]}
+                  user={data["messages"][key]}
                   justSent={justSent}
-                  selectedUser={data["Messages"][selectedUser]}
+                  selectedUser={data["messages"][selectedUser]}
                   setSelectedUser={setSelectedUser}
                   setCurrViewMobile={setCurrViewMobile}
                 />
@@ -238,7 +238,7 @@ const Chat = () => {
                     id={`chatBackIcon`}
                     fontSize="large" />
                   <ChatRoom
-                    user={data["Messages"][selectedUser]}
+                    user={data["messages"][selectedUser]}
                     justSent={justSent}
                     setJustSent={setJustSent}
                     onMessageSent={handleOutgoingMessage}
@@ -246,7 +246,7 @@ const Chat = () => {
                     messageLimit={CHAT_MESSAGE_LIMIT} />
                 </>
               )}
-              {!selectedUser && Object.keys(data["Messages"]).length > 0 && (
+              {!selectedUser && Object.keys(data?.["messages"] ?? {}).length > 0 && (
                 <Box
                   sx={{
                     display: "flex",
@@ -258,7 +258,7 @@ const Chat = () => {
                   Select a chat
                 </Box>
               )}
-              {!selectedUser && Object.keys(data["Messages"]).length === 0 && (
+              {!selectedUser && Object.keys(data?.["messages"] ?? {}).length === 0 && (
                 <Box
                   sx={{
                     display: "flex",
