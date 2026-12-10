@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import "./styles.css"
-import { Player } from '@lordicon/react'; // Import the Player component
-const homeIcon = require(`${process.env.PUBLIC_URL}/public/animatedIcons/homeIcon.json`);
+import { Player } from '@lordicon/react';
+import homeIcon from "../../../../assets/animatedIcons/homeIcon.json";
 
 const MobileIntro = ({ text }) => {
     const playerRef = useRef(null);

@@ -28,8 +28,8 @@ import SurveyHelp from "./components/surveyHelp";
 import SurveyOptionsPictures from "./components/surveyOptionsPictures";
 import SurveyFacialVerification from "./components/surveyFacialVerification";
 import { compareFaces } from "./components/surveyFacialVerification/compareFaces";
-import { Player } from '@lordicon/react'; // Import the Player component
-const questionnaireIcon = require(`${process.env.PUBLIC_URL}/public/animatedIcons/questionnaire.json`);
+import { Player } from '@lordicon/react';
+import questionnaireIcon from "../../assets/animatedIcons/questionnaire.json";
 
 const Card = styled(MuiCard)(({ theme }) => ({
   display: "flex",
@@ -139,6 +139,11 @@ const Survey = () => {
       navigate("/", { replace: true });
     }
   }, [loading, isAuthenticated, navigate]);
+
+  const playerRefQuestionnaireIcon = useRef(null);
+  useEffect(() => {
+    playerRefQuestionnaireIcon.current?.playFromBeginning();
+  }, []);
 
   if (!loading && !isAuthenticated) {
     return null;
@@ -308,15 +313,6 @@ const Survey = () => {
       setCurrSelectedAnswer(restoreAnswerForQuestion(nextQuestion, addedUserAnswers));
     }
   };
-
-  /************* Animated Icon Stuff *************/
-
-  const playerRefQuestionnaireIcon = useRef(null);
-  useEffect(() => {
-    playerRefQuestionnaireIcon.current?.playFromBeginning();
-  }, [])
-
-  /***********************************************/
 
   return (
     <div className="overArchingDiv gradient-background">
