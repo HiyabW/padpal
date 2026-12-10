@@ -67,12 +67,20 @@
 .pp-user-card {
   display: flex;
   flex-direction: column;
-  gap: var(--pp-space-5);
+  gap: 0;
   width: 100%;
   background: var(--pp-color-bg-surface);
 }
 
 .pp-user-card__hero {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 0;
+  background: #111;
+}
+
+.pp-user-card__hero-media {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
@@ -101,25 +109,39 @@
 .pp-user-card__hero-fade {
   position: absolute;
   inset: auto 0 0;
-  height: 42%;
+  height: 52%;
   background: linear-gradient(
     180deg,
     rgba(0, 0, 0, 0) 0%,
-    rgba(0, 0, 0, 0.55) 70%,
-    rgba(0, 0, 0, 0.72) 100%
+    rgba(0, 0, 0, 0.55) 55%,
+    rgba(0, 0, 0, 0.78) 100%
   );
   pointer-events: none;
 }
 
-.pp-user-card__hero-meta {
+/* Name + shared interests stacked on the bottom of the hero (KAN-9). */
+.pp-user-card__hero-footer {
   position: absolute;
   left: var(--pp-space-4);
   right: var(--pp-space-4);
-  bottom: var(--pp-space-5);
-  z-index: 1;
+  bottom: var(--pp-space-4);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-3);
+}
+
+.pp-user-card__hero-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pp-space-3);
 }
 
 .pp-user-card__name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-1);
   margin: 0;
   color: #fff;
   font-family: var(--pp-font-body);
@@ -130,43 +152,74 @@
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
 }
 
-.pp-user-card__common {
-  position: absolute;
-  left: var(--pp-space-4);
-  right: var(--pp-space-4);
-  bottom: calc(var(--pp-space-5) + 2.4rem);
-  z-index: 1;
+.pp-user-card__name-icon {
+  opacity: 0.92;
+  font-size: 1.15rem !important;
+}
+
+.pp-user-card__socials {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--pp-space-2);
-  padding: var(--pp-space-2) var(--pp-space-3);
+  flex-shrink: 0;
+}
+
+.pp-user-card__social {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
   border-radius: var(--pp-radius-full);
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: var(--pp-shadow-sm);
+  background: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: var(--pp-font-bold);
+  text-decoration: none;
+}
+
+.pp-user-card__common {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pp-space-2);
+  width: 100%;
+  padding: var(--pp-space-3) var(--pp-space-4);
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-sizing: border-box;
 }
 
 .pp-user-card__common-label {
-  color: var(--pp-color-text-on-surface);
+  color: #6b7280;
   font-size: var(--pp-text-xs);
   font-weight: var(--pp-font-medium);
-  white-space: nowrap;
+  line-height: 1.2;
 }
 
 .pp-user-card__common-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pp-space-1);
+  gap: var(--pp-space-2);
 }
 
 .pp-user-card__common-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.65rem;
+  background: #f3f4f6;
   color: var(--pp-color-text-on-surface);
   font-size: var(--pp-text-xs);
   font-weight: var(--pp-font-semibold);
+  line-height: 1.2;
+  text-transform: lowercase;
 }
 
 .pp-user-card__section {
-  padding: 0 var(--pp-space-5);
+  padding: var(--pp-space-5) var(--pp-space-5) var(--pp-space-4);
 }
 
 .pp-user-card__section-head {
@@ -180,9 +233,10 @@
 .pp-user-card__section-title {
   margin: 0;
   font-family: var(--pp-font-body);
-  font-size: var(--pp-text-lg);
-  font-weight: var(--pp-font-bold);
-  color: var(--pp-color-text-on-surface);
+  font-size: var(--pp-text-sm);
+  font-weight: var(--pp-font-semibold);
+  color: #6b7280;
+  letter-spacing: 0.01em;
 }
 
 .pp-user-card__edit {

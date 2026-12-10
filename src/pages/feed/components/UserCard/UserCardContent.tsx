@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
+import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import { useAuth } from '../../../../context/AuthContext';
 import { appNavigate } from '../../../../navigation';
 import { normalizeFeedImages } from '../../../../utils/feedImages';
 import type { FeedImageEntry, FeedUser } from '../../../../types/feed';
 import {
   ageFromBirthday,
+  hobbyChipLabel,
   lifestyleTagsFromUser,
   sharedHobbyTags,
 } from './tagLabels';
@@ -18,6 +20,29 @@ export type UserCardContentProps = {
   /** Current viewer hobbies — used for “You guys both like…” chips. */
   viewerHobbies?: string[];
 };
+
+type SocialLink = { key: string; href: string; label: string };
+
+function socialLinksFromUser(user: FeedUser): SocialLink[] {
+  const links: SocialLink[] = [];
+  const ig = user.instagram ?? user.instagramUrl;
+  const x = user.twitter ?? user.x ?? user.twitterUrl;
+  const tiktok = user.tiktok ?? user.tiktokUrl;
+  if (typeof ig === 'string' && ig.trim()) {
+    links.push({ key: 'ig', href: ig.trim(), label: 'Instagram' });
+  }
+  if (typeof x === 'string' && x.trim()) {
+    links.push({ key: 'x', href: x.trim(), label: 'X' });
+  }
+  if (typeof tiktok === 'string' && tiktok.trim()) {
+    links.push({
+      key: 'tiktok',
+      href: tiktok.trim(),
+      label: 'TikTok',
+    });
+  }
+  return links;
+}
 
 /**
  * Home-feed / profile card body for KAN-9 (`home-feed.png`).
@@ -49,6 +74,7 @@ function UserCardContent({
     () => sharedHobbyTags(user.hobbies, viewerHobbies),
     [user.hobbies, viewerHobbies]
   );
+  const socials = useMemo(() => socialLinksFromUser(user), [user]);
   const isOwnProfile = Boolean(
     currentUserId && String(user._id) === String(currentUserId)
   );
@@ -60,36 +86,69 @@ function UserCardContent({
 
   const nameLine = `${user.name ?? 'PadPal'}${age != null ? `, ${age}` : ''}`;
 
+  const hasCommon = commonHobbies.length > 0;
+
   return (
     <div className="pp-user-card">
       <div className="pp-user-card__hero">
-        {hero?.image ? (
-          <img
-            className="pp-user-card__hero-img"
-            src={hero.image}
-            alt=""
-            draggable={false}
-            onError={() => markBroken(hero.image)}
-          />
-        ) : (
-          <div className="pp-user-card__hero-fallback" aria-hidden="true" />
-        )}
-        <div className="pp-user-card__hero-fade" aria-hidden="true" />
-        <div className="pp-user-card__hero-meta">
-          <h2 className="pp-user-card__name">{nameLine}</h2>
-        </div>
-        {commonHobbies.length > 0 ? (
-          <div className="pp-user-card__common">
-            <span className="pp-user-card__common-label">You guys both like…</span>
-            <div className="pp-user-card__common-tags">
-              {commonHobbies.map((hobby) => (
-                <span key={hobby} className="pp-user-card__common-tag">
-                  # {hobby}
-                </span>
-              ))}
+        <div className="pp-user-card__hero-media">
+          {hero?.image ? (
+            <img
+              className="pp-user-card__hero-img"
+              src={hero.image}
+              alt=""
+              draggable={false}
+              onError={() => markBroken(hero.image)}
+            />
+          ) : (
+            <div className="pp-user-card__hero-fallback" aria-hidden="true" />
+          )}
+          <div className="pp-user-card__hero-fade" aria-hidden="true" />
+          <div className="pp-user-card__hero-footer">
+            <div className="pp-user-card__hero-meta-row">
+              <h2 className="pp-user-card__name">
+                {nameLine}
+                <PersonOutlineRoundedIcon
+                  className="pp-user-card__name-icon"
+                  fontSize="small"
+                  aria-hidden
+                />
+              </h2>
+              {socials.length > 0 ? (
+                <div className="pp-user-card__socials">
+                  {socials.map((s) => (
+                    <a
+                      key={s.key}
+                      className="pp-user-card__social"
+                      href={s.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={s.label}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {s.label.slice(0, 1)}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
             </div>
+
+            {hasCommon ? (
+              <div className="pp-user-card__common">
+                <span className="pp-user-card__common-label">
+                  You guys both like...
+                </span>
+                <div className="pp-user-card__common-tags">
+                  {commonHobbies.map((hobby) => (
+                    <span key={hobby} className="pp-user-card__common-tag">
+                      {hobbyChipLabel(hobby)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
-        ) : null}
+        </div>
       </div>
 
       <section className="pp-user-card__section">

@@ -11,9 +11,11 @@
   display: grid;
   grid-template-columns: 1fr;
   grid-template-rows: 1fr;
-  width: min(95vw, var(--pp-layout-max-card));
+  width: min(100%, var(--pp-layout-max-card));
   height: 100%;
   min-height: 0;
+  padding: 0 var(--pp-space-3);
+  box-sizing: border-box;
 }
 
 .pp-feed-stack__cards > * {
@@ -51,6 +53,6 @@
 
 @media screen and (max-width: 768px) {
   .pp-feed-stack__cards {
-    width: 95vw;
+    width: 100%;
   }
 }
