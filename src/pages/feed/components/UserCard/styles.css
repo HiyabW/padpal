@@ -165,13 +165,12 @@
   align-self: flex-start;
   padding: 0.28rem 0.6rem;
   border-radius: 0.45rem;
-  background: #f3e7b0;
+  background: #f6ecc0;
   color: #1f1f1f;
   font-family: var(--pp-font-body);
   font-size: var(--pp-text-xs);
   font-weight: var(--pp-font-semibold);
   line-height: 1;
-  text-transform: lowercase;
 }
 
 .pp-user-card__hero-meta-row {
@@ -229,10 +228,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.35rem;
-  height: 2.35rem;
-  border-radius: 0.65rem;
-  background: rgba(0, 0, 0, 0.45);
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.55);
   backdrop-filter: blur(8px);
   color: #fff;
   text-decoration: none;
@@ -302,8 +301,8 @@
   margin: 0;
   font-family: var(--pp-font-body);
   font-size: var(--pp-text-sm);
-  font-weight: var(--pp-font-semibold);
-  color: #6b7280;
+  font-weight: var(--pp-font-bold);
+  color: #111;
   letter-spacing: 0.01em;
 }
 

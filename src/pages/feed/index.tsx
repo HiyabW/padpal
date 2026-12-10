@@ -34,7 +34,7 @@ const PREVIEW_USER: FeedUser = {
   smokerPreferences: "Don't care",
   guestPreferences: "Very Often",
   petPreferences: "No",
-  hobbies: ["fashion", "photography", "film", "makeup"],
+  hobbies: ["fashion", "makeup", "film", "photography"],
   newHere: true,
   points: 1300,
   createdAt: new Date().toISOString(),
@@ -49,6 +49,9 @@ const PREVIEW_USER: FeedUser = {
     },
   ],
 };
+
+// Viewer hobbies for preview shared-interest chips (fashion / makeup / film).
+const PREVIEW_VIEWER_HOBBIES = ["fashion", "makeup", "film", "hiking"];
 
 const PREVIEW_IMAGES = [
   { image: "/sign-in/bubbles/card-0.jpeg" },
@@ -86,7 +89,7 @@ const Feed = () => {
     if (previewMode) {
       setUsers({ [PREVIEW_USER.email]: PREVIEW_USER });
       setImages({ [PREVIEW_USER.email]: PREVIEW_IMAGES });
-      setViewerHobbies(["fashion", "photography", "hiking", "makeup"]);
+      setViewerHobbies(PREVIEW_VIEWER_HOBBIES);
       setLoaded(true);
       return;
     }
