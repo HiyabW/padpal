@@ -2,8 +2,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
-  height: 100%;
+  height: var(--pp-viewport-height);
+  max-height: var(--pp-viewport-height);
+  overflow: hidden;
   background-color: var(--pp-color-bg-app);
   padding-top: var(--pp-safe-top);
   padding-left: var(--pp-safe-left);
@@ -14,6 +15,7 @@
   flex: 1;
   min-height: 0;
   width: 100%;
+  overflow: hidden;
   padding-bottom: var(--pp-layout-nav-clearance);
 }
 

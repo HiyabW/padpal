@@ -2,11 +2,12 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: 100%;
+  min-height: 0;
+  height: 100%;
   padding:
-    calc(var(--pp-safe-top) + 1.2vh)
+    calc(var(--pp-safe-top) + 0.8vh)
     var(--pp-space-5)
-    calc(var(--pp-safe-bottom) + var(--pp-space-4));
+    calc(var(--pp-safe-bottom) + var(--pp-space-3));
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -15,18 +16,19 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   flex: 1 1 auto;
-  justify-content: flex-start;
   min-height: 0;
-  padding-top: 1.5vh;
+  width: 100%;
 }
 
 .pp-sign-in-landing__house {
   display: block;
+  flex: 0 0 auto;
   width: 38px;
   height: auto;
-  margin-top: 1.2vh;
-  margin-bottom: 1.2vh;
+  margin-top: clamp(6px, 1vh, 12px);
+  margin-bottom: clamp(4px, 0.8vh, 10px);
   object-fit: contain;
   background: transparent;
 }
@@ -36,15 +38,15 @@
   flex-direction: column;
   align-items: center;
   flex: 0 0 auto;
-  padding-top: 0.5vh;
+  padding-top: clamp(4px, 0.6vh, 8px);
   text-align: center;
 }
 
 .pp-sign-in-landing__headline {
-  margin: 0 0 3.6vh;
+  margin: 0 0 clamp(12px, 2.4vh, 28px);
   color: var(--pp-color-text-primary);
   font-family: var(--pp-font-body);
-  font-size: clamp(1.55rem, 5.8vw, 1.85rem);
+  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
   font-weight: var(--pp-font-semibold);
   line-height: 1.15;
   letter-spacing: -0.015em;
@@ -79,7 +81,7 @@
 }
 
 .pp-sign-in-landing__login {
-  margin-top: var(--pp-space-4);
+  margin-top: clamp(8px, 1.2vh, 16px);
   padding: var(--pp-space-2) var(--pp-space-4);
   border: none;
   background: transparent;
@@ -96,13 +98,13 @@
 }
 
 .pp-sign-in-landing__legal {
-  margin: 2.8vh 0 0;
+  margin: clamp(8px, 1.6vh, 18px) 0 0;
   max-width: 340px;
   color: rgba(235, 235, 234, 0.98);
   font-family: var(--pp-font-body);
   font-size: 0.72rem;
   font-weight: var(--pp-font-regular);
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .pp-sign-in-landing__legal-link {

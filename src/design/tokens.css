@@ -98,6 +98,14 @@
   --pp-safe-bottom: env(safe-area-inset-bottom, 0px);
   --pp-safe-left: env(safe-area-inset-left, 0px);
 
+  /*
+   * App viewport height — prefer svh so full-bleed mobile screens fit inside
+   * the visible area while browser chrome (Safari URL bar) is showing.
+   */
+  --pp-viewport-height: 100vh;
+  --pp-viewport-height: 100dvh;
+  --pp-viewport-height: 100svh;
+
   /* Layout */
   --pp-layout-max-card: 480px;
   --pp-layout-max-nav: 400px;

@@ -1,14 +1,12 @@
 .App{
   position: relative;
   height: 100%;
-  height: 100dvh;
-  min-height: 100dvh;
-  overflow: auto;
+  max-height: 100%;
+  overflow: hidden;
   background-color: var(--theme-background-color-dark);
   .main-page-content{
     height: 100%;
-    height: 100dvh;
-    min-height: 100dvh;
+    max-height: 100%;
   }
 
   .hidden {
@@ -19,26 +17,4 @@
 .App:has(.feed),
 .pp-app-shell:has(.feed) {
   overflow: hidden;
-}
-
-@media screen and (max-width: 768px) {
-  html:has(.feed),
-  body:has(.feed) {
-    height: auto;
-    min-height: 100dvh;
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-
-  #root:has(.feed) {
-    height: auto;
-    min-height: 100dvh;
-  }
-
-  .App:has(.feed),
-  .pp-app-shell:has(.feed) {
-    height: auto;
-    min-height: 100dvh;
-    overflow: visible;
-  }
 }

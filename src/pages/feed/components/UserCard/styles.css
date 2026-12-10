@@ -27,9 +27,12 @@
 }
 
 .userFeedCardDiv .pp-swipe-card {
-  flex: 1;
-  min-height: 0;
+  /* Size to content so .userFeedCardScroll can scroll inside the locked viewport. */
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 100%;
   max-width: none;
+  overflow: visible;
   border-radius: 0;
   background: var(--pp-color-bg-surface);
 }
@@ -42,6 +45,7 @@
 .userFeedCardScroll {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -51,7 +55,7 @@
 }
 
 .userFeedCardScroll .pp-swipe-card__content {
-  overflow-y: visible;
+  overflow: visible;
   background: var(--pp-color-bg-surface);
 }
 
@@ -230,20 +234,9 @@
 @media screen and (max-width: 768px) {
   .userFeedCardDiv {
     width: 100%;
-    max-height: none;
+    height: 100%;
+    max-height: 100%;
     border-radius: var(--pp-radius-lg);
-  }
-
-  .userFeedCardClip,
-  .userFeedCardScroll {
-    flex: none;
-    min-height: auto;
-    overflow: visible;
-  }
-
-  .userFeedCardDiv .pp-swipe-card {
-    flex: 0 0 auto;
-    min-height: auto;
   }
 
   .viewProfile {
@@ -254,12 +247,7 @@
 
 @media screen and (min-width: 769px) {
   .userFeedCardDiv {
-    max-height: calc(100dvh - 4.5rem - 2rem - var(--pp-safe-bottom, 0px));
-  }
-
-  .userFeedCardDiv .pp-swipe-card {
-    flex: 0 0 auto;
-    min-height: auto;
+    max-height: calc(var(--pp-viewport-height) - 4.5rem - 2rem - var(--pp-safe-bottom, 0px));
   }
 
   .userFeedCardScroll .pp-action-bar {
