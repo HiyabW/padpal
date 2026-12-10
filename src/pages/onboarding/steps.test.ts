@@ -1,0 +1,55 @@
+import {
+  ONBOARDING_STEPS,
+  ageFromBirthday,
+  formatBirthdayDisplay,
+  isValidPhone,
+  isValidUsername,
+} from './steps';
+import { buildSlimSurveyPayload } from './submit';
+import type { OnboardingAnswers } from './types';
+
+describe('slim onboarding steps (KAN-11)', () => {
+  test('defines eight required steps with unique ids', () => {
+    expect(ONBOARDING_STEPS).toHaveLength(8);
+    const ids = ONBOARDING_STEPS.map((step) => step.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  test('computes age and birthday display', () => {
+    const birthday = new Date(2000, 3, 9);
+    expect(formatBirthdayDisplay(birthday)).toBe('04 / 09 / 2000');
+    expect(ageFromBirthday(birthday)).toBeGreaterThanOrEqual(18);
+  });
+
+  test('validates username and phone', () => {
+    expect(isValidUsername('ada_l')).toBe(true);
+    expect(isValidUsername('ab')).toBe(false);
+    expect(isValidUsername('Ada')).toBe(false);
+    expect(isValidPhone('6619772543')).toBe(true);
+    expect(isValidPhone('0619772543')).toBe(false);
+  });
+
+  test('builds slim survey payload', () => {
+    const answers: OnboardingAnswers = {
+      age: new Date(2000, 3, 9),
+      agePreferences: { min: 21, max: 30 },
+      city: ['Los Angeles, California'],
+      budget: { min: 1000, max: 2200 },
+      gender: 'Woman',
+      genderPreferences: ['Women', 'Men'],
+      username: '@Ada_Lovelace',
+      phone: '6619772543',
+    };
+
+    expect(buildSlimSurveyPayload(answers)).toEqual({
+      age: String(ageFromBirthday(answers.age as Date)),
+      agePreferences: [21, 30],
+      city: ['Los Angeles, California'],
+      budget: { min: 1000, max: 2200 },
+      gender: 'Woman',
+      genderPreferences: ['Women', 'Men'],
+      username: 'ada_lovelace',
+      phone: '6619772543',
+    });
+  });
+});
