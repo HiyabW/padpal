@@ -250,9 +250,7 @@ const UserCard = ({
   return (<>
     <motion.div
       className={`userFeedCardDiv ${
-        feedOrViewProfile === "feed"
-          ? "hover:cursor-grab active:cursor-grabbing"
-          : "viewProfile"
+        feedOrViewProfile === "feed" ? "userFeedCardDiv--swipeable" : "viewProfile"
       }`}
       drag={feedOrViewProfile === "feed" ? "x" : false}
       style={{

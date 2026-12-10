@@ -5,10 +5,6 @@
   grid-row: 1;
   grid-column: 1;
   transform-origin: bottom;
-
-  .hover\:cursor-grab:hover {
-    cursor: grab;
-  }
 }
 
 .userFeedCardDiv {
@@ -22,6 +18,14 @@
   overflow: hidden;
   background: var(--theme-feed-background-color);
   margin-top: 7rem;
+}
+
+.userFeedCardDiv--swipeable {
+  cursor: grab;
+}
+
+.userFeedCardDiv--swipeable:active {
+  cursor: grabbing;
 }
 /* View-profile margins live in pages/viewProfile/styles.css (KAN-82) */
 
