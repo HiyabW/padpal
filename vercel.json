@@ -6,11 +6,15 @@
   "installCommand": "npm ci",
   "env": {
     "PUBLIC_URL": "/",
-    "REACT_APP_API_URL": "https://padpal-api.vercel.app"
+    "REACT_APP_API_URL": "/api"
   },
   "rewrites": [
     {
-      "source": "/((?!models/|animatedIcons/|favicon.ico|manifest.json|robots.txt|.*\\..*).*)",
+      "source": "/api/:path*",
+      "destination": "https://padpal-api.vercel.app/:path*"
+    },
+    {
+      "source": "/((?!api/|models/|animatedIcons/|favicon.ico|manifest.json|robots.txt|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]
