@@ -62,7 +62,7 @@ function FeedChrome({
   return (
     <header className="pp-feed-chrome">
       <div className="pp-feed-chrome__row">
-        <p className="pp-feed-chrome__brand" aria-label="PadPal">
+        <p className="pp-feed-chrome__brand pp-logo" aria-label="PadPal">
           PadPal
         </p>
         <div className="pp-feed-chrome__actions">

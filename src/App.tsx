@@ -10,7 +10,6 @@ import { AppShell } from './layouts';
 const Feed = React.lazy(() => import('./pages/feed'));
 const Chat = React.lazy(() => import('./pages/chat'));
 const ViewProfile = React.lazy(() => import('./pages/viewProfile'));
-const EditProfile = React.lazy(() => import('./pages/editProfile'));
 const Survey = React.lazy(() => import('./pages/onboarding'));
 const SignIn = React.lazy(() => import('./pages/signIn'));
 const Rooms = React.lazy(() => import('./pages/rooms'));
@@ -50,7 +49,6 @@ function App() {
             <Route path={ROUTES.FEED} element={<Feed />} />
             <Route path={ROUTES.CHAT} element={<Chat />} />
             <Route path={ROUTES.VIEW_PROFILE} element={<ViewProfile />} />
-            <Route path={ROUTES.EDIT_PROFILE} element={<EditProfile />} />
             <Route path={ROUTES.ROOMS} element={<Rooms />} />
           </Route>
         </Routes>
