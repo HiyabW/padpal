@@ -4,16 +4,17 @@ import './ActionBar.css';
 type ActionBarProps = {
   onReject?: () => void;
   onMatch?: () => void;
-  onShare?: () => void;
   onReport?: () => void;
   disabled?: boolean;
   className?: string;
 };
 
+/**
+ * Feed card actions (KAN-9 mockup): circular Reject / Match + quiet Report link.
+ */
 const ActionBar = ({
   onReject,
   onMatch,
-  onShare,
   onReport,
   disabled = false,
   className = '',
@@ -27,32 +28,30 @@ const ActionBar = ({
       <div className="pp-action-bar__row">
         <button
           type="button"
-          className="pp-action-bar__btn pp-action-bar__btn--reject"
+          className="pp-action-bar__circle pp-action-bar__circle--reject"
           onClick={onReject}
           aria-label="Reject"
         >
-          👎 Reject
+          <span className="pp-action-bar__circle-icon" aria-hidden="true">
+            👎
+          </span>
+          <span className="pp-action-bar__circle-label">Reject</span>
         </button>
         <button
           type="button"
-          className="pp-action-bar__btn pp-action-bar__btn--match"
+          className="pp-action-bar__circle pp-action-bar__circle--match"
           onClick={onMatch}
           aria-label="Match"
         >
-          🤝 Match
+          <span className="pp-action-bar__circle-icon" aria-hidden="true">
+            💛
+          </span>
+          <span className="pp-action-bar__circle-label">Match</span>
         </button>
       </div>
       <button
         type="button"
-        className="pp-action-bar__btn pp-action-bar__btn--share"
-        onClick={onShare}
-        aria-label="Share user with a friend"
-      >
-        Share user with a friend
-      </button>
-      <button
-        type="button"
-        className="pp-action-bar__btn pp-action-bar__btn--report"
+        className="pp-action-bar__report"
         onClick={onReport}
         aria-label="Report user"
       >

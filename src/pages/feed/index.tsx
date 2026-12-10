@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Cookies from "js-cookie";
 import { apiFetch } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
@@ -23,6 +23,27 @@ import type {
   MatchPreview,
 } from "../../types/feed";
 
+/** Dev-only fixture for `/feed?preview=1` visual QA against KAN-9 mockup. */
+const PREVIEW_USER: FeedUser = {
+  email: "preview@padpal.local",
+  _id: "preview-user",
+  name: "Alex",
+  age: "2000-06-15",
+  gender: "Woman",
+  bio: "Looking for a roommate who’s down to explore the city and keep things tidy.",
+  cleanlinessPreferences: "Very Important",
+  smokerPreferences: "Don't care",
+  guestPreferences: "Very Often",
+  petPreferences: "No",
+  hobbies: ["fashion", "photography", "cooking"],
+};
+
+const PREVIEW_IMAGES = [
+  { image: "/sign-in/bubbles/card-0.jpeg" },
+  { image: "/sign-in/bubbles/card-1.jpeg" },
+  { image: "/sign-in/bubbles/card-2.jpeg" },
+];
+
 const LightTooltip = styled(
   ({ className, ...props }: React.ComponentProps<typeof Tooltip> & { className?: string }) => (
     <Tooltip {...props} classes={{ popper: className }} />
@@ -40,12 +61,16 @@ const LightTooltip = styled(
 
 const Feed = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const previewMode =
+    process.env.NODE_ENV === "development" && searchParams.get("preview") === "1";
   const { loading, isAuthenticated } = useAuth();
   const [loaded, setLoaded] = React.useState(false);
   const [users, setUsers] = React.useState<FeedUsersMap>({});
   const [images, setImages] = React.useState<FeedImagesMap>({});
   const [match, setMatch] = React.useState<MatchPreview | null>(null);
   const [currPfp, setCurrPfp] = React.useState<string | null>(null);
+  const [viewerHobbies, setViewerHobbies] = React.useState<string[]>([]);
   const [open, setOpen] = React.useState(false);
   const [openTooltip, setOpenTooltip] = React.useState(false);
 
@@ -62,6 +87,13 @@ const Feed = () => {
   }, []);
 
   useEffect(() => {
+    if (previewMode) {
+      setUsers({ [PREVIEW_USER.email]: PREVIEW_USER });
+      setImages({ [PREVIEW_USER.email]: PREVIEW_IMAGES });
+      setViewerHobbies(["fashion", "photography", "hiking"]);
+      setLoaded(true);
+      return;
+    }
     if (!loading && !isAuthenticated) {
       navigate("/", { replace: true });
       return;
@@ -95,12 +127,16 @@ const Feed = () => {
             preloadImage(pfp);
             setCurrPfp(pfp);
           }
+          const hobbies = data?.user?.hobbies ?? data?.hobbies;
+          if (Array.isArray(hobbies)) {
+            setViewerHobbies(hobbies.filter((h: unknown) => typeof h === "string"));
+          }
         })
         .catch((err) => {
           console.log(err);
         });
     }
-  }, [loading, isAuthenticated, navigate]);
+  }, [loading, isAuthenticated, navigate, previewMode]);
 
   const closeMatchScreen = useCallback(() => {
     setMatch(null);
@@ -142,11 +178,13 @@ const Feed = () => {
         onChat={handleMatchChat}
         onClose={closeMatchScreen}
       />
-      {isAuthenticated && (
+      {(isAuthenticated || previewMode) && (
         <>
-          <Onboarding open={open} handleClose={handleClose} />
+          {!previewMode ? (
+            <Onboarding open={open} handleClose={handleClose} />
+          ) : null}
 
-          {loaded && Object.keys(users).length > 0 && (
+          {loaded && Object.keys(users).length > 0 && !previewMode ? (
             <ClickAwayListener onClickAway={handleTooltipClose}>
               <div>
                 <LightTooltip
@@ -184,7 +222,7 @@ const Feed = () => {
                 </LightTooltip>
               </div>
             </ClickAwayListener>
-          )}
+          ) : null}
 
           <FeedStack
             items={userCards}
@@ -217,12 +255,13 @@ const Feed = () => {
                 images={item.images}
                 isFront={meta.isFront}
                 stackRotateOffset={meta.stackRotateOffset}
+                viewerHobbies={viewerHobbies}
               />
             )}
           />
         </>
       )}
-      {!loading && !isAuthenticated && (
+      {!previewMode && !loading && !isAuthenticated && (
         <div className="p-4 centeredDiv">
           Session expired, please log back in.
         </div>
