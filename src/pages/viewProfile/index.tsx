@@ -70,9 +70,7 @@ const ViewProfile = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const loadedProfileIdRef = useRef<string | null>(null);
 
-  const previewMode =
-    process.env.NODE_ENV === 'development' &&
-    searchParams.get('preview') === '1';
+  const previewMode = searchParams.get('preview') === '1';
   const previewAsOther = searchParams.get('as') === 'other';
 
   const idParam = searchParams.get('id');

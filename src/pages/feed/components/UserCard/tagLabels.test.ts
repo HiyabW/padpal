@@ -1,12 +1,16 @@
 import {
   ageFromBirthday,
+  createdAtFromObjectId,
   hobbyChipLabel,
+  isAccountNewHere,
   lifestyleTagsFromUser,
   normalizeHobbyList,
+  normalizePrompts,
   sharedHobbyTags,
+  splitLeadingIcon,
 } from './tagLabels';
 
-describe('home feed tag helpers (KAN-9)', () => {
+describe('home feed tag helpers (KAN-9 / KAN-64)', () => {
   test('maps lifestyle prefs to emoji pills', () => {
     const tags = lifestyleTagsFromUser({
       gender: 'Woman',
@@ -30,6 +34,15 @@ describe('home feed tag helpers (KAN-9)', () => {
     ).toEqual(['Fashion']);
   });
 
+  test('intersects emoji-prefixed hobbies with plain labels', () => {
+    expect(
+      sharedHobbyTags(
+        ['👗 Fashion', '💄 Makeup', 'Movies'],
+        ['fashion', '💄 Makeup', 'Hiking']
+      )
+    ).toEqual(['👗 Fashion', '💄 Makeup']);
+  });
+
   test('normalizes object hobby payloads from the API', () => {
     expect(
       normalizeHobbyList([{ label: 'Fashion' }, { name: 'Makeup' }, 'cooking', 3])
@@ -41,8 +54,58 @@ describe('home feed tag helpers (KAN-9)', () => {
     expect(hobbyChipLabel('photography')).toBe('📷 photography');
   });
 
+  test('splits leading icon glyphs from badge labels', () => {
+    expect(splitLeadingIcon('🧼 Very Clean')).toEqual({
+      icon: '🧼',
+      text: 'Very Clean',
+    });
+    expect(splitLeadingIcon('♀ Woman')).toEqual({
+      icon: '♀',
+      text: 'Woman',
+    });
+    expect(splitLeadingIcon('👯‍♀️ Frequent Guests')).toEqual({
+      icon: '👯‍♀️',
+      text: 'Frequent Guests',
+    });
+    expect(splitLeadingIcon('No icon here')).toEqual({
+      text: 'No icon here',
+    });
+  });
+
   test('parses birthday strings into age', () => {
     expect(ageFromBirthday('2000-04-09')).toBeGreaterThanOrEqual(18);
     expect(ageFromBirthday('25')).toBe(25);
+  });
+
+  test('marks accounts under 30 days as new here', () => {
+    const recent = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+    const old = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
+    expect(isAccountNewHere({ createdAt: recent })).toBe(true);
+    expect(isAccountNewHere({ createdAt: old })).toBe(false);
+    expect(isAccountNewHere({ newHere: true, createdAt: old })).toBe(true);
+  });
+
+  test('derives createdAt from Mongo ObjectId when missing', () => {
+    const nowOid =
+      Math.floor(Date.now() / 1000).toString(16).padStart(8, '0') +
+      'aaaaaaaaaaaaaaaa';
+    expect(createdAtFromObjectId(nowOid)).not.toBeNull();
+    expect(isAccountNewHere({ _id: nowOid })).toBe(true);
+  });
+
+  test('normalizes prompt payloads', () => {
+    expect(
+      normalizePrompts([
+        { prompt: 'My biggest hear me out...', answer: 'peppa pig', emoji: '🌶️' },
+        { question: 'skip me' },
+        null,
+      ])
+    ).toEqual([
+      {
+        prompt: 'My biggest hear me out...',
+        answer: 'peppa pig',
+        emoji: '🌶️',
+      },
+    ]);
   });
 });
