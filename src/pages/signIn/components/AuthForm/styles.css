@@ -1,0 +1,111 @@
+.pp-sign-in-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100%;
+  padding:
+    calc(var(--pp-safe-top) + var(--pp-space-3))
+    var(--pp-space-6)
+    calc(var(--pp-safe-bottom) + var(--pp-space-6));
+  box-sizing: border-box;
+}
+
+.pp-sign-in-form__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: calc(-1 * var(--pp-space-2));
+  border: none;
+  background: transparent;
+  color: var(--pp-color-text-primary);
+  cursor: pointer;
+}
+
+.pp-sign-in-form__back:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 2px;
+}
+
+.pp-sign-in-form__content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  max-width: 400px;
+  margin: var(--pp-space-4) auto 0;
+}
+
+.pp-sign-in-form__title {
+  margin: 0 0 var(--pp-space-2);
+  color: var(--pp-color-text-primary);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-3xl);
+  font-weight: var(--pp-font-bold);
+  line-height: var(--pp-leading-tight);
+}
+
+.pp-sign-in-form__subtitle {
+  margin: 0 0 var(--pp-space-6);
+  color: var(--pp-color-text-subtle);
+  font-size: var(--pp-text-sm);
+  line-height: var(--pp-leading-normal);
+}
+
+.pp-sign-in-form__error-banner {
+  margin: 0 0 var(--pp-space-4);
+  padding: var(--pp-space-3) var(--pp-space-4);
+  border-radius: var(--pp-radius-md);
+  background: var(--pp-color-danger-subtle);
+  color: var(--pp-color-danger);
+  font-size: var(--pp-text-sm);
+}
+
+.pp-sign-in-form__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-4);
+}
+
+.pp-sign-in-form__password-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: transparent;
+  color: var(--pp-color-text-subtle);
+  cursor: pointer;
+}
+
+.pp-sign-in-form__toggle {
+  margin: var(--pp-space-6) 0 0;
+  color: var(--pp-color-text-subtle);
+  font-size: var(--pp-text-sm);
+  text-align: center;
+}
+
+.pp-sign-in-form__toggle-btn {
+  border: none;
+  background: transparent;
+  color: var(--pp-color-text-primary);
+  font: inherit;
+  font-weight: var(--pp-font-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.pp-sign-in-form__legal {
+  margin: var(--pp-space-6) 0 0;
+  color: var(--pp-color-text-muted);
+  font-size: var(--pp-text-xs);
+  line-height: var(--pp-leading-normal);
+  text-align: center;
+}
+
+.pp-sign-in-form__legal-link {
+  color: inherit;
+  text-decoration: underline;
+}

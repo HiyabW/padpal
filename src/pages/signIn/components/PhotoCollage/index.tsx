@@ -1,0 +1,36 @@
+import React from 'react';
+import { LANDING_COLLAGE } from '../../constants';
+import './styles.css';
+
+function PhotoCollage() {
+  return (
+    <div className="pp-sign-in-collage" aria-hidden="true">
+      {LANDING_COLLAGE.map((item) => (
+        <div
+          key={`${item.src}-${item.top}-${item.left}`}
+          className="pp-sign-in-collage__bubble"
+          style={{
+            width: `${item.size}%`,
+            top: `${item.top}%`,
+            left: `${item.left}%`,
+            zIndex: item.zIndex,
+          }}
+        >
+          <img src={item.src} alt="" className="pp-sign-in-collage__img" />
+          {'showDots' in item && item.showDots ? (
+            <div className="pp-sign-in-collage__dots">
+              <span className="pp-sign-in-collage__dot pp-sign-in-collage__dot--active" />
+              <span className="pp-sign-in-collage__dot" />
+              <span className="pp-sign-in-collage__dot" />
+              <span className="pp-sign-in-collage__dot" />
+              <span className="pp-sign-in-collage__dot" />
+              <span className="pp-sign-in-collage__dot" />
+            </div>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default PhotoCollage;
