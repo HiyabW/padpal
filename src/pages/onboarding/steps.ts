@@ -19,6 +19,12 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     subtitle: 'Used later for SMS invites — never shown publicly.',
   },
   {
+    id: 'phoneVerify',
+    kind: 'phoneVerify',
+    title: 'Enter the code we texted you',
+    subtitle: 'Check your SMS for a 6-digit verification code.',
+  },
+  {
     id: 'age',
     kind: 'birthday',
     title: "When's your birthday?",
@@ -87,4 +93,9 @@ export function isValidUsername(value: string): boolean {
 
 export function isValidPhone(value: string): boolean {
   return /^\d{10}$/.test(value) && value[0] !== '0';
+}
+
+/** SMS OTP: 4–10 digits (Twilio Verify default is 6). */
+export function isValidPhoneCode(value: string): boolean {
+  return /^\d{4,10}$/.test(value);
 }

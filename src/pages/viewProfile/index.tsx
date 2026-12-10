@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import UserCard from '../feed/components/UserCard';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../api/client';
@@ -8,12 +9,14 @@ import { ROUTES } from '../../navigation';
 import { ViewProfileSkeleton } from '../../components/skeleton';
 import { normalizeFeedImages } from '../../utils/feedImages';
 import type { FeedImageEntry, FeedUser, FeedUsersMap } from '../../types/feed';
+import ProfileSettingsSheet from './components/ProfileSettingsSheet';
 import './styles.css';
 
 /** Dev-only fixture for `/viewProfile?preview=1` visual QA (KAN-13). */
 const PREVIEW_OWN: FeedUser = {
   email: 'me@padpal.local',
   _id: 'preview-own',
+  username: 'alexmoves',
   name: 'Alex',
   age: '2000-06-15',
   gender: 'Woman',
@@ -29,6 +32,7 @@ const PREVIEW_OWN: FeedUser = {
 const PREVIEW_OTHER: FeedUser = {
   email: 'other@padpal.local',
   _id: 'preview-other',
+  username: 'jordanplants',
   name: 'Jordan',
   age: '1999-03-02',
   gender: 'Nonbinary',
@@ -49,14 +53,22 @@ const PREVIEW_IMAGES = [
   { image: '/sign-in/bubbles/card-2.jpeg' },
 ];
 
+function displayUsername(user: FeedUser | null | undefined): string {
+  if (!user) return '';
+  const raw = String(user.username || user.name || '').trim();
+  return raw.replace(/^@/, '');
+}
+
 const ViewProfile = () => {
   const navigate = useNavigate();
   const { user: authUser, loading: authLoading, isAuthenticated } = useAuth();
   const [searchParams] = useSearchParams();
-  const [user, setUser] = React.useState<FeedUser | null>(null);
-  const [images, setImages] = React.useState<FeedImageEntry[]>([]);
-  const [users, setUsers] = React.useState<FeedUsersMap>({});
-  const [loadError, setLoadError] = React.useState(false);
+  const [user, setUser] = useState<FeedUser | null>(null);
+  const [images, setImages] = useState<FeedImageEntry[]>([]);
+  const [users, setUsers] = useState<FeedUsersMap>({});
+  const [loadError, setLoadError] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const loadedProfileIdRef = useRef<string | null>(null);
 
   const previewMode = searchParams.get('preview') === '1';
   const previewAsOther = searchParams.get('as') === 'other';
@@ -72,15 +84,23 @@ const ViewProfile = () => {
         ? String(authUser.id)
         : null;
 
+  // Use URL/auth ids — not the fetched profile — so chrome doesn't flip from
+  // "other" (back + Profile) → "own" after getUser resolves.
   const isOwnProfile = useMemo(() => {
     if (previewMode) return !previewAsOther;
-    if (!authUser?.id || !user?._id) return false;
-    return String(user._id) === String(authUser.id);
-  }, [authUser?.id, user?._id, previewMode, previewAsOther]);
+    if (!authUser?.id || !profileId) return false;
+    return String(profileId) === String(authUser.id);
+  }, [authUser?.id, profileId, previewMode, previewAsOther]);
+
+  const username =
+    displayUsername(user) ||
+    displayUsername(authUser as FeedUser | null) ||
+    '';
 
   useEffect(() => {
     if (previewMode) {
       const fixture = previewAsOther ? PREVIEW_OTHER : PREVIEW_OWN;
+      loadedProfileIdRef.current = String(fixture._id);
       setUser(fixture);
       setUsers({ [fixture.email]: fixture });
       setImages(PREVIEW_IMAGES);
@@ -97,7 +117,14 @@ const ViewProfile = () => {
 
     let cancelled = false;
     setLoadError(false);
-    setUser(null);
+    // Keep the previous card while refetching the same profile to avoid a
+    // skeleton flash; clear only when switching to a different id.
+    const keepCurrent = loadedProfileIdRef.current === String(profileId);
+    if (!keepCurrent) {
+      loadedProfileIdRef.current = null;
+      setUser(null);
+      setImages([]);
+    }
 
     apiFetch('/feed/getUser', {
       method: 'POST',
@@ -111,6 +138,7 @@ const ViewProfile = () => {
           setLoadError(true);
           return;
         }
+        loadedProfileIdRef.current = String(fetchedUser._id || profileId);
         setUser(fetchedUser);
         setUsers({ [fetchedUser.email]: fetchedUser });
         setImages(normalizeFeedImages(data?.images, fetchedUser.email));
@@ -132,21 +160,42 @@ const ViewProfile = () => {
     isAuthenticated,
   ]);
 
+  useEffect(() => {
+    if (searchParams.get('settings') === '1' && isOwnProfile) {
+      setSettingsOpen(true);
+    }
+  }, [searchParams, isOwnProfile]);
+
+  // Avoid flashing the "other profile" back+Profile header before auth/ownership
+  // is known (that was the jumpy first paint on production).
+  const chromeMode: 'pending' | 'own' | 'other' = previewMode
+    ? previewAsOther
+      ? 'other'
+      : 'own'
+    : authLoading || !authUser?.id
+      ? 'pending'
+      : isOwnProfile
+        ? 'own'
+        : 'other';
+
   return (
     <div className="pp-view-profile">
       <header className="pp-view-profile__chrome">
-        {isOwnProfile ? (
+        {chromeMode === 'own' ? (
           <>
-            <p className="pp-view-profile__brand pp-logo">PadPal</p>
+            <h1 className="pp-view-profile__username">
+              {username || '\u00a0'}
+            </h1>
             <button
               type="button"
-              className="pp-view-profile__edit"
-              onClick={() => navigate(ROUTES.EDIT_PROFILE)}
+              className="pp-view-profile__settings"
+              aria-label="Open settings"
+              onClick={() => setSettingsOpen(true)}
             >
-              Edit Profile
+              <SettingsOutlinedIcon />
             </button>
           </>
-        ) : (
+        ) : chromeMode === 'other' ? (
           <>
             <button
               type="button"
@@ -160,8 +209,13 @@ const ViewProfile = () => {
               <ArrowBackIosNewRoundedIcon fontSize="small" />
             </button>
             <h1 className="pp-view-profile__title">
-              {user?.name ?? 'Profile'}
+              {username || user?.name || 'Profile'}
             </h1>
+            <span className="pp-view-profile__chrome-spacer" aria-hidden />
+          </>
+        ) : (
+          <>
+            <h1 className="pp-view-profile__username">{'\u00a0'}</h1>
             <span className="pp-view-profile__chrome-spacer" aria-hidden />
           </>
         )}
@@ -182,6 +236,15 @@ const ViewProfile = () => {
       ) : (
         <ViewProfileSkeleton />
       )}
+
+      {isOwnProfile ? (
+        <ProfileSettingsSheet
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          user={user}
+          onUserUpdated={setUser}
+        />
+      ) : null}
     </div>
   );
 };

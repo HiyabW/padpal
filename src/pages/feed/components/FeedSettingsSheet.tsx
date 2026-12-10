@@ -10,15 +10,16 @@ export type FeedSettingsSheetProps = {
 };
 
 const PREFERENCE_ROWS = [
-  { id: 'gender', label: 'Gender Preferences', focus: 'gender' },
-  { id: 'city', label: 'City Preferences', focus: 'city' },
-  { id: 'move', label: 'Current Moving Date', focus: 'move' },
-  { id: 'age', label: 'Age Preferences', focus: 'age' },
+  { id: 'gender', label: 'Gender Preferences' },
+  { id: 'city', label: 'City Preferences' },
+  { id: 'move', label: 'Current Moving Date' },
+  { id: 'age', label: 'Age Preferences' },
 ] as const;
 
 /**
- * Preference picker opened from the feed filter/settings control (KAN-9 screenshots).
- * Rows deep-link into Edit Profile until dedicated preference sheets exist.
+ * Preference picker opened from the feed filter/settings control (KAN-9).
+ * Edit Profile was removed (KAN-60); rows route into own-profile account settings
+ * until dedicated feed preference sheets exist.
  */
 function FeedSettingsSheet({ open, onClose }: FeedSettingsSheetProps) {
   const navigate = useNavigate();
@@ -47,7 +48,7 @@ function FeedSettingsSheet({ open, onClose }: FeedSettingsSheetProps) {
                 className="pp-feed-settings__row"
                 onClick={() => {
                   onClose();
-                  navigate(`${ROUTES.EDIT_PROFILE}?focus=${row.focus}`);
+                  navigate(`${ROUTES.VIEW_PROFILE}?settings=1`);
                 }}
               >
                 <span>{row.label}</span>

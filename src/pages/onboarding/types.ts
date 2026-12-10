@@ -9,7 +9,8 @@ export type OnboardingField =
   | 'gender'
   | 'genderPreferences'
   | 'username'
-  | 'phone';
+  | 'phone'
+  | 'phoneVerify';
 
 export type OnboardingAnswers = {
   age: Date | null;
@@ -20,6 +21,8 @@ export type OnboardingAnswers = {
   genderPreferences: string[];
   username: string;
   phone: string;
+  phoneCode: string;
+  phoneVerified: boolean;
 };
 
 export type OnboardingStepKind =
@@ -30,7 +33,8 @@ export type OnboardingStepKind =
   | 'gender'
   | 'genderPreferences'
   | 'username'
-  | 'phone';
+  | 'phone'
+  | 'phoneVerify';
 
 export type OnboardingStep = {
   id: OnboardingField;

@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded';
-import { useAuth } from '../../../../context/AuthContext';
-import { appNavigate } from '../../../../navigation';
 import { normalizeFeedImages } from '../../../../utils/feedImages';
 import type { FeedImageEntry, FeedUser } from '../../../../types/feed';
 import SocialIcon, { type SocialKind } from './SocialIcon';
@@ -109,8 +107,6 @@ function UserCardContent({
   feedOrViewProfile = 'feed',
   viewerHobbies = [],
 }: UserCardContentProps) {
-  const { user: authUser } = useAuth();
-  const currentUserId = authUser?.id;
   const [brokenSrcs, setBrokenSrcs] = useState<Record<string, true>>({});
 
   const safeImages = useMemo(() => {
@@ -135,9 +131,6 @@ function UserCardContent({
   const socials = useMemo(() => socialLinksFromUser(user), [user]);
   const points = readPoints(user);
   const showNewHere = isAccountNewHere(user);
-  const isOwnProfile = Boolean(
-    currentUserId && String(user._id) === String(currentUserId)
-  );
   const hasCommon = onFeed && commonHobbies.length > 0;
 
   const markBroken = (src: string | undefined) => {
@@ -314,15 +307,6 @@ function UserCardContent({
       <section className="pp-user-card__section">
         <div className="pp-user-card__section-head">
           <h3 className="pp-user-card__section-title">About Me</h3>
-          {isOwnProfile && feedOrViewProfile !== 'feed' ? (
-            <button
-              type="button"
-              className="pp-user-card__edit"
-              onClick={() => appNavigate('/editProfile')}
-            >
-              Edit Profile
-            </button>
-          ) : null}
         </div>
         {user.bio ? <p className="pp-user-card__bio">{user.bio}</p> : null}
         {tags.length > 0 ? (
