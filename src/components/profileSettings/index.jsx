@@ -13,13 +13,15 @@ import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import PhotoCameraOutlinedIcon from "@mui/icons-material/PhotoCameraOutlined";
-import CollectionsOutlinedIcon from "@mui/icons-material/CollectionsOutlined";
-import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
-import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import PrivacyTipOutlinedIcon from "@mui/icons-material/PrivacyTipOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import LinkOutlinedIcon from "@mui/icons-material/LinkOutlined";
+import QuizOutlinedIcon from "@mui/icons-material/QuizOutlined";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
+import CollectionsOutlinedIcon from "@mui/icons-material/CollectionsOutlined";
 import Cookies from "js-cookie";
 import { apiFetch } from "../../utils/apiFetch";
 import "./styles.css";
@@ -34,6 +36,45 @@ function isIdentityIncomplete(user) {
   );
 }
 
+function apiErrorMessage(data, fallback) {
+  if (!data) return fallback;
+  if (typeof data.message === "string") return data.message;
+  if (typeof data.error === "string") return data.error;
+  if (data.error && typeof data.error.message === "string") {
+    return data.error.message;
+  }
+  return fallback;
+}
+
+function normalizeSocialInput(value, network) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const handle = raw.replace(/^@/, "");
+  if (network === "instagram") return `https://instagram.com/${handle}`;
+  if (network === "twitter") return `https://x.com/${handle}`;
+  if (network === "tiktok") return `https://tiktok.com/@${handle}`;
+  return raw;
+}
+
+function socialSublabel(user) {
+  const linked = ["instagram", "twitter", "tiktok"].filter((key) =>
+    Boolean(user?.[key])
+  );
+  if (!linked.length) return "Instagram, X, and TikTok";
+  return `${linked.length} linked`;
+}
+
+
+function promptsById(prompts) {
+  const map = {};
+  (prompts || []).forEach((entry) => {
+    const key = entry?.id || entry?.prompt;
+    if (key) map[key] = entry;
+  });
+  return map;
+}
+
 function logout() {
   Cookies.remove("id");
   Cookies.remove("isLoggedIn");
@@ -46,6 +87,8 @@ const PANEL_TITLES = {
   verify: "Verify identity",
   profile: "Edit bio & details",
   photos: "Edit photos",
+  socials: "Social links",
+  prompts: "Fun questions",
   password: "Change password",
   notifications: "Notifications",
   privacy: "Privacy & safety",
@@ -102,6 +145,11 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [bio, setBio] = useState(user?.bio || "");
+  const [instagram, setInstagram] = useState(user?.instagram || "");
+  const [twitter, setTwitter] = useState(user?.twitter || "");
+  const [tiktok, setTiktok] = useState(user?.tiktok || "");
+  const [promptCatalog, setPromptCatalog] = useState([]);
+  const [promptDrafts, setPromptDrafts] = useState({});
   const [photos, setPhotos] = useState([]);
   const [status, setStatus] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -136,7 +184,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
     setPanel("menu");
   };
 
-  const openPanel = async (next) => {
+  const openPanel = (next) => {
     resetTransient();
     if (next === "email") setEmail(user?.email || "");
     if (next === "profile") setBio(user?.bio || "");
@@ -151,7 +199,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
           throw new Error(
-            data.message || data.error?.message || "Could not load photos."
+            apiErrorMessage(data, "Could not load photos.")
           );
         }
         const list = Array.isArray(data.images) ? data.images : [];
@@ -172,19 +220,47 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       }
       return;
     }
+    if (next === "socials") {
+      setInstagram(user?.instagram || "");
+      setTwitter(user?.twitter || "");
+      setTiktok(user?.tiktok || "");
+      setPanel(next);
+      return;
+    }
+    if (next === "prompts") {
+      const existing = promptsById(user?.prompts);
+      const drafts = {};
+      Object.keys(existing).forEach((key) => {
+        drafts[key] = existing[key]?.answer || "";
+      });
+      setPromptDrafts(drafts);
+      setPanel(next);
+      try {
+        const response = await apiFetch("/auth/prompt-catalog");
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && Array.isArray(data.prompts)) {
+          setPromptCatalog(data.prompts);
+          const nextDrafts = { ...drafts };
+          data.prompts.forEach((item) => {
+            const key = item.id || item.prompt;
+            if (nextDrafts[key] === undefined) {
+              nextDrafts[key] = existing[key]?.answer || "";
+            }
+          });
+          setPromptDrafts(nextDrafts);
+        }
+      } catch (_) {
+        if (!Object.keys(existing).length) {
+          setStatus({
+            type: "error",
+            message:
+              "Prompt catalog isn’t available yet. Backend ticket: KAN-66.",
+          });
+        }
+      }
+      return;
+    }
     setPanel(next);
-  };
-
-  const movePhoto = (index, direction) => {
-    setPhotos((prev) => {
-      const next = [...prev];
-      const target = index + direction;
-      if (target < 0 || target >= next.length) return prev;
-      const tmp = next[index];
-      next[index] = next[target];
-      next[target] = tmp;
-      return next;
-    });
   };
 
   async function submitChangeEmail(event) {
@@ -198,7 +274,9 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.message || data.error || "Could not change email.");
+        throw new Error(
+          apiErrorMessage(data, "Could not change email.")
+        );
       }
       setStatus({
         type: "success",
@@ -236,7 +314,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(
-          data.message || data.error || "Could not change password."
+          apiErrorMessage(data, "Could not change password.")
         );
       }
       setStatus({
@@ -269,9 +347,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(
-          data.message || data.error || "Could not save profile."
-        );
+        throw new Error(apiErrorMessage(data, "Could not save profile."));
       }
       setStatus({ type: "success", message: "Profile updated." });
       onUserUpdated?.({ ...user, bio: bio.trim() });
@@ -284,6 +360,122 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       setBusy(false);
     }
   }
+
+  async function submitSocials(event) {
+    event.preventDefault();
+    setBusy(true);
+    setStatus(null);
+    const next = {
+      instagram: normalizeSocialInput(instagram, "instagram"),
+      twitter: normalizeSocialInput(twitter, "twitter"),
+      tiktok: normalizeSocialInput(tiktok, "tiktok"),
+    };
+    try {
+      const response = await apiFetch("/auth/survey", {
+        method: "POST",
+        body: JSON.stringify(next),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(apiErrorMessage(data, "Could not save social links."));
+      }
+      setInstagram(next.instagram);
+      setTwitter(next.twitter);
+      setTiktok(next.tiktok);
+      setStatus({ type: "success", message: "Social links updated." });
+      onUserUpdated?.({ ...user, ...next });
+    } catch (err) {
+      setStatus({
+        type: "error",
+        message:
+          err.message ||
+          "Social links need the profile socials API (KAN-65). Try again after it merges.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+
+  async function submitPrompts(event) {
+    event.preventDefault();
+    setBusy(true);
+    setStatus(null);
+    const catalog =
+      promptCatalog.length > 0
+        ? promptCatalog
+        : (user?.prompts || []).map((entry) => ({
+            id: entry.id,
+            emoji: entry.emoji,
+            prompt: entry.prompt,
+            required: entry.id === "hear-me-out",
+          }));
+
+    const prompts = catalog
+      .map((item) => {
+        const key = item.id || item.prompt;
+        const answer = String(promptDrafts[key] || "").trim();
+        if (!answer) return null;
+        return {
+          id: item.id,
+          emoji: item.emoji,
+          prompt: item.prompt,
+          answer,
+        };
+      })
+      .filter(Boolean);
+
+    const required = catalog.find((item) => item.required);
+    if (
+      required &&
+      !prompts.some(
+        (entry) =>
+          entry.id === required.id || entry.prompt === required.prompt
+      )
+    ) {
+      setBusy(false);
+      setStatus({
+        type: "error",
+        message: `Answer the required prompt: ${required.prompt}`,
+      });
+      return;
+    }
+
+    try {
+      const response = await apiFetch("/auth/survey", {
+        method: "POST",
+        body: JSON.stringify({ prompts }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(
+          apiErrorMessage(data, "Could not save prompts.")
+        );
+      }
+      setStatus({ type: "success", message: "Fun questions updated." });
+      onUserUpdated?.({ ...user, prompts });
+    } catch (err) {
+      setStatus({
+        type: "error",
+        message: err.message || "Could not save fun questions.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+
+  const movePhoto = (index, direction) => {
+    setPhotos((prev) => {
+      const next = [...prev];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return prev;
+      const tmp = next[index];
+      next[index] = next[target];
+      next[target] = tmp;
+      return next;
+    });
+  };
 
   async function submitPhotoOrder(event) {
     event.preventDefault();
@@ -303,10 +495,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(
-          data.message ||
-            data.error?.message ||
-            data.error ||
-            "Could not reorder photos."
+          apiErrorMessage(data, "Could not reorder photos.")
         );
       }
       if (Array.isArray(data.images)) {
@@ -338,9 +527,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(
-          data.message || data.error || "Could not delete account."
-        );
+        throw new Error(apiErrorMessage(data, "Could not delete account."));
       }
       logout();
     } catch (err) {
@@ -410,9 +597,25 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
                 />
                 <SettingsRow
                   label="Edit photos"
-                  sublabel="Reorder profile pictures"
+                  sublabel="Reorder your profile pictures"
                   icon={<CollectionsOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel("photos")}
+                />
+                <SettingsRow
+                  label="Social links"
+                  sublabel={socialSublabel(user)}
+                  icon={<LinkOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel("socials")}
+                />
+                <SettingsRow
+                  label="Fun questions"
+                  sublabel={
+                    Array.isArray(user?.prompts) && user.prompts.length
+                      ? `${user.prompts.length} answered`
+                      : "Prepicked prompts for your profile"
+                  }
+                  icon={<QuizOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel("prompts")}
                 />
               </div>
             </section>
@@ -563,6 +766,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
           </form>
         )}
 
+
         {panel === "photos" && (
           <form className="pp-settings-panel" onSubmit={submitPhotoOrder}>
             <p className="pp-settings-panel__hint">
@@ -619,6 +823,107 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
               className="pp-settings-submit"
             >
               {busy ? "Saving…" : "Save order"}
+            </Button>
+          </form>
+        )}
+
+        {panel === "socials" && (
+          <form className="pp-settings-panel" onSubmit={submitSocials}>
+            <p className="pp-settings-panel__hint">
+              Link Instagram, X, or TikTok so icons show on your feed card and
+              profile. Leave a field blank to clear it.
+            </p>
+            <TextField
+              label="Instagram"
+              placeholder="@handle or full URL"
+              value={instagram}
+              onChange={(e) => setInstagram(e.target.value)}
+              fullWidth
+              margin="normal"
+            />
+            <TextField
+              label="X / Twitter"
+              placeholder="@handle or full URL"
+              value={twitter}
+              onChange={(e) => setTwitter(e.target.value)}
+              fullWidth
+              margin="normal"
+            />
+            <TextField
+              label="TikTok"
+              placeholder="@handle or full URL"
+              value={tiktok}
+              onChange={(e) => setTiktok(e.target.value)}
+              fullWidth
+              margin="normal"
+            />
+            {status && (
+              <p
+                className={`pp-settings-status pp-settings-status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            )}
+            <Button
+              type="submit"
+              variant="contained"
+              disableElevation
+              disabled={busy}
+              className="pp-settings-submit"
+            >
+              {busy ? "Saving…" : "Save social links"}
+            </Button>
+          </form>
+        )}
+
+
+        {panel === "prompts" && (
+          <form className="pp-settings-panel" onSubmit={submitPrompts}>
+            <p className="pp-settings-panel__hint">
+              Answer prepicked funny prompts. The signup question is required;
+              the rest are optional and show on your feed card.
+            </p>
+            {(promptCatalog.length
+              ? promptCatalog
+              : user?.prompts || []
+            ).map((item) => {
+              const key = item.id || item.prompt;
+              return (
+                <TextField
+                  key={key}
+                  label={`${item.emoji ? `${item.emoji} ` : ""}${item.prompt}${
+                    item.required ? " *" : ""
+                  }`}
+                  value={promptDrafts[key] || ""}
+                  onChange={(e) =>
+                    setPromptDrafts((prev) => ({
+                      ...prev,
+                      [key]: e.target.value,
+                    }))
+                  }
+                  fullWidth
+                  multiline
+                  minRows={2}
+                  margin="normal"
+                  required={Boolean(item.required)}
+                />
+              );
+            })}
+            {status && (
+              <p
+                className={`pp-settings-status pp-settings-status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            )}
+            <Button
+              type="submit"
+              variant="contained"
+              disableElevation
+              disabled={busy || (!promptCatalog.length && !(user?.prompts || []).length)}
+              className="pp-settings-submit"
+            >
+              {busy ? "Saving…" : "Save answers"}
             </Button>
           </form>
         )}

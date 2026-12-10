@@ -319,6 +319,26 @@ const UserCard = ({
         <Divider />
         <div className="userFeedInfo" style={{ height: window.innerWidth <= 900 ? '27rem' : '' }} >
           <p>{user.bio}</p>
+          {Array.isArray(user.prompts) && user.prompts.length > 0 && (
+            <div className="pp-user-card-prompts">
+              {user.prompts.map((entry, index) => (
+                <section
+                  className="pp-user-card-prompt"
+                  key={`${entry.prompt || "prompt"}-${index}`}
+                >
+                  <h4 className="pp-user-card-prompt__title">
+                    {entry.emoji ? (
+                      <span aria-hidden="true">{entry.emoji} </span>
+                    ) : null}
+                    {entry.prompt}
+                  </h4>
+                  <p className="pp-user-card-prompt__answer">
+                    <strong>{entry.answer}</strong>
+                  </p>
+                </section>
+              ))}
+            </div>
+          )}
           <br></br>
           <div className="preferences">
             <Button className="option" variant="contained">
