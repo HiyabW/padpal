@@ -20,7 +20,6 @@ jest.mock('./pages/survey', () => () => <div>Survey Page</div>);
 jest.mock('./pages/feed', () => () => <div>Feed Page</div>);
 jest.mock('./pages/chat', () => () => <div>Chat Page</div>);
 jest.mock('./pages/viewProfile', () => () => <div>View Profile Page</div>);
-jest.mock('./pages/editProfile', () => () => <div>Edit Profile Page</div>);
 jest.mock('./pages/rooms', () => () => <div>Rooms Page</div>);
 
 test('renders the sign-in route as the app smoke shell', async () => {

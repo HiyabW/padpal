@@ -28,7 +28,7 @@ const TABS: TabConfig[] = [
     id: 'profile',
     label: 'Profile',
     path: '/viewProfile',
-    match: (p) => p === '/viewProfile' || p === '/editProfile',
+    match: (p) => p === '/viewProfile',
   },
 ];
 

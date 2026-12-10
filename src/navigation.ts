@@ -8,7 +8,6 @@ export const ROUTES = {
   ROOMS: '/rooms',
   CHAT: '/chat',
   VIEW_PROFILE: '/viewProfile',
-  EDIT_PROFILE: '/editProfile',
 } as const;
 
 export const AUTH_ROUTES = [ROUTES.SIGN_IN, ROUTES.SURVEY];
