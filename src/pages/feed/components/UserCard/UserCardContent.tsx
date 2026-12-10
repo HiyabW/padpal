@@ -13,8 +13,33 @@ import {
   lifestyleTagsFromUser,
   normalizePrompts,
   sharedHobbyTags,
+  splitLeadingIcon,
 } from './tagLabels';
 import './styles.css';
+
+function IconText({
+  label,
+  iconClassName,
+}: {
+  label: string;
+  iconClassName: string;
+}) {
+  const { icon, text } = splitLeadingIcon(label);
+  if (!icon) return <>{text}</>;
+  // Text symbols (♀ ♂ ⚧) sit lower in the em-box than emoji — nudge them.
+  const isEmoji = /\p{Extended_Pictographic}/u.test(icon);
+  const iconClass = isEmoji
+    ? iconClassName
+    : `${iconClassName} ${iconClassName}--symbol`;
+  return (
+    <>
+      <span className={iconClass} aria-hidden>
+        {icon}
+      </span>
+      <span>{text}</span>
+    </>
+  );
+}
 
 export type UserCardContentProps = {
   user: FeedUser;
@@ -239,7 +264,10 @@ function UserCardContent({
                 </h2>
                 {points != null ? (
                   <p className="pp-user-card__points" aria-label={`${points} points`}>
-                    <span aria-hidden>🦋</span> {points}
+                    <span className="pp-user-card__points-icon" aria-hidden>
+                      🦋
+                    </span>
+                    <span>{points}</span>
                   </p>
                 ) : null}
               </div>
@@ -270,7 +298,10 @@ function UserCardContent({
                 <div className="pp-user-card__common-tags">
                   {commonHobbies.map((hobby) => (
                     <span key={hobby} className="pp-user-card__common-tag">
-                      {hobbyChipLabel(hobby)}
+                      <IconText
+                        label={hobbyChipLabel(hobby)}
+                        iconClassName="pp-user-card__common-tag-icon"
+                      />
                     </span>
                   ))}
                 </div>
@@ -298,7 +329,10 @@ function UserCardContent({
           <div className="pp-user-card__tags">
             {tags.map((tag) => (
               <span key={tag.key} className="pp-user-card__tag">
-                {tag.label}
+                <IconText
+                  label={tag.label}
+                  iconClassName="pp-user-card__tag-icon"
+                />
               </span>
             ))}
           </div>
@@ -311,9 +345,11 @@ function UserCardContent({
             <section key={block.key} className="pp-user-card__prompt">
               <h3 className="pp-user-card__prompt-title">
                 {block.prompt.emoji ? (
-                  <span aria-hidden>{block.prompt.emoji} </span>
+                  <span className="pp-user-card__prompt-emoji" aria-hidden>
+                    {block.prompt.emoji}
+                  </span>
                 ) : null}
-                {block.prompt.prompt}
+                <span>{block.prompt.prompt}</span>
               </h3>
               <p className="pp-user-card__prompt-answer">{block.prompt.answer}</p>
             </section>

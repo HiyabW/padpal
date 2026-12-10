@@ -144,6 +144,20 @@ export function hobbyChipLabel(hobby: string): string {
   return key;
 }
 
+/**
+ * Split "🧼 Very Clean" / "♀ Woman" into icon + text so flex can center them.
+ * Returns icon: undefined when the label has no leading glyph.
+ */
+export function splitLeadingIcon(label: string): { icon?: string; text: string } {
+  const trimmed = label.trim();
+  if (!trimmed) return { text: '' };
+  const match = trimmed.match(
+    /^([\p{Extended_Pictographic}\p{So}\uFE0F\u200D]+)\s+(.+)$/u
+  );
+  if (!match) return { text: trimmed };
+  return { icon: match[1], text: match[2] };
+}
+
 const NEW_HERE_MS = 30 * 24 * 60 * 60 * 1000;
 
 function dateFromUnknown(value: unknown): Date | null {

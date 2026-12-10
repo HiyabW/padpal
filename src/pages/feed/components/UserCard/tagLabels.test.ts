@@ -7,6 +7,7 @@ import {
   normalizeHobbyList,
   normalizePrompts,
   sharedHobbyTags,
+  splitLeadingIcon,
 } from './tagLabels';
 
 describe('home feed tag helpers (KAN-9 / KAN-64)', () => {
@@ -51,6 +52,24 @@ describe('home feed tag helpers (KAN-9 / KAN-64)', () => {
   test('formats shared hobby chips with emoji', () => {
     expect(hobbyChipLabel('Fashion')).toBe('👗 fashion');
     expect(hobbyChipLabel('photography')).toBe('📷 photography');
+  });
+
+  test('splits leading icon glyphs from badge labels', () => {
+    expect(splitLeadingIcon('🧼 Very Clean')).toEqual({
+      icon: '🧼',
+      text: 'Very Clean',
+    });
+    expect(splitLeadingIcon('♀ Woman')).toEqual({
+      icon: '♀',
+      text: 'Woman',
+    });
+    expect(splitLeadingIcon('👯‍♀️ Frequent Guests')).toEqual({
+      icon: '👯‍♀️',
+      text: 'Frequent Guests',
+    });
+    expect(splitLeadingIcon('No icon here')).toEqual({
+      text: 'No icon here',
+    });
   });
 
   test('parses birthday strings into age', () => {

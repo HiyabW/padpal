@@ -162,7 +162,9 @@
 .pp-user-card__badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   align-self: flex-start;
+  gap: 0.3rem;
   padding: 0.28rem 0.6rem;
   border-radius: 0.45rem;
   background: #f6ecc0;
@@ -197,24 +199,40 @@
   font-family: var(--pp-font-body);
   font-size: clamp(1.5rem, 6vw, 1.85rem);
   font-weight: var(--pp-font-bold);
-  line-height: var(--pp-leading-tight);
+  line-height: 1;
   letter-spacing: -0.02em;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
 }
 
 .pp-user-card__name-icon {
+  display: block;
+  flex-shrink: 0;
   opacity: 0.92;
   font-size: 1.15rem !important;
+  width: 1.15rem !important;
+  height: 1.15rem !important;
+  line-height: 1;
 }
 
 .pp-user-card__points {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   margin: 0;
   color: #fff;
   font-family: var(--pp-font-body);
   font-size: var(--pp-text-sm);
   font-weight: var(--pp-font-semibold);
-  line-height: 1.2;
+  line-height: 1;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+
+.pp-user-card__points-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: 0.95em;
 }
 
 .pp-user-card__socials {
@@ -274,6 +292,7 @@
 .pp-user-card__common-tag {
   display: inline-flex;
   align-items: center;
+  gap: 0.35rem;
   padding: 0.35rem 0.7rem;
   border-radius: 0.75rem;
   background: #fff;
@@ -281,8 +300,22 @@
   color: var(--pp-color-text-on-surface);
   font-size: var(--pp-text-xs);
   font-weight: var(--pp-font-semibold);
-  line-height: 1.2;
+  line-height: 1;
   text-transform: lowercase;
+}
+
+.pp-user-card__common-tag-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+  font-size: 1em;
+}
+
+.pp-user-card__common-tag-icon--symbol {
+  font-size: 1.05em;
+  transform: translateY(-0.08em);
 }
 
 .pp-user-card__section {
@@ -334,12 +367,24 @@
 }
 
 .pp-user-card__prompt-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   margin: 0 0 var(--pp-space-2);
   color: #6b7280;
   font-family: var(--pp-font-body);
   font-size: var(--pp-text-sm);
   font-weight: var(--pp-font-semibold);
-  line-height: 1.3;
+  line-height: 1.2;
+}
+
+.pp-user-card__prompt-emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+  font-size: 1em;
 }
 
 .pp-user-card__prompt-answer {
@@ -361,13 +406,28 @@
 .pp-user-card__tag {
   display: inline-flex;
   align-items: center;
+  gap: 0.35rem;
   padding: var(--pp-space-2) var(--pp-space-3);
   border-radius: var(--pp-radius-full);
   background: var(--pp-color-tag-grey);
   color: var(--pp-color-tag-text);
   font-size: var(--pp-text-sm);
   font-weight: var(--pp-font-medium);
-  line-height: 1.2;
+  line-height: 1;
+}
+
+.pp-user-card__tag-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+  font-size: 1em;
+}
+
+.pp-user-card__tag-icon--symbol {
+  font-size: 1.05em;
+  transform: translateY(-0.08em);
 }
 
 .pp-user-card__photo {
