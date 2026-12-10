@@ -60,6 +60,12 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     title: "What's your monthly budget?",
     subtitle: 'Set a rent range in USD.',
   },
+  {
+    id: 'funPrompt',
+    kind: 'funPrompt',
+    title: 'One fun question',
+    subtitle: 'Answer this so roommates get a feel for your personality.',
+  },
 ];
 
 export const GENDER_OPTIONS = ['Man', 'Nonbinary', 'Woman'] as const;

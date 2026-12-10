@@ -1,5 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  FALLBACK_PROMPT_CATALOG,
+  REQUIRED_SIGNUP_PROMPT_ID,
+  fetchPromptCatalog,
+  getRequiredCatalogEntry,
+  type PromptCatalogEntry,
+} from '../../api/prompts';
 import { useAuth } from '../../context/AuthContext';
 import OnboardingShell from './OnboardingShell';
 import {
@@ -17,6 +24,7 @@ import GenderPrefsStep from './steps/GenderPrefsStep';
 import GenderStep from './steps/GenderStep';
 import PhoneStep from './steps/PhoneStep';
 import PhoneVerifyStep from './steps/PhoneVerifyStep';
+import PromptStep from './steps/PromptStep';
 import RangeStep from './steps/RangeStep';
 import UsernameStep from './steps/UsernameStep';
 import {
@@ -26,6 +34,8 @@ import {
   verifyPhoneCode,
 } from './submit';
 import type { OnboardingAnswers } from './types';
+
+const INITIAL_REQUIRED = getRequiredCatalogEntry(FALLBACK_PROMPT_CATALOG);
 
 const INITIAL_ANSWERS: OnboardingAnswers = {
   age: null,
@@ -38,6 +48,10 @@ const INITIAL_ANSWERS: OnboardingAnswers = {
   phone: '',
   phoneCode: '',
   phoneVerified: false,
+  funPromptAnswer: '',
+  funPromptId: INITIAL_REQUIRED.id,
+  funPromptEmoji: INITIAL_REQUIRED.emoji,
+  funPromptLabel: INITIAL_REQUIRED.prompt,
 };
 
 const RESEND_COOLDOWN_SEC = 30;
@@ -63,6 +77,10 @@ function Onboarding() {
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(0);
+  const [requiredPrompt, setRequiredPrompt] = useState<PromptCatalogEntry | null>(
+    INITIAL_REQUIRED
+  );
+  const [catalogLoading, setCatalogLoading] = useState(true);
 
   const step = ONBOARDING_STEPS[stepIndex];
   const progress = ((stepIndex + 1) / ONBOARDING_STEPS.length) * 100;
@@ -92,6 +110,30 @@ function Onboarding() {
     return () => window.clearTimeout(timer);
   }, [resendSeconds]);
 
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setCatalogLoading(true);
+      const catalog = await fetchPromptCatalog();
+      if (cancelled) return;
+      const required = getRequiredCatalogEntry(
+        catalog.prompts,
+        catalog.requiredPromptId || REQUIRED_SIGNUP_PROMPT_ID
+      );
+      setRequiredPrompt(required);
+      setAnswers((prev) => ({
+        ...prev,
+        funPromptId: required.id,
+        funPromptEmoji: required.emoji,
+        funPromptLabel: required.prompt,
+      }));
+      setCatalogLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const canContinue = useMemo(() => {
     switch (step.kind) {
       case 'birthday':
@@ -120,6 +162,8 @@ function Onboarding() {
         return isValidPhone(answers.phone);
       case 'phoneVerify':
         return isValidPhoneCode(answers.phoneCode) || answers.phoneVerified;
+      case 'funPrompt':
+        return answers.funPromptAnswer.trim().length > 0;
       default:
         return false;
     }
@@ -253,6 +297,11 @@ function Onboarding() {
       return;
     }
 
+    if (!answers.funPromptAnswer.trim()) {
+      setSubmitError('Answer the fun question before finishing.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       await submitSlimSurvey(answers);
@@ -374,6 +423,17 @@ function Onboarding() {
           onResend={() => {
             void handleResend();
           }}
+        />
+      ) : null}
+
+      {step.kind === 'funPrompt' ? (
+        <PromptStep
+          catalogEntry={requiredPrompt}
+          value={answers.funPromptAnswer}
+          loading={catalogLoading}
+          onChange={(funPromptAnswer) =>
+            setAnswers((prev) => ({ ...prev, funPromptAnswer }))
+          }
         />
       ) : null}
 

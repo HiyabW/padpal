@@ -27,6 +27,30 @@
   font-size: var(--pp-text-sm);
 }
 
+.pp-onboarding-prompt__textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 7.5rem;
+  padding: var(--pp-space-3) var(--pp-space-4);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--pp-radius-md);
+  background: var(--pp-color-bg-input);
+  color: var(--pp-color-text-primary);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-base);
+  line-height: var(--pp-leading-relaxed);
+  resize: vertical;
+}
+
+.pp-onboarding-prompt__textarea:focus {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 1px;
+}
+
+.pp-onboarding-prompt__textarea--error {
+  border-color: var(--pp-color-danger);
+}
+
 .pp-onboarding-step__error {
   margin: var(--pp-space-3) 0 0;
   color: var(--pp-color-danger);
