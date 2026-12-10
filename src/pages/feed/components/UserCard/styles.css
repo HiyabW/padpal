@@ -73,8 +73,10 @@
   }
 
   .muiIcon {
-    scale: 1.5;
-    margin-right: 1rem;
+    font-size: var(--icon-md) !important;
+    width: var(--icon-md);
+    height: var(--icon-md);
+    margin-right: var(--space-3);
   }
 
   .userFeedInfo {

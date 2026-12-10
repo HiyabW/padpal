@@ -6,6 +6,7 @@ import { apiFetch } from "../../utils/apiFetch";
 import SurveyOptionsButtons from "./components/surveyOptionsButtons";
 import { surveyQuestions } from "./questions";
 import CircularProgress from "@mui/material/CircularProgress";
+import IconButton from "@mui/material/IconButton";
 import PpButton from "../../components/ui/PpButton";
 import Grid from "@mui/material/Grid2";
 import SurveyOptionsCheckboxes from "./components/surveyOptionsCheckboxes";
@@ -402,18 +403,24 @@ const Survey = () => {
                 <>
                   <Card sx={{ height: "100%" }} className="surveyCard">
                     <div className="iconDiv">
-                      <ArrowBackIosNewIcon
+                      <IconButton
                         onClick={back}
-                        className={`icon surveyBackArrow ${index > 0 ? "" : "invisible"
-                          }`}
-                        fontSize="large"
-                      />
-                      <HelpOutlineIcon
+                        className={`icon surveyBackArrow ${index > 0 ? "" : "invisible"}`}
+                        aria-label="Go back to previous question"
+                        size="large"
+                        disabled={index <= 0}
+                      >
+                        <ArrowBackIosNewIcon />
+                      </IconButton>
+                      <IconButton
                         onClick={handleClickOpen}
                         className="icon surveyHelpIcon"
                         color="primary"
-                        fontSize="large"
-                      />
+                        aria-label="Open survey help"
+                        size="large"
+                      >
+                        <HelpOutlineIcon />
+                      </IconButton>
                       <SurveyHelp
                         open={openHelpIcon}
                         handleClose={handleClose}

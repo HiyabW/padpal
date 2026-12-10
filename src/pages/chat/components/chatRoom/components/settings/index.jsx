@@ -1,5 +1,6 @@
 import * as React from "react";
 import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
@@ -71,16 +72,18 @@ export default function Settings({user}) {
       </Dialog>
 
 
-      <Button
+      <IconButton
         color="inherit"
         id="basic-button"
+        aria-label="Chat settings"
         aria-controls={open ? "basic-menu" : undefined}
         aria-haspopup="true"
         aria-expanded={open ? "true" : undefined}
         onClick={handleClick}
+        size="large"
       >
-        <MoreVertIcon fontSize="large" />
-      </Button>
+        <MoreVertIcon sx={{ fontSize: "var(--icon-md)" }} />
+      </IconButton>
       <Menu
         id="basic-menu"
         anchorEl={anchorEl}

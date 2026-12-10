@@ -26,22 +26,36 @@
     transform: translateY(-50%);
 
     .introIcon {
-      transform: scale(10);
+      width: var(--icon-lg);
+      height: var(--icon-lg);
+      font-size: var(--icon-lg) !important;
     }
   }
 
   .iconDiv {
     display: flex;
     justify-content: space-between;
+    align-items: center;
 
     .invisible {
       opacity: 0;
+      pointer-events: none;
     }
 
-    .icon {
+    .icon,
+    .MuiIconButton-root {
+      width: var(--hit-target);
+      height: var(--hit-target);
+
       &:hover {
         cursor: pointer;
       }
+    }
+
+    .MuiSvgIcon-root {
+      font-size: var(--icon-md) !important;
+      width: var(--icon-md);
+      height: var(--icon-md);
     }
   }
 
@@ -108,8 +122,9 @@
     }
 
     .introIcon {
-      transform: scale(4) !important;
-
+      width: var(--icon-lg) !important;
+      height: var(--icon-lg) !important;
+      font-size: var(--icon-lg) !important;
     }
 
     .surveyIntroCard {
@@ -128,8 +143,10 @@
       max-width: 90%;
     }
 
-    .icon {
-      transform: scale(0.6) !important;
+    .iconDiv .MuiSvgIcon-root {
+      font-size: var(--icon-md) !important;
+      width: var(--icon-md);
+      height: var(--icon-md);
     }
   }
 
@@ -152,8 +169,9 @@
     }
 
     .introIcon {
-      transform: scale(3) !important;
-
+      width: var(--icon-md) !important;
+      height: var(--icon-md) !important;
+      font-size: var(--icon-md) !important;
     }
 
     .surveyIntroCard {
@@ -175,10 +193,6 @@
       height: 100%;
       transform: translateY(-50%);
       max-width: 90%;
-    }
-
-    .icon {
-      transform: scale(0.6) !important;
     }
   }
 
