@@ -1,0 +1,112 @@
+.pp-sign-in-landing {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100%;
+  padding:
+    calc(var(--pp-safe-top) + 1.2vh)
+    var(--pp-space-5)
+    calc(var(--pp-safe-bottom) + var(--pp-space-4));
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.pp-sign-in-landing__visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  min-height: 0;
+  padding-top: 1.5vh;
+}
+
+.pp-sign-in-landing__house {
+  display: block;
+  width: 38px;
+  height: auto;
+  margin-top: 1.2vh;
+  margin-bottom: 1.2vh;
+  object-fit: contain;
+  background: transparent;
+}
+
+.pp-sign-in-landing__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 0 auto;
+  padding-top: 0.5vh;
+  text-align: center;
+}
+
+.pp-sign-in-landing__headline {
+  margin: 0 0 3.6vh;
+  color: var(--pp-color-text-primary);
+  font-family: var(--pp-font-body);
+  font-size: clamp(1.55rem, 5.8vw, 1.85rem);
+  font-weight: var(--pp-font-semibold);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.pp-sign-in-landing__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 318px);
+  min-height: 36px;
+  height: 36px;
+  padding: 0 var(--pp-space-6);
+  border: none;
+  border-radius: var(--pp-radius-full);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 45%),
+    #3a3c38;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+  color: var(--pp-color-text-primary);
+  font-family: var(--pp-font-body);
+  font-size: 0.9rem;
+  font-weight: var(--pp-font-regular);
+  cursor: pointer;
+}
+
+.pp-sign-in-landing__cta:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 2px;
+}
+
+.pp-sign-in-landing__login {
+  margin-top: var(--pp-space-4);
+  padding: var(--pp-space-2) var(--pp-space-4);
+  border: none;
+  background: transparent;
+  color: var(--pp-color-text-primary);
+  font-family: var(--pp-font-body);
+  font-size: 0.95rem;
+  font-weight: var(--pp-font-regular);
+  cursor: pointer;
+}
+
+.pp-sign-in-landing__login:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 2px;
+}
+
+.pp-sign-in-landing__legal {
+  margin: 2.8vh 0 0;
+  max-width: 340px;
+  color: rgba(235, 235, 234, 0.98);
+  font-family: var(--pp-font-body);
+  font-size: 0.72rem;
+  font-weight: var(--pp-font-regular);
+  line-height: 1.4;
+}
+
+.pp-sign-in-landing__legal-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

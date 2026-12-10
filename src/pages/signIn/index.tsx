@@ -1,228 +1,117 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import "./styles.css"; // Import your CSS file for the fade effect
-import { useAuth } from "../../context/AuthContext";
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import FormLabel from "@mui/material/FormLabel";
-import FormControl from "@mui/material/FormControl";
-import Link from "@mui/material/Link";
-import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
-import MuiCard from "@mui/material/Card";
-import styled from "@mui/material/styles/styled";
-import Grid from "@mui/material/Grid2";
-import { motion } from "framer-motion";
-import LearnMore from "./components/learnMore";
-import Visibility from "@mui/icons-material/Visibility";
-import VisibilityOff from "@mui/icons-material/VisibilityOff";
-import Alert from "@mui/material/Alert";
-import MobileIntro from "./components/MobileIntro";
-import IconButton from "@mui/material/IconButton";
-import CircularProgress from "@mui/material/CircularProgress"
-import { apiFetch } from "../../api/client";
-
-const Card = styled(MuiCard)(({ theme }) => ({
-  display: "flex",
-  flexDirection: "column",
-  width: "100%",
-  padding: "4vw",
-  marginBottom: "1rem",
-  gap: theme.spacing(2),
-  boxShadow:
-    "hsla(220, 30%, 5%, 0.05) 0px 5px 15px 0px, hsla(220, 25%, 10%, 0.05) 0px 15px 35px -5px",
-  ...theme.applyStyles("dark", {
-    boxShadow:
-      "hsla(220, 30%, 5%, 0.5) 0px 5px 15px 0px, hsla(220, 25%, 10%, 0.08) 0px 15px 35px -5px",
-  }),
-}));
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { apiFetch } from '../../api/client';
+import AuthForm, { type AuthSubmitPayload } from './components/AuthForm';
+import LandingHero from './components/LandingHero';
+import './styles.css';
 
 function SignIn() {
   const navigate = useNavigate();
   const { user, loading, refreshUser } = useAuth();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [phone, setPhone] = useState("");
-  const [nameError, setNameError] = React.useState(false);
-  const [nameErrorMessage, setNameErrorMessage] = React.useState("");
-  const [emailError, setEmailError] = React.useState(false);
-  const [emailErrorMessage, setEmailErrorMessage] = React.useState("");
-  const [passwordError, setPasswordError] = React.useState(false);
-  const [passwordErrorMessage, setPasswordErrorMessage] = React.useState("");
-  const [phoneError, setPhoneError] = React.useState(false);
-  const [phoneErrorMessage, setPhoneErrorMessage] = React.useState("");
-  const [error, setError] = React.useState(false);
-  const [openLearnMore, setOpenLearnMore] = React.useState(false);
-  const [isSignIn, setIsSignIn] = React.useState(true);
-  const [showPassword, setShowPassword] = React.useState(false);
-  const [isLoading, setIsLoading] = React.useState(false)
-  const [isMobileIntroVisible, setIsMobileIntroVisible] = useState(true);
-  const [shouldAutoComplete, setShouldAutoComplete] = useState(true);
+  const [phase, setPhase] = useState<'landing' | 'auth'>('landing');
+  const [isSignIn, setIsSignIn] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!loading && user) {
-      navigate("/feed", { replace: true });
+      navigate('/feed', { replace: true });
     }
   }, [loading, user, navigate]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsMobileIntroVisible(false);
-      setShouldAutoComplete(true);
-    }, 2000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const handleClickShowPassword = () => setShowPassword((show) => !show);
-
-  const handleMouseDownPassword = (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
+  const openSignUp = () => {
+    setIsSignIn(false);
+    setError('');
+    setPhase('auth');
   };
 
-  const handleMouseUpPassword = (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
+  const openLogIn = () => {
+    setIsSignIn(true);
+    setError('');
+    setPhase('auth');
   };
 
-  const handleLearnMore = () => {
-    setOpenLearnMore(true);
+  const backToLanding = () => {
+    setError('');
+    setPhase('landing');
   };
 
-  const handleCloseLearnMore = () => {
-    setOpenLearnMore(false);
+  const toggleAuthMode = () => {
+    setIsSignIn((prev) => !prev);
+    setError('');
   };
 
-  const toggleIsSignIn = () => {
-    setIsSignIn(!isSignIn);
-    setEmail("");
-    setPassword("");
-    setEmailError(false);
-    setPasswordError(false);
-    setPhoneError(false);
-    setNameError(false);
-  };
-
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    signInUser();
-  };
-
-  const validateInputs = () => {
-    if (!isSignIn) {
-      if (!name || name.length < 2 || /\d/g.test(name) || /[-’/`~!#*$@_%+=.,^&(){}[\]|;:”<>?\\]/g.test(name) || /\p{Emoji}/u.test(name)) {
-        setNameError(true);
-        setNameErrorMessage("Please enter a valid name.");
-        return;
-      } else {
-        setNameError(false);
-        setNameErrorMessage("");
-      }
-
-      if (!phone || /[a-zA-Z]/.test(phone) || /[-’/`~!#*$@_%+=.,^&(){}[\]|;:”<>?\\]/g.test(phone) || phone.length !== 10 || phone.at(0) === '0') {
-        if (/[-’/`~!#*$@_%+=.,^&(){}[\]|;:”<>?\\]/g.test(phone)) {
-          setPhoneError(true);
-          setPhoneErrorMessage("Please only include numbers.");
-        }
-        else {
-          setPhoneError(true);
-          setPhoneErrorMessage("Please enter a valid phone number.");
-        }
-        return;
-      } else {
-        setPhoneError(false);
-        setPhoneErrorMessage("");
-      }
-    }
-
-    if (!email || !/\S+@\S+\.\S+/.test(email)) {
-      setEmailError(true);
-      setEmailErrorMessage("Please enter a valid email address.");
-      return;
+  const handleAuthSubmit = ({
+    name,
+    email,
+    password,
+    phone,
+    isSignIn: signingIn,
+  }: AuthSubmitPayload) => {
+    if (signingIn) {
+      signInUser(email, password);
     } else {
-      setEmailError(false);
-      setEmailErrorMessage("");
+      signUpUser({ name, email, password, phone });
     }
-
-    if (!password || password.length < 5) {
-      setPasswordError(true);
-      setPasswordErrorMessage("Password must be at least 5 characters long.");
-      return;
-    } else {
-      setPasswordError(false);
-      setPasswordErrorMessage("");
-    }
-
-    // either sign in or sign up user depending on isSignIn
-    isSignIn ? signInUser() : signUpUser();
   };
 
-  function signInUser() {
-    setIsLoading(true)
-    apiFetch("/auth/login", {
-      method: "POST",
-      body: JSON.stringify({
-        email: `${email}`,
-        password: `${password}`,
-      }),
+  function signInUser(email: string, password: string) {
+    setIsLoading(true);
+    setError('');
+    apiFetch('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
     })
       .then((response) => response.json())
       .then(async (data) => {
         if (data?.id) {
           await refreshUser();
           data?.gender
-            ? navigate("/feed", { replace: true })
-            : navigate("/survey", { replace: true });
+            ? navigate('/feed', { replace: true })
+            : navigate('/survey', { replace: true });
         } else {
-          setError(data?.error?.message || "Login failed");
+          setError(data?.error?.message || 'Login failed');
           setIsLoading(false);
         }
       })
-      .catch((error) => {
-        console.error("Error:", error);
-        setIsLoading(false)
+      .catch((err) => {
+        console.error('Error:', err);
+        setIsLoading(false);
       });
   }
 
-  function signUpUser() {
-    setIsLoading(true)
-    apiFetch("/auth/register", {
-      method: "POST",
-      body: JSON.stringify({
-        email: `${email}`,
-        password: `${password}`,
-        phone: `${phone}`,
-        name: `${name}`,
-      }),
+  function signUpUser({
+    name,
+    email,
+    password,
+    phone,
+  }: {
+    name: string;
+    email: string;
+    password: string;
+    phone: string;
+  }) {
+    setIsLoading(true);
+    setError('');
+    apiFetch('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, phone, name }),
     })
-      .then((response) => response.json()) // Assuming the API returns JSON data
+      .then((response) => response.json())
       .then(async (data) => {
         if (data?.id) {
           await refreshUser();
-          navigate("/survey", { replace: true });
+          navigate('/survey', { replace: true });
         } else {
-          setError(data?.error?.message || "Sign up failed");
+          setError(data?.error?.message || 'Sign up failed');
           setIsLoading(false);
         }
       })
-      .catch((error) => {
-        console.error("Error:", error);
-        setIsLoading(false)
+      .catch((err) => {
+        console.error('Error:', err);
+        setIsLoading(false);
       });
-  }
-
-  function handleNameChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setName(e.target.value.charAt(0).toUpperCase().trim() + e.target.value?.slice(1).trim());
-  }
-  function handleEmailChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setEmail(e.target.value);
-  }
-  function handlePasswordChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setPassword(e.target.value);
-  }
-  function handlePhoneChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setPhone(e.target.value);
   }
 
   if (!loading && user) {
@@ -230,344 +119,22 @@ function SignIn() {
   }
 
   return (
-      <>
-        <motion.div initial={{ opacity: 1 }}          // Start fully visible
-          animate={{ opacity: isMobileIntroVisible ? 1 : 0 }} // Fade in/out
-          exit={{ opacity: 0 }}             // Fade out when exiting
-          transition={{ duration: 10 }}      // 1-second transition 
-          className={`landingAndSignIn onlyForMobile gradient-background2 ${isLoading ? 'loadingLandingAndSignIn' : ''}`}
-          style={{
-            position: 'absolute',
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-          }}>
-          <MobileIntro />
-        </motion.div >
-
-        <motion.div
-          className={`landingAndSignIn gradient-background2 ${isLoading ? 'loadingLandingAndSignIn' : ''}`}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: (isMobileIntroVisible && window.innerWidth <= 900) ? 0 : 1 }}
-          transition={{ duration: (Number(!window.innerWidth) <= 900) ? 0.2 : 1, ease: "easeInOut" }}
-          style={{
-            position: 'absolute',
-            width: '100%',
-            minHeight: '100dvh',
-          }}
-        >
-          <div className={`signIn`}>
-            <Grid
-              container
-              spacing={{ lg: 10, md: 10, sm: 5, xs: 5 }}
-              sx={{ height: "100%", alignItems: "center", padding: "10vw", position: "absolute", width: '100%' }}
-            >
-              <Grid className="PadPalInfoGrid" size={{ xs: 12, md: 7 }}>
-                <Typography className="welcome" variant="h1">
-                  <motion.div
-                    initial={{ opacity: 0, y: 50 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: window.innerWidth <= 900 ? 1.7 : 0.2, ease: "easeInOut" }}
-                  >
-                    <i className="padpalWelcome">PadPal.</i>
-                  </motion.div>
-                </Typography>
-
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: window.innerWidth <= 900 ? 1.9 : 0.4, ease: "easeInOut" }}
-                >
-                  <Typography className="welcomeText" variant="h5">
-                    Connecting Roommates, Creating Homes <br></br> One Swipe at a
-                    Time.
-                  </Typography>
-                  <Button
-                    variant="contained"
-                    className="learnMoreButton"
-                    onClick={handleLearnMore}
-                  >
-                    Learn More
-                  </Button>
-                  <LearnMore
-                    open={openLearnMore}
-                    handleClose={handleCloseLearnMore} />
-                </motion.div>
-              </Grid>
-              <Grid size={{ xs: 12, md: 5 }}>
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: window.innerWidth <= 900 ? 2.1 : 0.6, ease: "easeInOut" }}
-                >
-                  {isLoading &&
-
-                    <CircularProgress
-                      className="text-center"
-                      size="10rem"
-                      style={{ color: "white", marginBottom: "2rem", marginLeft: "25%" }}
-                      sx={{
-                        "--CircularProgress-thickness": "24px",
-                      }} />}
-                  {!isLoading && <Card variant="outlined" className="signInCard">
-                    {error && (
-                      <Box sx={{ width: "50%" }}>
-                        <Alert severity="error">{error}</Alert>
-                      </Box>
-                    )}
-                    <Box className="cardHeader">
-                      <h1 className="signInTitle">
-                        {isSignIn ? "Sign In" : "Sign Up"}
-                      </h1>
-                      <Typography className="signInSubtitle" variant="h5">
-                        {isSignIn
-                          ? "Please enter your email and password."
-                          : "Please fill out the provided form."}
-                      </Typography>
-                    </Box>
-                    <Box
-                      component="form"
-                      onSubmit={handleSubmit}
-                      noValidate
-                      sx={{
-                        display: "flex",
-                        flexDirection: "column",
-                        width: "100%",
-                        gap: 2,
-                      }}
-                    >
-                      {!isSignIn && (
-                        <>
-                          <FormControl className="formElements">
-                            <FormLabel htmlFor="name">First Name</FormLabel>
-                            <TextField
-                              onChange={handleNameChange}
-                              error={nameError}
-                              helperText={nameErrorMessage}
-                              id="name"
-                              type="name"
-                              name="name"
-                              placeholder="John"
-                              autoComplete="name"
-                              required
-                              fullWidth
-                              variant="outlined"
-                              color={nameError ? "error" : "primary"}
-                              sx={{ ariaLabel: "name" }}
-                              value={name} />
-                          </FormControl>
-                          <FormControl className="formElements">
-                            <FormLabel htmlFor="phone">Phone Number</FormLabel>
-                            <TextField
-                              onChange={handlePhoneChange}
-                              error={phoneError}
-                              helperText={phoneErrorMessage}
-                              id="phone"
-                              type="phone"
-                              name="phone"
-                              placeholder="6619772543"
-                              autoComplete="phone"
-                              required
-                              fullWidth
-                              variant="outlined"
-                              color={phoneError ? "error" : "primary"}
-                              sx={{ ariaLabel: "email" }}
-                              value={phone} />
-                          </FormControl>
-
-                          <FormControl className="formElements">
-                            <FormLabel htmlFor="email">Email</FormLabel>
-                            <TextField
-                              onChange={handleEmailChange}
-                              error={emailError}
-                              helperText={emailErrorMessage}
-                              id="email"
-                              type="email"
-                              name="email"
-                              placeholder="your@email.com"
-                              autoComplete="email"
-                              required
-                              fullWidth
-                              variant="outlined"
-                              color={emailError ? "error" : "primary"}
-                              sx={{ ariaLabel: "email" }}
-                              value={email} />
-                          </FormControl>
-                          <FormControl>
-                            <FormLabel htmlFor="password">Password</FormLabel>
-                            <TextField
-                              onChange={handlePasswordChange}
-                              error={passwordError}
-                              helperText={passwordErrorMessage}
-                              name="password"
-                              placeholder="password"
-                              type={showPassword ? "text" : "password"}
-                              slotProps={{
-                                input: {
-                                  endAdornment: (
-                                    <IconButton
-                                      aria-label={showPassword
-                                        ? "hide the password"
-                                        : "display the password"}
-                                      onClick={handleClickShowPassword}
-                                      onMouseDown={handleMouseDownPassword}
-                                      onMouseUp={handleMouseUpPassword}
-                                      edge="end"
-                                    >
-                                      {showPassword ? (
-                                        <VisibilityOff />
-                                      ) : (
-                                        <Visibility />
-                                      )}
-                                    </IconButton>
-                                  )
-                                }
-                              }}
-                              id="password"
-                              autoComplete="new-password"
-                              required
-                              fullWidth
-                              variant="outlined"
-                              color={passwordError ? "error" : "primary"}
-                              value={password} />
-                          </FormControl>
-                          <FormControlLabel
-                            control={<Checkbox value="remember" color="primary" />}
-                            label="Remember me" />
-                        </>
-                      )}
-                      {/* <ForgotPassword open={open} handleClose={handleClose} /> */}
-                      {isSignIn && (
-                        <>
-                          <FormControl className="formElements">
-                            <FormLabel htmlFor="email">Email</FormLabel>
-                            <TextField
-                              onChange={handleEmailChange}
-                              error={emailError}
-                              helperText={emailErrorMessage}
-                              id="email"
-                              type="email"
-                              name="email"
-                              placeholder="your@email.com"
-                              autoComplete={(shouldAutoComplete && window.innerWidth <= 900) ? "email" : ""}
-                              autoFocus={false}
-                              required
-                              fullWidth
-                              variant="outlined"
-                              color={emailError ? "error" : "primary"}
-                              sx={{ ariaLabel: "email" }}
-                              value={email} />
-                          </FormControl>
-                          <FormControl className="formElements">
-                            <FormLabel htmlFor="password">Password</FormLabel>
-                            <TextField
-                              onChange={handlePasswordChange}
-                              error={passwordError}
-                              helperText={passwordErrorMessage}
-                              name="password"
-                              autoFocus={false}
-                              placeholder="password"
-                              type={showPassword ? "text" : "password"}
-                              slotProps={{
-                                input: {
-                                  endAdornment: (
-                                    <IconButton
-                                      aria-label={showPassword
-                                        ? "hide the password"
-                                        : "display the password"}
-                                      onClick={handleClickShowPassword}
-                                      onMouseDown={handleMouseDownPassword}
-                                      onMouseUp={handleMouseUpPassword}
-                                      edge="end"
-                                    >
-                                      {showPassword ? (
-                                        <VisibilityOff />
-                                      ) : (
-                                        <Visibility />
-                                      )}
-                                    </IconButton>
-                                  )
-                                }
-                              }}
-                              id="password"
-                              autoComplete="current-password"
-                              required
-                              fullWidth
-                              variant="outlined"
-                              color={passwordError ? "error" : "primary"}
-                              value={password} />
-                          </FormControl>
-                          <FormControlLabel
-                            control={<Checkbox value="remember" color="primary" />}
-                            label="Remember me" />
-                          <Button
-                            fullWidth
-                            variant="contained"
-                            onClick={validateInputs}
-                            disabled={(email?.length > 0 && password?.length > 0) ? false : true}
-                          >
-                            Sign in
-                          </Button>
-                          <Typography sx={{ textAlign: "center" }}>
-                            Don&apos;t have an account?{" "}
-                            <span>
-                              <Link
-                                onClick={toggleIsSignIn}
-                                variant="body2"
-                                sx={{ alignSelf: "center" }}
-                              >
-                                Sign up
-                              </Link>
-                            </span>
-                          </Typography>
-                        </>
-                      )}
-                      {!isSignIn && (
-                        <>
-                          <Button
-                            fullWidth
-                            variant="contained"
-                            onClick={validateInputs}
-                            disabled={(email?.length > 0 && password?.length > 0 && phone?.length > 0 && name?.length > 0) ? false : true}
-                          >
-                            Sign up
-                          </Button>
-                          <Typography sx={{ textAlign: "center" }}>
-                            Already have an account?{" "}
-                            <span>
-                              <Link
-                                onClick={toggleIsSignIn}
-                                variant="body2"
-                                sx={{ alignSelf: "center" }}
-                              >
-                                Sign in
-                              </Link>
-                            </span>
-                          </Typography>
-                        </>
-                      )}
-                    </Box>
-                  </Card>}
-                </motion.div>
-              </Grid>
-            </Grid>
-            {/* <TextField
-      onChange={handleEmailChange}
-      id="outlined-basic"
-      label="Username"
-      variant="outlined"
-    />
-    <TextField
-      onChange={handlePasswordChange}
-      d="outlined-basic"
-      label="Password"
-      variant="outlined"
-    />
-    <Button onClick={signInUser}>Sign In</Button> */}
-          </div>
-        </motion.div></>
+    <div className={`pp-sign-in${isLoading ? ' pp-sign-in--loading' : ''}`}>
+      <div className="pp-sign-in__shell">
+        {phase === 'landing' ? (
+          <LandingHero onSignUp={openSignUp} onLogIn={openLogIn} />
+        ) : (
+          <AuthForm
+            isSignIn={isSignIn}
+            isLoading={isLoading}
+            error={error}
+            onBack={backToLanding}
+            onToggleMode={toggleAuthMode}
+            onSubmit={handleAuthSubmit}
+          />
+        )}
+      </div>
+    </div>
   );
 }
 
