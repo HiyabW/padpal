@@ -32,9 +32,11 @@ const config = smp.wrap({
     },
     output: {
         path: path.resolve(__dirname, 'dist'),
-        // Dev server needs absolute publicPath so /feed loads /main.js, not /feed/main.js.
-        // Production/Capacitor keeps relative paths for file:// and packaged assets.
-        publicPath: isProduction ? './' : '/',
+        // Dev server and hosted web (Vercel) need absolute publicPath so /feed loads /main.js.
+        // Capacitor/file:// builds keep relative paths when PUBLIC_URL is unset.
+        publicPath: PUBLIC_URL
+            ? (PUBLIC_URL.endsWith('/') ? PUBLIC_URL : `${PUBLIC_URL}/`)
+            : (isProduction ? './' : '/'),
         filename: '[name].js',
         chunkFilename: '[name].js',
         clean: true,
@@ -70,7 +72,11 @@ const config = smp.wrap({
         }),
         new CopyWebpackPlugin({
             patterns: [
-                { from: 'public' }
+                {
+                    from: 'public',
+                    // HtmlWebpackPlugin owns dist/index.html; copying public/index.html conflicts.
+                    globOptions: { ignore: ['**/index.html'] },
+                },
             ]
         })
 
