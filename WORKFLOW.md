@@ -31,7 +31,7 @@ Always read `AUDIT.md` and the [product requirements](https://padpal.atlassian.n
 - **DO NOT** perform unrelated optimizations, cleanups, or fixes
 - **DO NOT** bundle changes from multiple tickets into one branch or PR
 - **ONLY** work within the scope of the current Jira ticket
-- **CONTINUE by default** after a PR is opened — merge into `padpal-v2` when the ticket is complete and ready, then start the next assigned ticket in the same conversation unless the user explicitly says to wait
+- **CONTINUE by default** after a PR is opened — merge into `padpal-v2` only after that PR's `typecheck` and `test` checks have finished and passed, then start the next assigned ticket in the same conversation unless the user explicitly says to wait. A pending check is not a pass. Do not push commits directly to `padpal-v2`
 
 ---
 
@@ -136,7 +136,7 @@ Follow this exact sequence for every ticket:
 6. **Push the branch**
 7. **Open a PR** into `padpal-v2` using the mandatory PR template below
 8. **Update the Jira ticket status** to "In Review"
-9. **Merge into `padpal-v2`** when the ticket is complete and the PR is ready (CI green / no blockers)
+9. **Merge into `padpal-v2`** only after the PR's [`typecheck` and `test` checks](https://github.com/HiyabW/padpal/actions/workflows/ci.yml) have completed successfully. Do not merge while either check is pending or failing. Do not push directly to `padpal-v2`. `npm start` is not the merge gate; those two CI jobs are.
 10. **Continue to the next assigned ticket** in the same conversation unless the user explicitly says to wait for permission
 
 ---
