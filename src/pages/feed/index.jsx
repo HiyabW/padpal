@@ -7,7 +7,6 @@ import { useEffect, useRef } from "react";
 import { styled } from '@mui/material/styles';
 import Button from "@mui/material/Button";
 import Box from "@mui/material/Box";
-import CircularProgress from "@mui/material/CircularProgress";
 import { motion } from "framer-motion";
 import Particles from "react-tsparticles";
 import { loadFull } from "tsparticles";
@@ -18,6 +17,7 @@ import { Player } from '@lordicon/react'; // Import the Player component
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
 import Tooltip, { TooltipProps, tooltipClasses } from '@mui/material/Tooltip';
 import ClickAwayListener from '@mui/material/ClickAwayListener';
+import { FeedSkeleton } from "../../components/skeleton";
 const thumbDownIcon = require(`${process.env.PUBLIC_URL}/public/animatedIcons/thumbDownIcon.json`);
 const heartIcon = require(`${process.env.PUBLIC_URL}/public/animatedIcons/heartIcon.json`);
 
@@ -240,23 +240,7 @@ const Feed = () => {
       {isLoggedIn && (
         <>
           <Onboarding open={open} handleClose={handleClose} />
-          {!loaded && (
-            <motion.div
-              initial={{ opacity: 0, y: 50 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: "easeInOut" }}
-              style={{ textAlign: "center" }}
-            >
-              <CircularProgress
-                size="10rem"
-                style={{ color: "white", marginBottom: "2rem" }}
-                sx={{
-                  "--CircularProgress-thickness": "24px",
-                }}
-              />
-              <h1>Gathering Candidates...</h1>
-            </motion.div>
-          )}
+          {!loaded && <FeedSkeleton />}
 
           {
             loaded && Object.keys(users).length > 0 && (

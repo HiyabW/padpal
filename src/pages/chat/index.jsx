@@ -4,11 +4,10 @@ import ChatPreview from "./components/chatPreview";
 import ChatRoom from "./components/chatRoom";
 import Cookies from "js-cookie";
 import { apiFetch } from "../../utils/apiFetch";
-import CircularProgress from "@mui/material/CircularProgress";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid2";
-import { motion } from "framer-motion";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIos";
+import { ChatSkeleton } from "../../components/skeleton";
 
 const Chat = () => {
   const isLoggedIn = Cookies.get("isLoggedIn");
@@ -47,32 +46,7 @@ const Chat = () => {
   return (
     <div class="Chat gradient-background2">
     <Grid container className="Chat Chatdiv">
-      {!isLoaded && isLoggedIn && (
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: "easeInOut" }}
-          style={{
-            textAlign: "center",
-            width: "100%",
-            height: "100%",
-            alignItems: "center",
-            display: "flex",
-            justifyContent: "center",
-          }}
-        >
-          <div style={{ display: "block" }}>
-            <CircularProgress
-              size="10rem"
-              style={{ color: "white", marginBottom: "2rem" }}
-              sx={{
-                "--CircularProgress-thickness": "24px",
-              }}
-            />
-            <h1>Gathering Chats...</h1>
-          </div>
-        </motion.div>
-      )}
+      {!isLoaded && isLoggedIn && <ChatSkeleton />}
 
       {isLoaded && isLoggedIn && (
         <>

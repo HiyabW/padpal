@@ -1,13 +1,11 @@
 import React, { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import UserCard from "../feed/components/UserCard";
-import CircularProgress from "@mui/material/CircularProgress";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import { motion } from "framer-motion";
 import Cookies from 'js-cookie'
 import './styles.css'
 import { apiFetch } from "../../utils/apiFetch";
+import { ViewProfileSkeleton } from "../../components/skeleton";
 
 const ViewProfile = () => {
   const [searchParams] = useSearchParams();
@@ -60,23 +58,7 @@ const ViewProfile = () => {
             />
           </Box>
         )}
-        {!user && (
-          <motion.div
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: "easeInOut" }}
-            style={{ textAlign: "center" }}
-          >
-            <CircularProgress
-              size="10rem"
-              style={{ color: "white", marginBottom: "2rem" }}
-              sx={{
-                "--CircularProgress-thickness": "24px",
-              }}
-            />
-            <h1>Gathering user data...</h1>
-          </motion.div>
-        )}
+        {!user && <ViewProfileSkeleton />}
       </>
     </div>
   );
