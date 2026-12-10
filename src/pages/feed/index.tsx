@@ -85,6 +85,37 @@ const Feed = () => {
     scrollProgressRef.current = percent;
   }, []);
 
+  const reloadFeedCandidates = useCallback(() => {
+    setFeedError(null);
+    return apiFetch("/feed/", {
+      method: "POST",
+      body: JSON.stringify({}),
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        setUsers(data["compatibleUsers"] ?? {});
+        if (Cookies.get("needsOnboarding")) {
+          setOpen(true);
+        }
+        const rawImages = data["images"] as FeedImagesMap | FeedImageEntry[] | undefined;
+        if (rawImages && !Array.isArray(rawImages)) {
+          const next: FeedImagesMap = {};
+          Object.entries(rawImages).forEach(([email, entries]) => {
+            next[email] = normalizeFeedImages(entries, email);
+          });
+          setImages(next);
+        } else {
+          setImages({});
+        }
+        setLoaded(true);
+      })
+      .catch((err) => {
+        console.log(err);
+        setFeedError("Couldn't load candidates. Refresh the page or try again.");
+        setLoaded(true);
+      });
+  }, []);
+
   useEffect(() => {
     if (previewMode) {
       setUsers({ [PREVIEW_USER.email]: PREVIEW_USER });
@@ -98,34 +129,7 @@ const Feed = () => {
       return;
     }
     if (isAuthenticated) {
-      setFeedError(null);
-      apiFetch("/feed/", {
-        method: "POST",
-        body: JSON.stringify({}),
-      })
-        .then((response) => response.json())
-        .then((data) => {
-          setUsers(data["compatibleUsers"] ?? {});
-          if (Cookies.get("needsOnboarding")) {
-            setOpen(true);
-          }
-          const rawImages = data["images"] as FeedImagesMap | FeedImageEntry[] | undefined;
-          if (rawImages && !Array.isArray(rawImages)) {
-            const next: FeedImagesMap = {};
-            Object.entries(rawImages).forEach(([email, entries]) => {
-              next[email] = normalizeFeedImages(entries, email);
-            });
-            setImages(next);
-          } else {
-            setImages({});
-          }
-          setLoaded(true);
-        })
-        .catch((err) => {
-          console.log(err);
-          setFeedError("Couldn't load candidates. Refresh the page or try again.");
-          setLoaded(true);
-        });
+      void reloadFeedCandidates();
 
       apiFetch("/feed/getUser", {
         method: "POST",
@@ -153,7 +157,7 @@ const Feed = () => {
           console.log(err);
         });
     }
-  }, [loading, isAuthenticated, navigate, previewMode]);
+  }, [loading, isAuthenticated, navigate, previewMode, reloadFeedCandidates]);
 
   const closeMatchScreen = useCallback(() => {
     setMatch(null);
@@ -209,6 +213,9 @@ const Feed = () => {
       <FeedSettingsSheet
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        onPreferencesSaved={() => {
+          void reloadFeedCandidates();
+        }}
       />
       {(isAuthenticated || previewMode) && (
         <>

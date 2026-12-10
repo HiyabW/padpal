@@ -1,0 +1,39 @@
+import {
+  moveDateToPayload,
+  readAgePreferences,
+  readMoveDateInput,
+  readStringList,
+  summarizePreference,
+} from './feedPreferenceHelpers';
+
+describe('feedPreferenceHelpers', () => {
+  it('normalizes string lists', () => {
+    expect(readStringList([' Men ', '', 'Women'])).toEqual(['Men', 'Women']);
+    expect(readStringList('Los Angeles')).toEqual(['Los Angeles']);
+  });
+
+  it('reads age preferences from object or tuple shapes', () => {
+    expect(readAgePreferences([{ min: 21, max: 30 }])).toEqual({
+      min: 21,
+      max: 30,
+    });
+    expect(readAgePreferences([18, 40])).toEqual({ min: 18, max: 40 });
+  });
+
+  it('formats move dates for date inputs and payloads', () => {
+    expect(readMoveDateInput('2026-08-01T00:00:00.000Z')).toBe('2026-08-01');
+    expect(moveDateToPayload('2026-08-01')).toBe('2026-08-01T00:00:00.000Z');
+  });
+
+  it('summarizes preference rows', () => {
+    expect(
+      summarizePreference('gender', { genderPreferences: ['Women', 'Men'] })
+    ).toBe('Women, Men');
+    expect(summarizePreference('city', { city: ['Los Angeles'] })).toBe(
+      'Los Angeles'
+    );
+    expect(
+      summarizePreference('age', { agePreferences: [{ min: 20, max: 28 }] })
+    ).toBe('20–28');
+  });
+});
