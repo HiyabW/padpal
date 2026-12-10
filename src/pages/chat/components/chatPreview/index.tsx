@@ -11,13 +11,13 @@ const ChatPreview = ({userId, user, selectedUser, justSent, setSelectedUser, set
   }
   return (
     <Box className="ChatPreview" onClick={handleClick}>
-      <Stack direction="column">
+      <Stack direction={"column" as "vertical"}>
         <Grid container spacing={4}>
           <Grid size={3}>
             <img src={user?.pfp} alt={user?.name ? `${user.name} profile photo` : ""} />
           </Grid>
           <Grid size={9}>
-            <Stack direction="column">
+            <Stack direction={"column" as "vertical"}>
                 <Box className="userNameAndDate">
                     <h1>{user?.name}</h1>
                 </Box>

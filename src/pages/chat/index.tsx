@@ -66,7 +66,7 @@ function appendMessageToData(prevData, message, myId) {
   const chat =
     prevData.messages[partnerId] ||
     Object.values(prevData.messages).find(
-      (entry) => String(entry.id) === partnerId
+      (entry: { id: string | number }) => String(entry.id) === partnerId
     );
 
   if (!chat) return prevData;
@@ -101,7 +101,7 @@ const Chat = () => {
   const navigate = useNavigate();
   const { user, loading, isAuthenticated } = useAuth();
   const myId = user?.id;
-  const [selectedUser, setSelectedUser] = React.useState(false);
+  const [selectedUser, setSelectedUser] = React.useState<string | false>(false);
   const [data, setData] = React.useState(null);
   const [isLoaded, setIsLoaded] = React.useState(false);
   const [justSent, setJustSent] = React.useState(null);
@@ -183,7 +183,7 @@ const Chat = () => {
   }, [isAuthenticated]);
 
   return (
-    <div class="Chat gradient-background2">
+    <div className="Chat gradient-background2">
     <Grid container className="Chat Chatdiv">
       {!isLoaded && isAuthenticated && (
         <motion.div
@@ -222,7 +222,7 @@ const Chat = () => {
                   userId={key}
                   user={data["messages"][key]}
                   justSent={justSent}
-                  selectedUser={data["messages"][selectedUser]}
+                  selectedUser={selectedUser ? data["messages"][selectedUser] : undefined}
                   setSelectedUser={setSelectedUser}
                   setCurrViewMobile={setCurrViewMobile}
                 />

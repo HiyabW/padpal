@@ -67,7 +67,7 @@ export default function Settings({user}) {
 
 
       <Button
-        color="white"
+        sx={{ color: "white" }}
         id="basic-button"
         aria-controls={open ? "basic-menu" : undefined}
         aria-haspopup="true"
