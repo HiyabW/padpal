@@ -17,6 +17,7 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import PrivacyTipOutlinedIcon from "@mui/icons-material/PrivacyTipOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import LinkOutlinedIcon from "@mui/icons-material/LinkOutlined";
 import Cookies from "js-cookie";
 import { apiFetch } from "../../utils/apiFetch";
 import "./styles.css";
@@ -31,6 +32,35 @@ function isIdentityIncomplete(user) {
   );
 }
 
+function apiErrorMessage(data, fallback) {
+  if (!data) return fallback;
+  if (typeof data.message === "string") return data.message;
+  if (typeof data.error === "string") return data.error;
+  if (data.error && typeof data.error.message === "string") {
+    return data.error.message;
+  }
+  return fallback;
+}
+
+function normalizeSocialInput(value, network) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const handle = raw.replace(/^@/, "");
+  if (network === "instagram") return `https://instagram.com/${handle}`;
+  if (network === "twitter") return `https://x.com/${handle}`;
+  if (network === "tiktok") return `https://tiktok.com/@${handle}`;
+  return raw;
+}
+
+function socialSublabel(user) {
+  const linked = ["instagram", "twitter", "tiktok"].filter((key) =>
+    Boolean(user?.[key])
+  );
+  if (!linked.length) return "Instagram, X, and TikTok";
+  return `${linked.length} linked`;
+}
+
 function logout() {
   Cookies.remove("id");
   Cookies.remove("isLoggedIn");
@@ -42,6 +72,7 @@ const PANEL_TITLES = {
   email: "Change email",
   verify: "Verify identity",
   profile: "Edit bio & details",
+  socials: "Social links",
   password: "Change password",
   notifications: "Notifications",
   privacy: "Privacy & safety",
@@ -98,6 +129,9 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [bio, setBio] = useState(user?.bio || "");
+  const [instagram, setInstagram] = useState(user?.instagram || "");
+  const [twitter, setTwitter] = useState(user?.twitter || "");
+  const [tiktok, setTiktok] = useState(user?.tiktok || "");
   const [status, setStatus] = useState(null);
   const [busy, setBusy] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -135,6 +169,11 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
     resetTransient();
     if (next === "email") setEmail(user?.email || "");
     if (next === "profile") setBio(user?.bio || "");
+    if (next === "socials") {
+      setInstagram(user?.instagram || "");
+      setTwitter(user?.twitter || "");
+      setTiktok(user?.tiktok || "");
+    }
     setPanel(next);
   };
 
@@ -149,7 +188,9 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.message || data.error || "Could not change email.");
+        throw new Error(
+          apiErrorMessage(data, "Could not change email.")
+        );
       }
       setStatus({
         type: "success",
@@ -187,7 +228,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(
-          data.message || data.error || "Could not change password."
+          apiErrorMessage(data, "Could not change password.")
         );
       }
       setStatus({
@@ -220,9 +261,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(
-          data.message || data.error || "Could not save profile."
-        );
+        throw new Error(apiErrorMessage(data, "Could not save profile."));
       }
       setStatus({ type: "success", message: "Profile updated." });
       onUserUpdated?.({ ...user, bio: bio.trim() });
@@ -230,6 +269,41 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       setStatus({
         type: "error",
         message: err.message || "Could not save profile details.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitSocials(event) {
+    event.preventDefault();
+    setBusy(true);
+    setStatus(null);
+    const next = {
+      instagram: normalizeSocialInput(instagram, "instagram"),
+      twitter: normalizeSocialInput(twitter, "twitter"),
+      tiktok: normalizeSocialInput(tiktok, "tiktok"),
+    };
+    try {
+      const response = await apiFetch("/auth/survey", {
+        method: "POST",
+        body: JSON.stringify(next),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(apiErrorMessage(data, "Could not save social links."));
+      }
+      setInstagram(next.instagram);
+      setTwitter(next.twitter);
+      setTiktok(next.tiktok);
+      setStatus({ type: "success", message: "Social links updated." });
+      onUserUpdated?.({ ...user, ...next });
+    } catch (err) {
+      setStatus({
+        type: "error",
+        message:
+          err.message ||
+          "Social links need the profile socials API (KAN-65). Try again after it merges.",
       });
     } finally {
       setBusy(false);
@@ -246,9 +320,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(
-          data.message || data.error || "Could not delete account."
-        );
+        throw new Error(apiErrorMessage(data, "Could not delete account."));
       }
       logout();
     } catch (err) {
@@ -315,6 +387,12 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
                   label="Edit bio & details"
                   icon={<PhotoCameraOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel("profile")}
+                />
+                <SettingsRow
+                  label="Social links"
+                  sublabel={socialSublabel(user)}
+                  icon={<LinkOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel("socials")}
                 />
               </div>
             </section>
@@ -461,6 +539,55 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
               className="pp-settings-submit"
             >
               {busy ? "Saving…" : "Save bio"}
+            </Button>
+          </form>
+        )}
+
+        {panel === "socials" && (
+          <form className="pp-settings-panel" onSubmit={submitSocials}>
+            <p className="pp-settings-panel__hint">
+              Link Instagram, X, or TikTok so icons show on your feed card and
+              profile. Leave a field blank to clear it.
+            </p>
+            <TextField
+              label="Instagram"
+              placeholder="@handle or full URL"
+              value={instagram}
+              onChange={(e) => setInstagram(e.target.value)}
+              fullWidth
+              margin="normal"
+            />
+            <TextField
+              label="X / Twitter"
+              placeholder="@handle or full URL"
+              value={twitter}
+              onChange={(e) => setTwitter(e.target.value)}
+              fullWidth
+              margin="normal"
+            />
+            <TextField
+              label="TikTok"
+              placeholder="@handle or full URL"
+              value={tiktok}
+              onChange={(e) => setTiktok(e.target.value)}
+              fullWidth
+              margin="normal"
+            />
+            {status && (
+              <p
+                className={`pp-settings-status pp-settings-status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            )}
+            <Button
+              type="submit"
+              variant="contained"
+              disableElevation
+              disabled={busy}
+              className="pp-settings-submit"
+            >
+              {busy ? "Saving…" : "Save social links"}
             </Button>
           </form>
         )}
