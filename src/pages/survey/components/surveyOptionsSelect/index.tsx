@@ -6,6 +6,9 @@ import cities from "./cities";
 import hobbies from "./hobbies";
 import Box from "@mui/material/Box";
 import SelectOptionButtons from "./components/selectOptionButtons";
+import type { SurveyQuestionControlProps } from "../../../../types/surveyComponents";
+
+type SelectOption = { label: string; iconHex?: string };
 
 const SurveyOptionsSelect = ({
   question,
@@ -13,27 +16,24 @@ const SurveyOptionsSelect = ({
   setCurrSelectedElement,
   currSelectedAnswer,
   setCurrSelectedAnswer,
-}) => {
-  const selectedValues = Array.isArray(currSelectedAnswer) ? currSelectedAnswer : [];
+}: SurveyQuestionControlProps) => {
+  const selectedValues = Array.isArray(currSelectedAnswer)
+    ? currSelectedAnswer.filter((item): item is string => typeof item === "string")
+    : [];
 
-  const updateAnswer = (e) => {
-    if (currSelectedElement) {
-      currSelectedElement.classList.remove("selected");
-    }
-    // dont change currSelectedAnswer if all they did was hit the X to clear the autoselect text input
-    if (e.target.innerHTML.includes("<path") || e.target.innerHTML==="") {
+  const updateAnswer = (
+    _event: React.SyntheticEvent,
+    value: SelectOption | string | null,
+    reason?: string
+  ) => {
+    if (reason === "clear" || value == null || typeof value === "string") {
       return;
     }
-
-    // dont add duplicate options
-    if (selectedValues.includes(e.target.innerText)) {
+    if (selectedValues.includes(value.label)) {
       return;
     }
-    e.target.classList.add("selected");
-    setCurrSelectedElement(e.target);
-    console.log(selectedValues);
-    console.log(e);
-    setCurrSelectedAnswer([...selectedValues, e.target.innerText]);
+    setCurrSelectedElement(null);
+    setCurrSelectedAnswer([...selectedValues, value.label]);
   };
 
   const input = question.label === "hobbies" ? hobbies : cities;
@@ -44,9 +44,9 @@ const SurveyOptionsSelect = ({
         onChange={updateAnswer}
         disablePortal
         disabled={selectedValues.length === 4}
-        options={input}
+        options={input as SelectOption[]}
         sx={{ width: 300 }}
-        renderOption={(props, option: { label: string; iconHex?: string }) => {
+        renderOption={(props, option: SelectOption) => {
           const { key, ...optionProps } = props;
           return (
             <Box

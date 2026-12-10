@@ -4,12 +4,8 @@ export type JsonObject = { [key: string]: JsonValue };
 
 export type ApiErrorBody = {
   message?: string;
-  error?: {
-    message?: string;
-    [key: string]: JsonValue | undefined;
-  };
-  [key: string]: JsonValue | undefined;
-};
+  error?: JsonObject & { message?: string };
+} & Record<string, JsonValue | undefined>;
 
 export type ApiFetchOptions = RequestInit & {
   headers?: HeadersInit;

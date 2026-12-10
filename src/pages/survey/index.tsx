@@ -29,8 +29,14 @@ import SurveyHelp from "./components/surveyHelp";
 import SurveyOptionsPictures from "./components/surveyOptionsPictures";
 import SurveyFacialVerification from "./components/surveyFacialVerification";
 import { compareFaces } from "./components/surveyFacialVerification/compareFaces";
-import { Player } from '@lordicon/react';
+import { Player, type Player as LordiconPlayer } from '@lordicon/react';
 import questionnaireIcon from "../../assets/animatedIcons/questionnaire.json";
+import type {
+  SurveyAnswerValue,
+  SurveyAnswers,
+  SurveyQuestion,
+  SliderRangeAnswer,
+} from "../../types/survey";
 
 const Card = styled(MuiCard)(({ theme }) => ({
   display: "flex",
@@ -62,7 +68,7 @@ const Divider = styled(MuiDivider)(({ theme }) => ({
 
 const EMPTY_PICTURE_SLOTS = [null, null, null];
 
-const emptyAnswerForQuestion = (q) => {
+const emptyAnswerForQuestion = (q: SurveyQuestion | undefined): SurveyAnswerValue => {
   if (q?.type === "pictures") {
     return [...EMPTY_PICTURE_SLOTS];
   }
@@ -75,7 +81,10 @@ const emptyAnswerForQuestion = (q) => {
   return [];
 };
 
-const restoreAnswerForQuestion = (q, answers) => {
+const restoreAnswerForQuestion = (
+  q: SurveyQuestion | undefined,
+  answers: SurveyAnswers
+): SurveyAnswerValue => {
   if (!q?.label) {
     return emptyAnswerForQuestion(q);
   }
@@ -90,9 +99,9 @@ const restoreAnswerForQuestion = (q, answers) => {
       return [...EMPTY_PICTURE_SLOTS];
     }
     return [
-      saved[0] ?? null,
-      saved[1] ?? null,
-      saved[2] ?? null,
+      (typeof saved[0] === "string" ? saved[0] : null),
+      (typeof saved[1] === "string" ? saved[1] : null),
+      (typeof saved[2] === "string" ? saved[2] : null),
     ];
   }
 
@@ -101,13 +110,16 @@ const restoreAnswerForQuestion = (q, answers) => {
   }
 
   if (Array.isArray(saved)) {
-    return [...saved];
+    return saved as SurveyAnswerValue;
   }
 
   return saved;
 };
 
-const hasSurveyAnswer = (question, answer) => {
+const hasSurveyAnswer = (
+  question: SurveyQuestion | undefined,
+  answer: SurveyAnswerValue
+) => {
   if (question?.type === "pictures") {
     return Array.isArray(answer) && answer.some(Boolean);
   }
@@ -123,15 +135,17 @@ const Survey = () => {
   const navigate = useNavigate();
   const { user, loading, isAuthenticated } = useAuth();
   let [index, setIndex] = useState(-1);
-  let [question, setQuestion] = useState(surveyQuestions[index]);
-  let [currSelectedElement, setCurrSelectedElement] = useState(null);
-  let [currSelectedAnswer, setCurrSelectedAnswer] = useState([]);
-  let [userAnswers, setUserAnswers] = useState({});
-  let [error, setError] = useState(null);
+  let [question, setQuestion] = useState<SurveyQuestion | undefined>(
+    surveyQuestions[index]
+  );
+  let [currSelectedElement, setCurrSelectedElement] = useState<HTMLElement | null>(null);
+  let [currSelectedAnswer, setCurrSelectedAnswer] = useState<SurveyAnswerValue>([]);
+  let [userAnswers, setUserAnswers] = useState<SurveyAnswers>({});
+  let [error, setError] = useState<string | null>(null);
   let [progress, setProgress] = useState(0);
   const [openHelpIcon, setOpenHelpIcon] = React.useState(false);
-  const [realTimePhoto, setRealTimePhoto] = React.useState(null);
-  const [identificationPhoto, setIdentificationPhoto] = React.useState(null);
+  const [realTimePhoto, setRealTimePhoto] = React.useState<string | null>(null);
+  const [identificationPhoto, setIdentificationPhoto] = React.useState<string | null>(null);
   const [facialVerificationLoading, setFacialVerificationLoading] =
     React.useState(false);
 
@@ -141,7 +155,7 @@ const Survey = () => {
     }
   }, [loading, isAuthenticated, navigate]);
 
-  const playerRefQuestionnaireIcon = useRef(null);
+  const playerRefQuestionnaireIcon = useRef<LordiconPlayer | null>(null);
   useEffect(() => {
     playerRefQuestionnaireIcon.current?.playFromBeginning();
   }, []);
@@ -177,13 +191,16 @@ const Survey = () => {
   };
 
   const next = async () => {
-    let addedUserAnswers = null;
+    let addedUserAnswers: SurveyAnswers = userAnswers;
     if (index === -1) {
       const newIndex = 0;
       const firstQuestion = surveyQuestions[newIndex];
       setIndex(newIndex);
       setQuestion(firstQuestion);
       setCurrSelectedAnswer(restoreAnswerForQuestion(firstQuestion, userAnswers));
+      return;
+    }
+    if (!question) {
       return;
     }
     if (
@@ -194,19 +211,35 @@ const Survey = () => {
       return;
     }
     ////////////////////// VALIDATIONS //////////////////////
-    if (question?.label === "email" && currSelectedAnswer.indexOf("@") === -1) {
+    if (
+      question?.label === "email" &&
+      typeof currSelectedAnswer === "string" &&
+      currSelectedAnswer.indexOf("@") === -1
+    ) {
       setError("Please provide a valid email");
       return;
     }
-    if (question?.label === "phone" && currSelectedAnswer?.length < 10) {
+    if (
+      question?.label === "phone" &&
+      typeof currSelectedAnswer === "string" &&
+      currSelectedAnswer.length < 10
+    ) {
       setError("Please provide a valid phone number");
       return;
     }
-    if (question?.label === "password" && currSelectedAnswer?.length < 8) {
+    if (
+      question?.label === "password" &&
+      typeof currSelectedAnswer === "string" &&
+      currSelectedAnswer.length < 8
+    ) {
       setError("Password must be at least 8 characters");
       return;
     }
-    if (question?.label === "bio" && currSelectedAnswer?.length > 176) {
+    if (
+      question?.label === "bio" &&
+      typeof currSelectedAnswer === "string" &&
+      currSelectedAnswer.length > 176
+    ) {
       setError(
         `Your current bio is ${currSelectedAnswer?.length} characters. Please shorten it to be under 176.`
       );
@@ -257,7 +290,15 @@ const Survey = () => {
       }
       console.log("FINAL USER ANSWER VALUES: ", addedUserAnswers);
       const formData = new FormData();
-      formData.append("file", addedUserAnswers["pictures"]);
+      const picturesPayload = addedUserAnswers["pictures"];
+      if (picturesPayload) {
+        formData.append("file", picturesPayload as unknown as Blob);
+      }
+
+      const budgetValue = addedUserAnswers["budget"];
+      const budgetPayload = Array.isArray(budgetValue)
+        ? (budgetValue[0] as SliderRangeAnswer | undefined)
+        : undefined;
 
       // POST new user into db!
       apiFetch("/auth/survey", {
@@ -265,7 +306,7 @@ const Survey = () => {
         body: JSON.stringify({
           age: addedUserAnswers["age"],
           agePreferences: addedUserAnswers["agePreferences"],
-          budget: addedUserAnswers["budget"][0],
+          budget: budgetPayload,
           city: addedUserAnswers["city"],
           cleanlinessPreferences: `${addedUserAnswers["cleanlinessPreferences"]}`,
           gender: `${addedUserAnswers["gender"]}`,
@@ -294,7 +335,10 @@ const Survey = () => {
         apiFetch("/images/addImages", {
           method: "POST",
           body: JSON.stringify({
-            images: (addedUserAnswers["pictures"] || []).filter(Boolean),
+            images: (Array.isArray(addedUserAnswers["pictures"])
+              ? addedUserAnswers["pictures"]
+              : []
+            ).filter(Boolean),
           }),
         })
           .then((response) => response.json())

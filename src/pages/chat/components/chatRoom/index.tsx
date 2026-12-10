@@ -12,8 +12,22 @@ import { useAuth } from "../../../../context/AuthContext";
 import Settings from "./components/settings";
 import Tooltip from "@mui/material/Tooltip";
 import CircularProgress from "@mui/material/CircularProgress";
+import type { ChatMessage, ChatThread } from "../../../../types/chat";
 
 const SCROLL_LOAD_THRESHOLD_PX = 80;
+
+type ChatRoomProps = {
+  user: ChatThread;
+  justSent: string | null;
+  setJustSent: React.Dispatch<React.SetStateAction<string | null>>;
+  onMessageSent?: (message: ChatMessage) => void;
+  onOlderMessagesLoaded?: (
+    partnerId: string,
+    olderMessages: ChatMessage[],
+    hasMore: boolean
+  ) => void;
+  messageLimit?: number;
+};
 
 const Divider = styled(MuiDivider)(({ theme }) => ({
   marginTop: "1rem",
@@ -31,17 +45,17 @@ const ChatRoom = ({
   onMessageSent,
   onOlderMessagesLoaded,
   messageLimit = 25,
-}) => {
+}: ChatRoomProps) => {
   const { user: authUser } = useAuth();
   const currentUserId = authUser?.id;
   const [currMessage, setCurrMessage] = React.useState("");
   const [isLoadingOlder, setIsLoadingOlder] = React.useState(false);
-  const currDate = useRef(null);
-  const messagesRef = useRef(null);
-  const scrollRestoreRef = useRef(null);
+  const currDate = useRef<Date | null>(null);
+  const messagesRef = useRef<HTMLDivElement | null>(null);
+  const scrollRestoreRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
   const loadingOlderRef = useRef(false);
   const needsInitialScrollRef = useRef(true);
-  const previousUserIdRef = useRef(null);
+  const previousUserIdRef = useRef<string | number | null>(null);
   const regExp = /[a-zA-Z]/g;
   const sortedMessages = Array.isArray(user.sortedMessages)
     ? user.sortedMessages
@@ -53,7 +67,7 @@ const ChatRoom = ({
 
   const today = new Date();
 
-  function isTodayOrYesterday(date) {
+  function isTodayOrYesterday(date: Date) {
     const yesterday = new Date(today);
     yesterday.setDate(yesterday.getDate() - 1);
 
@@ -91,7 +105,7 @@ const ChatRoom = ({
     "December",
   ];
 
-  function getDay(date) {
+  function getDay(date: Date) {
     const fullMonth = monthNames[date.getMonth()];
     const day = date.getDate().toString().padStart(2, "0");
     const year = date.getFullYear();
@@ -102,7 +116,7 @@ const ChatRoom = ({
     return formattedDate;
   }
 
-  function getFormattedTime(date) {
+  function getFormattedTime(date: Date) {
     const hours = date.getHours();
     const minutes = date.getMinutes();
 
@@ -114,7 +128,10 @@ const ChatRoom = ({
     return `${formattedHours}:${formattedMinutes} ${ampm}`;
   }
 
-  function isOverAnHourApart(date1, date2) {
+  function isOverAnHourApart(date1: Date | null, date2: Date) {
+    if (!date1) {
+      return true;
+    }
     const diff = Math.abs(date1.getTime() - date2.getTime());
     const hoursDiff = diff / (1000 * 60 * 60);
     return hoursDiff > 1;
@@ -153,10 +170,10 @@ const ChatRoom = ({
       const { messages, hasMore: nextHasMore } = await response.json();
 
       if (messages?.length) {
-        onOlderMessagesLoaded?.(user.id, messages, nextHasMore);
+        onOlderMessagesLoaded?.(String(user.id), messages, nextHasMore);
       } else {
         scrollRestoreRef.current = null;
-        onOlderMessagesLoaded?.(user.id, [], false);
+        onOlderMessagesLoaded?.(String(user.id), [], false);
       }
     } catch (err) {
       scrollRestoreRef.current = null;
@@ -217,17 +234,17 @@ const ChatRoom = ({
     }
   }, [user.id, displayMessages.length]);
 
-  function handleInput(e) {
+  function handleInput(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     setCurrMessage(e.target.value);
   }
 
   function createAndAddMessage(
-    message,
-    outgoingOrIncoming,
-    date,
+    message: string | undefined,
+    outgoingOrIncoming: string,
+    date: Date,
     isLastItem = false,
-    previousMessage,
-    previousMessageDate
+    previousMessage: string | undefined,
+    previousMessageDate: Date
   ) {
     let dateIfOverHourApart = null;
 
@@ -235,10 +252,7 @@ const ChatRoom = ({
       currDate.current = date;
     }
 
-    if (
-      currDate.current &&
-      isOverAnHourApart(new Date(currDate.current), date)
-    ) {
+    if (currDate.current && isOverAnHourApart(currDate.current, date)) {
       dateIfOverHourApart = date;
       currDate.current = date;
     }
@@ -275,7 +289,7 @@ const ChatRoom = ({
         >
           <Box
             className={`message ${outgoingOrIncoming} ${
-              regExp.test(message) ? "" : "isEmpty"
+              message && regExp.test(message) ? "" : "isEmpty"
             }`}
           >
             <p>{message}</p>
@@ -344,8 +358,8 @@ const ChatRoom = ({
             <div className="olderMessagesSentinel" aria-hidden="true" />
           )}
 
-          {displayMessages.map((value, messageIndex) => {
-            let date = new Date(value.date);
+          {displayMessages.map((value: ChatMessage, messageIndex: number) => {
+            let date = new Date(String(value.date ?? ""));
             const isLastItem = messageIndex === displayMessages.length - 1;
             const isFirstItem = messageIndex === 0;
 
@@ -354,15 +368,17 @@ const ChatRoom = ({
             }
 
             const previousMessage = displayMessages[messageIndex - 1];
-            const previousMessageDate = new Date(previousMessage?.date);
+            const previousMessageDate = new Date(String(previousMessage?.date ?? ""));
             return (
               <React.Fragment key={value._id || messageIndex}>
                 {createAndAddMessage(
-                  value.message,
+                  typeof value.message === "string" ? value.message : String(value.message ?? ""),
                   String(currentUserId) === String(value.from) ? "outgoing" : "incoming",
                   date,
                   isLastItem,
-                  previousMessage?.message,
+                  typeof previousMessage?.message === "string"
+                    ? previousMessage.message
+                    : String(previousMessage?.message ?? ""),
                   previousMessageDate
                 )}
               </React.Fragment>
@@ -371,7 +387,7 @@ const ChatRoom = ({
           {justSent &&
             (displayMessages.length === 0
               ? true
-              : isOverAnHourApart(currDate.current, new Date())) && (
+              : isOverAnHourApart(currDate.current ?? null, new Date())) && (
               <Box className="date">
                 <p>Today {getFormattedTime(new Date())}</p>
               </Box>

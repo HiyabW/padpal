@@ -1,0 +1,54 @@
+export type SurveyQuestionOption = {
+  name: string;
+};
+
+export type SurveyQuestion = {
+  id: number;
+  text: string;
+  subtext?: string;
+  label: string;
+  type: string;
+  options?: SurveyQuestionOption[];
+  min?: number;
+  max?: number;
+  placeholder?: string;
+};
+
+export type SliderRangeAnswer = {
+  min: number;
+  max: number;
+};
+
+/** Values stored per survey question label (onboarding + profile fields). */
+export type SurveyAnswerValue =
+  | string
+  | string[]
+  | number[]
+  | SliderRangeAnswer[]
+  | Array<string | null>
+  | Date
+  | null;
+
+export type SurveyAnswers = Record<string, SurveyAnswerValue>;
+
+export type ProfileFieldPayload = {
+  age?: string;
+  agePreferences?: number[];
+  budget?: number[];
+  city?: string[];
+  cleanlinessPreferences?: string;
+  gender?: string;
+  genderPreferences?: string[];
+  guestPreferences?: string;
+  leaseType?: string[];
+  petPreferences?: string;
+  smokerPreferences?: string;
+  bio?: string;
+  expectedMoveOut?: string;
+  hobbies?: string[];
+  pictures?: Array<string | null>;
+  email?: string;
+  phone?: string;
+  password?: string;
+  name?: string;
+};

@@ -42,10 +42,10 @@ const Card = styled(MuiCard)(({ theme }) => ({
 function SignIn() {
   const navigate = useNavigate();
   const { user, loading, refreshUser } = useAuth();
-  const [name, setName] = useState(null);
-  const [email, setEmail] = useState(null);
-  const [password, setPassword] = useState(null);
-  const [phone, setPhone] = useState(null);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState("");
   const [nameError, setNameError] = React.useState(false);
   const [nameErrorMessage, setNameErrorMessage] = React.useState("");
   const [emailError, setEmailError] = React.useState(false);
@@ -78,11 +78,11 @@ function SignIn() {
 
   const handleClickShowPassword = () => setShowPassword((show) => !show);
 
-  const handleMouseDownPassword = (event) => {
+  const handleMouseDownPassword = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
   };
 
-  const handleMouseUpPassword = (event) => {
+  const handleMouseUpPassword = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
   };
 
@@ -96,15 +96,15 @@ function SignIn() {
 
   const toggleIsSignIn = () => {
     setIsSignIn(!isSignIn);
-    setEmail(null);
-    setPassword(null);
-    setEmailError(null)
-    setPasswordError(null)
-    setPhoneError(null)
-    setNameError(null)
+    setEmail("");
+    setPassword("");
+    setEmailError(false);
+    setPasswordError(false);
+    setPhoneError(false);
+    setNameError(false);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     signInUser();
   };
@@ -212,16 +212,16 @@ function SignIn() {
       });
   }
 
-  function handleNameChange(e) {
+  function handleNameChange(e: React.ChangeEvent<HTMLInputElement>) {
     setName(e.target.value.charAt(0).toUpperCase().trim() + e.target.value?.slice(1).trim());
   }
-  function handleEmailChange(e) {
+  function handleEmailChange(e: React.ChangeEvent<HTMLInputElement>) {
     setEmail(e.target.value);
   }
-  function handlePasswordChange(e) {
+  function handlePasswordChange(e: React.ChangeEvent<HTMLInputElement>) {
     setPassword(e.target.value);
   }
-  function handlePhoneChange(e) {
+  function handlePhoneChange(e: React.ChangeEvent<HTMLInputElement>) {
     setPhone(e.target.value);
   }
 

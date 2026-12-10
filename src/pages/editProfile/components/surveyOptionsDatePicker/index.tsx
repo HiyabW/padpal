@@ -3,19 +3,9 @@ import { DemoContainer } from "@mui/x-date-pickers/internals/demo";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import dayjs from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 
 import "./styles.css";
-
-const today = new Date();
-const eighteenYearsAgo = new Date(today);
-
-eighteenYearsAgo.setFullYear(today.getFullYear() - 18);
-const eighteenYearsAgoFormatted = new Intl.DateTimeFormat('en-US', { 
-  year: 'numeric', 
-  month: '2-digit', 
-  day: '2-digit' 
-}).format(eighteenYearsAgo);
 
 
 type SurveyOptionsDatePickerProps = {
@@ -29,12 +19,14 @@ const SurveyOptionsDatePicker = ({
   setExpectedMoveOut,
   sx,
 }: SurveyOptionsDatePickerProps) => {
-  const selected = (e) => {
-    let formattedSelectedDate = new Intl.DateTimeFormat('en-US', { 
+  const selected = (value: Dayjs | null) => {
+    if (!value) return;
+    const legacyDate = (value as unknown as { $d?: Date }).$d ?? value.toDate();
+    const formattedSelectedDate = new Intl.DateTimeFormat('en-US', { 
       year: 'numeric', 
       month: '2-digit', 
       day: '2-digit' 
-    }).format(e["$d"]);
+    }).format(legacyDate);
     setExpectedMoveOut(formattedSelectedDate);
   };
 

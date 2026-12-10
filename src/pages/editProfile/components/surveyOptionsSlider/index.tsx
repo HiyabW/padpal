@@ -3,51 +3,50 @@ import "./styles.css";
 import Box from "@mui/material/Box";
 import Slider from "@mui/material/Slider";
 
-function valuetext(value) {
+function valuetext(value: number) {
   return `${value}°C`;
 }
 
 const minDistance = 1;
 
 type SurveyOptionsSliderProps = {
-  currSelectedAnswer: any;
   defaultMax: number;
   defaultMin: number;
   defaultRange: number[];
-  agePreferences?: any;
-  setAgePreferences?: (value: any) => void;
+  agePreferences: number[];
+  setAgePreferences?: React.Dispatch<React.SetStateAction<number[]>>;
 };
 
 const SurveyOptionsSlider = ({
-  currSelectedAnswer,
   defaultMax,
   defaultMin,
   defaultRange,
+  agePreferences,
+  setAgePreferences,
 }: SurveyOptionsSliderProps) => {
-  // Util functions for slider
   const [value, setValue] = React.useState([defaultMin, defaultMax]);
 
-  const handleChange = (e, newValue, activeThumb) => {
-
-    // ... then update slider itself
+  const handleChange = (
+    _e: Event,
+    newValue: number | number[],
+    activeThumb: number
+  ) => {
     if (!Array.isArray(newValue)) {
       return;
     }
 
     if (activeThumb === 0) {
-      setValue([Math.min(newValue[0], value[1] - minDistance), value[1]]);
-      currSelectedAnswer.current = [{
-        min: Math.min(newValue[0], value[1] - minDistance),
-        max: value[1],
-      }];
+      const nextMin = Math.min(newValue[0], value[1] - minDistance);
+      const next = [nextMin, value[1]] as [number, number];
+      setValue(next);
+      setAgePreferences?.(next);
     } else {
-      setValue([value[0], Math.max(newValue[1], value[0] + minDistance)]);
-      currSelectedAnswer.current = [{
-        min: value[0],
-        max: Math.max(newValue[1], value[0] + minDistance),
-      }];
+      const nextMax = Math.max(newValue[1], value[0] + minDistance);
+      const next = [value[0], nextMax] as [number, number];
+      setValue(next);
+      setAgePreferences?.(next);
     }
-    console.log(currSelectedAnswer);
+    console.log(agePreferences);
   };
 
   return (

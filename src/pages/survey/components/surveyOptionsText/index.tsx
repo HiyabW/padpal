@@ -1,6 +1,7 @@
 import React from "react";
 import "./styles.css";
 import TextField from "@mui/material/TextField";
+import type { SurveyQuestionControlProps } from "../../../../types/surveyComponents";
 
 const SurveyOptionsText = ({
   question,
@@ -8,10 +9,10 @@ const SurveyOptionsText = ({
   setCurrSelectedElement,
   currSelectedAnswer,
   setCurrSelectedAnswer,
-}) => {
+}: SurveyQuestionControlProps) => {
   const value = typeof currSelectedAnswer === "string" ? currSelectedAnswer : "";
 
-  const updateAnswer = (e) => {
+  const updateAnswer = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (currSelectedElement) {
       currSelectedElement.classList.remove("selected");
     }
@@ -21,9 +22,9 @@ const SurveyOptionsText = ({
     setCurrSelectedAnswer(e.target.value);
   };
 
-  const handleKeyDown = (event) => {
+  const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Enter') {
-      event.preventDefault(); // Prevent new line creation
+      event.preventDefault();
     }
   };
 
@@ -39,9 +40,9 @@ const SurveyOptionsText = ({
           variant="standard"
           className="textFieldSurvey"
           inputProps={{
-            maxLength: 176, // Maximum number of characters
+            maxLength: 176,
           }}
-          onKeyDown={handleKeyDown} // Attach event handler
+          onKeyDown={handleKeyDown}
 
         />
       </div>

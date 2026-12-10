@@ -9,15 +9,16 @@ import {
 } from "../../../../components/swipe";
 import UserCardContent from "./UserCardContent";
 import "./styles.css";
+import type { FeedImageEntry, FeedUser, FeedUsersMap, MatchPreview } from "../../../../types/feed";
 
 type UserCardProps = {
   isFront?: boolean;
   stackRotateOffset?: number;
-  user: any;
-  users: any;
-  setUsers: any;
-  images: any;
-  setMatch?: (match: { name: string; pfp: string }) => void;
+  user: FeedUser;
+  users: FeedUsersMap;
+  setUsers: React.Dispatch<React.SetStateAction<FeedUsersMap>>;
+  images: FeedImageEntry[];
+  setMatch?: (match: MatchPreview) => void;
   feedOrViewProfile?: string;
 };
 
@@ -37,7 +38,7 @@ const UserCard = ({
   const stackRotateOffset = isViewProfile ? 0 : stackRotateOffsetProp;
 
   const handleSwipe = useCallback(
-    (isAMatch) => {
+    (isAMatch: boolean) => {
       apiFetch("/match/saveMatch", {
         method: "POST",
         body: JSON.stringify({ to: user._id, isAMatch }),
@@ -52,7 +53,7 @@ const UserCard = ({
         .then((r) => r.json())
         .then((data) => {
           if (data.isAMatch) {
-            setMatch?.({ name: user.name, pfp: images[0].image });
+            setMatch?.({ name: user.name ?? "", pfp: images[0]?.image ?? "" });
           }
         })
         .catch(console.log);

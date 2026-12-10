@@ -6,9 +6,11 @@ import MoreVertIcon from "@mui/icons-material/MoreVert";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../../../../../../api/client";
 import Modal from 'react-bootstrap/Modal';
-export default function Settings({user}) {
+import type { ChatThread } from "../../../../../../types/chat";
+
+export default function Settings({ user }: { user: ChatThread }) {
   const navigate = useNavigate();
-  const [anchorEl, setAnchorEl] = React.useState(null);
+  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   
   const [show, setShow] = React.useState(false);
@@ -18,8 +20,7 @@ export default function Settings({user}) {
     setShow(true);
   }
 
-  
-  const handleClick = (event) => {
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);
   };
   const handleClose = () => {

@@ -2,12 +2,27 @@ import * as React from "react";
 import "./styles.css";
 import Box from "@mui/material/Box";
 import Slider from "@mui/material/Slider";
+import type { SurveyQuestionControlProps } from "../../../../types/surveyComponents";
+import type { SliderRangeAnswer } from "../../../../types/survey";
 
-function valuetext(value) {
+function valuetext(value: number) {
   return `${value}°C`;
 }
 
 const minDistance = 1;
+
+function isSliderRangeEntry(
+  entry: unknown
+): entry is SliderRangeAnswer {
+  return (
+    typeof entry === "object" &&
+    entry != null &&
+    "min" in entry &&
+    "max" in entry &&
+    typeof (entry as SliderRangeAnswer).min === "number" &&
+    typeof (entry as SliderRangeAnswer).max === "number"
+  );
+}
 
 const SurveyOptionsSlider = ({
   question,
@@ -15,20 +30,24 @@ const SurveyOptionsSlider = ({
   setCurrSelectedElement,
   currSelectedAnswer,
   setCurrSelectedAnswer,
-}) => {
+}: SurveyQuestionControlProps) => {
   const savedRange =
-    Array.isArray(currSelectedAnswer) &&
-    currSelectedAnswer[0]?.min != null &&
-    currSelectedAnswer[0]?.max != null
+    Array.isArray(currSelectedAnswer) && isSliderRangeEntry(currSelectedAnswer[0])
       ? currSelectedAnswer[0]
       : null;
 
   const value = savedRange
     ? [savedRange.min, savedRange.max]
-    : [question.min, question.max];
+    : [question.min ?? 0, question.max ?? 100];
 
-  const handleChange = (e, newValue, activeThumb) => {
-    setCurrSelectedElement(e.target);
+  const handleChange = (
+    e: Event,
+    newValue: number | number[],
+    activeThumb: number
+  ) => {
+    if (e.target instanceof HTMLElement) {
+      setCurrSelectedElement(e.target);
+    }
 
     if (!Array.isArray(newValue)) {
       return;

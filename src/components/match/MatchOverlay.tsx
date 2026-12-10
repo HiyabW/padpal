@@ -81,10 +81,10 @@ const MatchOverlay = ({
         {imagesReady ? (
           <>
             <div className="pp-match-overlay__bubble-slot pp-match-overlay__bubble-slot--left">
-              <GlassBubble imageSrc={currentUser.image} floatVariant={0} />
+              <GlassBubble imageSrc={currentUser.image ?? ""} floatVariant={0} />
             </div>
             <div className="pp-match-overlay__bubble-slot pp-match-overlay__bubble-slot--right">
-              <GlassBubble imageSrc={matchedUser.image} floatVariant={1} />
+              <GlassBubble imageSrc={matchedUser.image ?? ""} floatVariant={1} />
             </div>
           </>
         ) : (

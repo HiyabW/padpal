@@ -1,30 +1,39 @@
 import React from "react";
 import Button from "@mui/material/Button";
+import type { SurveyOption } from "../../../../types/surveyComponents";
 import "./styles.css";
 
+type SurveyOptionsButtonsProps = {
+  genderPreferences: string[];
+  setGenderPreferences: React.Dispatch<React.SetStateAction<string[]>>;
+  currSelectedElement: HTMLElement | null;
+  setCurrSelectedElement: React.Dispatch<React.SetStateAction<HTMLElement | null>>;
+  currSelectedAnswer: string;
+  setCurrSelectedAnswer: React.Dispatch<React.SetStateAction<string>>;
+  options: SurveyOption[];
+};
+
 const SurveyOptionsButtons = ({
-  genderPreferences,
-  setGenderPreferences,
   currSelectedElement,
   setCurrSelectedElement,
   currSelectedAnswer,
   setCurrSelectedAnswer,
-  options
-}) => {
-  const selected = (e) => {
+  options,
+}: SurveyOptionsButtonsProps) => {
+  const selected = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (currSelectedElement) {
       currSelectedElement.classList.remove("selected");
     }
-    e.target.classList.add("selected");
-    setCurrSelectedElement(e.target);
+    e.currentTarget.classList.add("selected");
+    setCurrSelectedElement(e.currentTarget);
     console.log(currSelectedAnswer);
-    setCurrSelectedAnswer(e.target.value);
+    setCurrSelectedAnswer(e.currentTarget.value);
   };
   return (
     <ul className="buttonList">
       {options.map((option) => {
         return (
-          <li className="buttonListItem">
+          <li className="buttonListItem" key={option.name}>
             <Button
             className="buttonListElement"
             variant="outlined"
@@ -38,22 +47,6 @@ const SurveyOptionsButtons = ({
           </li>
         );
       })}
-      {/* <Button
-        onClick={(e) => {
-          selected(e);
-        }}
-        value="option1"
-      >
-        option1
-      </Button>
-      <Button
-        onClick={(e) => {
-          selected(e);
-        }}
-        value="option2"
-      >
-        option2
-      </Button> */}
     </ul>
   );
 };

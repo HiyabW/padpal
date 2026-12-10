@@ -8,6 +8,7 @@ import Grid from "@mui/material/Grid2";
 import DotProgress from "./components/DotProgress";
 import { useAuth } from "../../../../context/AuthContext";
 import { appNavigate } from "../../../../navigation";
+import type { FeedImageEntry, FeedUser } from "../../../../types/feed";
 
 const Divider = styled(MuiDivider)(({ theme }) => ({
   marginTop: "1rem",
@@ -22,7 +23,7 @@ function redirectToEditProfile() {
   appNavigate("/editProfile");
 }
 
-function formatDateStr(dateString) {
+function formatDateStr(dateString: string) {
   const date = new Date(dateString);
   const monthNames = [
     "January",
@@ -45,7 +46,7 @@ function formatDateStr(dateString) {
   return `${month} ${day}`;
 }
 
-function getAge(birthdayStr) {
+function getAge(birthdayStr: string) {
   const today = new Date();
   const birthday = new Date(birthdayStr);
   let age = today.getFullYear() - birthday.getFullYear();
@@ -85,12 +86,19 @@ const petTranslation = {
   "Don't care": "Neutral on pets",
 };
 
+type UserCardContentProps = {
+  user: FeedUser;
+  images: FeedImageEntry[];
+  feedOrViewProfile?: string;
+  isActive?: boolean;
+};
+
 const UserCardContent = ({
   user,
   images,
   feedOrViewProfile = "feed",
   isActive = true,
-}) => {
+}: UserCardContentProps) => {
   const { user: authUser } = useAuth();
   const currentUserId = authUser?.id;
   const [imageIndex, setImageIndex] = React.useState(0);
@@ -109,7 +117,7 @@ const UserCardContent = ({
   useEffect(() => {
     if (!isActive) return;
 
-    const handleKeyDown = (event) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "ArrowDown") {
         nextPicture();
       }
@@ -186,11 +194,11 @@ const UserCardContent = ({
           <>
             <h3 style={{ marginTop: "6px" }}>
               <AttachMoneyIcon className="muiIcon" />
-              {user.budget[0].max}
+              {user.budget?.[0]?.max}
             </h3>
             <h3>
               <AccessTime className="muiIcon" />
-              {formatDateStr(user.expectedMoveOut)}
+              {formatDateStr(user.expectedMoveOut ?? "")}
             </h3>
           </>
         )}
@@ -203,21 +211,21 @@ const UserCardContent = ({
           <br />
           <div className="preferences">
             <Button className="option" variant="contained">
-              {cleanlinessTranslation[user.cleanlinessPreferences]}
+              {cleanlinessTranslation[user.cleanlinessPreferences as keyof typeof cleanlinessTranslation] ?? user.cleanlinessPreferences}
             </Button>
             <Button className="option" variant="contained">
-              {smokerTranslation[user.smokerPreferences]}
+              {smokerTranslation[user.smokerPreferences as keyof typeof smokerTranslation] ?? user.smokerPreferences}
             </Button>
             <Button className="option" variant="contained">
-              {petTranslation[user.petPreferences]}
+              {petTranslation[user.petPreferences as keyof typeof petTranslation] ?? user.petPreferences}
             </Button>
             <Button className="option" variant="contained">
-              {guestTranslation[user.guestPreferences]}
+              {guestTranslation[user.guestPreferences as keyof typeof guestTranslation] ?? user.guestPreferences}
             </Button>
           </div>
           <br />
           <div className="hobbies">
-            {user.hobbies.map((hobby) => {
+            {(user.hobbies ?? []).map((hobby: string) => {
               return (
                 <Button key={hobby} className="option" variant="outlined">
                   {hobby}

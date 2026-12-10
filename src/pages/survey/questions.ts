@@ -1,4 +1,6 @@
-export const surveyQuestions = [
+import type { SurveyQuestion } from "../../types/survey";
+
+export const surveyQuestions: SurveyQuestion[] = [
   {
     id: 6,
     "text": "Who would you like to be matched with?",

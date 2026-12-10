@@ -3,9 +3,10 @@ import { DemoContainer } from "@mui/x-date-pickers/internals/demo";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { MobileDatePicker } from "@mui/x-date-pickers/MobileDatePicker";
-import dayjs from "dayjs";
+import dayjs, { type Dayjs } from "dayjs";
 
 import "./styles.css";
+import type { SurveyQuestionControlProps } from "../../../../types/surveyComponents";
 
 const today = new Date();
 const eighteenYearsAgo = new Date(today);
@@ -19,24 +20,30 @@ const eighteenYearsAgoFormatted = new Intl.DateTimeFormat("en-US", {
 
 const SurveyOptionsDatePicker = ({
   question,
-  currSelectedElement,
   setCurrSelectedElement,
   currSelectedAnswer,
   setCurrSelectedAnswer,
-}) => {
-  const selected = (e) => {
-    setCurrSelectedElement(e);
+}: SurveyQuestionControlProps) => {
+  const selected = (value: Dayjs | null) => {
+    setCurrSelectedElement(value as unknown as HTMLElement);
     try {
-      setCurrSelectedAnswer(e["$d"]);
-    }
-    catch (e) {
+      const legacyDate = (value as unknown as { $d?: Date } | null)?.$d;
+      setCurrSelectedAnswer(legacyDate ?? value?.toDate() ?? null);
+    } catch {
       setCurrSelectedAnswer(null);
     }
     console.log(currSelectedAnswer);
   };
 
-  let maxDate =
+  const maxDate =
     question.label === "age" ? dayjs(eighteenYearsAgoFormatted) : undefined;
+
+  const pickerValue =
+    currSelectedAnswer instanceof Date
+      ? dayjs(currSelectedAnswer)
+      : currSelectedAnswer
+        ? dayjs(String(currSelectedAnswer))
+        : null;
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -45,7 +52,7 @@ const SurveyOptionsDatePicker = ({
           disableFuture={question.label === "age" ? true : false}
           disablePast={question.label === "age" ? false : true}
           maxDate={maxDate}
-          value={currSelectedAnswer ? dayjs(currSelectedAnswer) : null}
+          value={pickerValue}
           onChange={selected}
           label="Select a date"
         />

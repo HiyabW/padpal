@@ -5,14 +5,19 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 
-export default function surveyHelp({ open, handleClose }) {
+type SurveyHelpProps = {
+  open: boolean;
+  handleClose: () => void;
+};
+
+export default function surveyHelp({ open, handleClose }: SurveyHelpProps) {
   return (
     <Dialog
       open={open}
       onClose={handleClose}
       PaperProps={{
         component: "form",
-        onSubmit: (event) => {
+        onSubmit: (event: React.FormEvent<HTMLFormElement>) => {
           event.preventDefault();
           handleClose();
         },

@@ -14,29 +14,37 @@ import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid2";
 import { motion } from "framer-motion";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIos";
+import type { ChatMessage, ChatThread, ChatsResponse } from "../../types/chat";
 
 const CHAT_MESSAGE_LIMIT = 25;
 
-function findPartnerId(message, myId) {
+function findPartnerId(message: ChatMessage, myId: string | undefined) {
   return String(message.from) === String(myId)
     ? String(message.to)
     : String(message.from);
 }
 
-function prependOlderMessagesToData(prevData, partnerId, olderMessages, hasMore) {
+function prependOlderMessagesToData(
+  prevData: ChatsResponse | null,
+  partnerId: string,
+  olderMessages: ChatMessage[],
+  hasMore: boolean
+): ChatsResponse | null {
   if (!prevData?.messages) return prevData;
 
   const chatKey =
     prevData.messages[partnerId] != null
       ? partnerId
       : Object.keys(prevData.messages).find(
-          (key) => String(prevData.messages[key].id) === String(partnerId)
+          (key) => String(prevData.messages![key].id) === String(partnerId)
         );
 
   if (!chatKey) return prevData;
 
   const chat = prevData.messages[chatKey];
-  const existing = chat.sortedMessages || [];
+  const existing = Array.isArray(chat.sortedMessages)
+    ? chat.sortedMessages
+    : Object.values(chat.sortedMessages || {});
   const existingIds = new Set(existing.map((entry) => String(entry._id)));
   const uniqueOlder = olderMessages.filter(
     (entry) => !existingIds.has(String(entry._id))
@@ -59,14 +67,18 @@ function prependOlderMessagesToData(prevData, partnerId, olderMessages, hasMore)
   };
 }
 
-function appendMessageToData(prevData, message, myId) {
+function appendMessageToData(
+  prevData: ChatsResponse | null,
+  message: ChatMessage,
+  myId: string | undefined
+): ChatsResponse | null {
   if (!prevData?.messages) return prevData;
 
   const partnerId = findPartnerId(message, myId);
   const chat =
     prevData.messages[partnerId] ||
     Object.values(prevData.messages).find(
-      (entry: { id: string | number }) => String(entry.id) === partnerId
+      (entry) => String((entry as ChatThread).id) === partnerId
     );
 
   if (!chat) return prevData;
@@ -75,12 +87,14 @@ function appendMessageToData(prevData, message, myId) {
     prevData.messages[partnerId] != null
       ? partnerId
       : Object.keys(prevData.messages).find(
-          (key) => String(prevData.messages[key].id) === partnerId
+          (key) => String(prevData.messages![key].id) === partnerId
         );
 
   if (!chatKey) return prevData;
 
-  const existing = chat.sortedMessages || [];
+  const existing = Array.isArray(chat.sortedMessages)
+    ? chat.sortedMessages
+    : Object.values(chat.sortedMessages || {});
   if (existing.some((entry) => String(entry._id) === String(message._id))) {
     return prevData;
   }
@@ -102,9 +116,9 @@ const Chat = () => {
   const { user, loading, isAuthenticated } = useAuth();
   const myId = user?.id;
   const [selectedUser, setSelectedUser] = React.useState<string | false>(false);
-  const [data, setData] = React.useState(null);
+  const [data, setData] = React.useState<ChatsResponse | null>(null);
   const [isLoaded, setIsLoaded] = React.useState(false);
-  const [justSent, setJustSent] = React.useState(null);
+  const [justSent, setJustSent] = React.useState<string | null>(null);
   const [currViewMobile, setCurrViewMobile] = React.useState("ChatPreview");
 
   const fetchData = useCallback(async () => {
@@ -115,18 +129,18 @@ const Chat = () => {
         method: "POST",
         body: JSON.stringify({ limit: CHAT_MESSAGE_LIMIT }),
       });
-      const nextData = await response.json();
+      const nextData = (await response.json()) as ChatsResponse;
       console.log("[Chat] /chat/getChats response:", JSON.stringify(nextData, null, 2));
       setData(nextData);
       setIsLoaded(true);
     } catch (err) {
       console.error("[Chat] fetchData error:", err);
-      setIsLoaded(true); // show empty state instead of infinite spinner
+      setIsLoaded(true);
     }
   }, [isAuthenticated]);
 
   const handleIncomingMessage = useCallback(
-    (message) => {
+    (message: ChatMessage) => {
       setData((prev) => appendMessageToData(prev, message, myId));
       setJustSent(null);
     },
@@ -134,18 +148,21 @@ const Chat = () => {
   );
 
   const handleOutgoingMessage = useCallback(
-    (message) => {
+    (message: ChatMessage) => {
       setData((prev) => appendMessageToData(prev, message, myId));
       setJustSent(null);
     },
     [myId]
   );
 
-  const handleOlderMessagesLoaded = useCallback((partnerId, olderMessages, hasMore) => {
-    setData((prev) =>
-      prependOlderMessagesToData(prev, partnerId, olderMessages, hasMore)
-    );
-  }, []);
+  const handleOlderMessagesLoaded = useCallback(
+    (partnerId: string, olderMessages: ChatMessage[], hasMore: boolean) => {
+      setData((prev) =>
+        prependOlderMessagesToData(prev, partnerId, olderMessages, hasMore)
+      );
+    },
+    []
+  );
 
   const handleMatchCreated = useCallback(() => {
     fetchData();
@@ -175,12 +192,14 @@ const Chat = () => {
 
     setChatSocketHandlers({
       onNewMessage: (message) =>
-        socketHandlersRef.current.handleIncomingMessage(message),
+        socketHandlersRef.current.handleIncomingMessage(message as ChatMessage),
       onMatchCreated: () => socketHandlersRef.current.handleMatchCreated(),
     });
 
     return () => clearChatSocketHandlers();
   }, [isAuthenticated]);
+
+  const messages = data?.messages;
 
   return (
     <div className="Chat gradient-background2">
@@ -212,17 +231,17 @@ const Chat = () => {
         </motion.div>
       )}
 
-      {isLoaded && isAuthenticated && (
+      {isLoaded && isAuthenticated && messages && (
         <>
           <Grid size={4} className={`ChatListGrid ${currViewMobile === "ChatPreview" ? 'currViewMobile' : 'notCurrViewMobile'}`} sx={{ border: 1 }} spacing={2}>
             <Box className="ChatList">
-              {Object.entries(data?.["messages"] ?? {}).map(([key]) => (
+              {Object.entries(messages).map(([key]) => (
                 <ChatPreview
                   key={key}
                   userId={key}
-                  user={data["messages"][key]}
+                  user={messages[key]}
                   justSent={justSent}
-                  selectedUser={selectedUser ? data["messages"][selectedUser] : undefined}
+                  selectedUser={selectedUser ? messages[selectedUser] : undefined}
                   setSelectedUser={setSelectedUser}
                   setCurrViewMobile={setCurrViewMobile}
                 />
@@ -231,14 +250,14 @@ const Chat = () => {
           </Grid>
           <Grid size={8} className={`ChatRoomGrid ${currViewMobile === "ChatRoomGrid" ? 'currViewMobile' : 'notCurrViewMobile'}`} sx={{ height: "100%" }}>
             <Box className="ChatRoom">
-              {selectedUser && (
+              {selectedUser && messages[selectedUser] && (
                 <>
                   <ArrowBackIosNewIcon
                     onClick={() => setCurrViewMobile("ChatPreview")}
                     id={`chatBackIcon`}
                     fontSize="large" />
                   <ChatRoom
-                    user={data["messages"][selectedUser]}
+                    user={messages[selectedUser]}
                     justSent={justSent}
                     setJustSent={setJustSent}
                     onMessageSent={handleOutgoingMessage}
@@ -246,7 +265,7 @@ const Chat = () => {
                     messageLimit={CHAT_MESSAGE_LIMIT} />
                 </>
               )}
-              {!selectedUser && Object.keys(data?.["messages"] ?? {}).length > 0 && (
+              {!selectedUser && Object.keys(messages).length > 0 && (
                 <Box
                   sx={{
                     display: "flex",
@@ -258,7 +277,7 @@ const Chat = () => {
                   Select a chat
                 </Box>
               )}
-              {!selectedUser && Object.keys(data?.["messages"] ?? {}).length === 0 && (
+              {!selectedUser && Object.keys(messages).length === 0 && (
                 <Box
                   sx={{
                     display: "flex",

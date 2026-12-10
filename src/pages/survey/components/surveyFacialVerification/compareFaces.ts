@@ -1,4 +1,8 @@
-export async function compareFaces(realTimePhoto, identificationPhoto, setFacialVerificationLoading) {
+export async function compareFaces(
+  realTimePhoto: string | null,
+  identificationPhoto: string | null,
+  setFacialVerificationLoading: (loading: boolean) => void
+): Promise<number> {
   if (!realTimePhoto || !identificationPhoto) return 0;
 
   setFacialVerificationLoading(true);

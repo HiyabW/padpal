@@ -16,6 +16,12 @@ import ClickAwayListener from '@mui/material/ClickAwayListener';
 import Button from "@mui/material/Button";
 import { MatchOverlay } from "../../components/match";
 import { preloadImage } from "../../components/match/preloadImage";
+import type {
+  FeedImagesMap,
+  FeedUser,
+  FeedUsersMap,
+  MatchPreview,
+} from "../../types/feed";
 
 const LightTooltip = styled(
   ({ className, ...props }: React.ComponentProps<typeof Tooltip> & { className?: string }) => (
@@ -36,10 +42,10 @@ const Feed = () => {
   const navigate = useNavigate();
   const { loading, isAuthenticated } = useAuth();
   const [loaded, setLoaded] = React.useState(false);
-  const [users, setUsers] = React.useState({});
-  const [images, setImages] = React.useState({});
-  const [match, setMatch] = React.useState(null);
-  const [currPfp, setCurrPfp] = React.useState(null);
+  const [users, setUsers] = React.useState<FeedUsersMap>({});
+  const [images, setImages] = React.useState<FeedImagesMap>({});
+  const [match, setMatch] = React.useState<MatchPreview | null>(null);
+  const [currPfp, setCurrPfp] = React.useState<string | null>(null);
   const [open, setOpen] = React.useState(false);
   const [openTooltip, setOpenTooltip] = React.useState(false);
 
@@ -110,14 +116,14 @@ const Feed = () => {
   }, [currPfp]);
 
   useEffect(() => {
-    Object.values(users).forEach((user: { email: string }) => {
+    Object.values(users).forEach((user: FeedUser) => {
       const src = images[user.email]?.[0]?.image;
       if (src) preloadImage(src);
     });
   }, [users, images]);
 
   const userCards = useMemo(() => {
-    return Object.entries(users).map(([key, user]: [string, { email: string }]) => ({
+    return Object.entries(users).map(([key, user]: [string, FeedUser]) => ({
       key,
       user,
       images: images[user.email],
@@ -128,7 +134,7 @@ const Feed = () => {
     <div className="feed gradient-background">
       <MatchOverlay
         open={Boolean(match && currPfp)}
-        currentUser={{ image: currPfp }}
+        currentUser={{ image: currPfp ?? "" }}
         matchedUser={{
           name: match?.name ?? "",
           image: match?.pfp ?? "",

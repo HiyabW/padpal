@@ -1,6 +1,16 @@
 import React from "react";
 import "./styles.css";
 import TextField from "@mui/material/TextField";
+import type { SurveyQuestion } from "../../../../types/survey";
+import type { SurveyAnswerValue } from "../../../../types/survey";
+
+type SurveyOptionsTextProps = {
+  question: SurveyQuestion;
+  currSelectedElement: HTMLElement | null;
+  setCurrSelectedElement: React.Dispatch<React.SetStateAction<HTMLElement | null>>;
+  currSelectedAnswer: SurveyAnswerValue;
+  setCurrSelectedAnswer: React.Dispatch<React.SetStateAction<SurveyAnswerValue>>;
+};
 
 const SurveyOptionsText = ({
   question,
@@ -8,8 +18,8 @@ const SurveyOptionsText = ({
   setCurrSelectedElement,
   currSelectedAnswer,
   setCurrSelectedAnswer,
-}) => {
-  const updateAnswer = (e) => {
+}: SurveyOptionsTextProps) => {
+  const updateAnswer = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (currSelectedElement) {
       currSelectedElement.classList.remove("selected");
     }

@@ -6,14 +6,19 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
 
-export default function LearnMore({ open, handleClose }) {
+type LearnMoreProps = {
+  open: boolean;
+  handleClose: () => void;
+};
+
+export default function LearnMore({ open, handleClose }: LearnMoreProps) {
   return (
     <Dialog
       open={open}
       onClose={handleClose}
       PaperProps={{
         component: "form",
-        onSubmit: (event) => {
+        onSubmit: (event: React.FormEvent<HTMLFormElement>) => {
           event.preventDefault();
           handleClose();
         },

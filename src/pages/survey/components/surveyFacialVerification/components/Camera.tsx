@@ -2,13 +2,18 @@ import React, { useRef } from "react";
 import Webcam from "react-webcam";
 import Button from "@mui/material/Button";
 
-const Camera = ({url, setUrl}) => {
-  const webcamRef = useRef(null);
+type CameraProps = {
+  url: string | null;
+  setUrl: React.Dispatch<React.SetStateAction<string | null>>;
+};
+
+const Camera = ({ url, setUrl }: CameraProps) => {
+  const webcamRef = useRef<Webcam | null>(null);
 
   const capturePhoto = React.useCallback(async () => {
-    const imageSrc = webcamRef.current.getScreenshot();
+    const imageSrc = webcamRef.current?.getScreenshot() ?? null;
     setUrl(imageSrc);
-  }, [webcamRef]);
+  }, [setUrl]);
 
   return (
     <>

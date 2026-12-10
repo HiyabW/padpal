@@ -8,8 +8,19 @@ import IconButton from "@mui/material/IconButton";
 import CancelIcon from "@mui/icons-material/Cancel";
 import Camera from "./components/Camera";
 import Modal from "react-bootstrap/Modal";
+import type { SurveyQuestion } from "../../../../types/survey";
+import type { SurveyAnswerValue } from "../../../../types/survey";
 
-function MyVerticallyCenteredModal(props) {
+type ModalProps = {
+  show: boolean;
+  onHide: () => void;
+  url: string | null;
+  setUrl: React.Dispatch<React.SetStateAction<string | null>>;
+  setRealTimePhoto: React.Dispatch<React.SetStateAction<string | null>>;
+  setModalShow: React.Dispatch<React.SetStateAction<boolean>>;
+};
+
+function MyVerticallyCenteredModal(props: ModalProps) {
   function saveRealTimePhoto() {
     props.setRealTimePhoto(props.url);
     props.setModalShow(false);
@@ -45,29 +56,28 @@ function MyVerticallyCenteredModal(props) {
   );
 }
 
+type SurveyFacialVerificationProps = {
+  question: SurveyQuestion;
+  currSelectedElement: HTMLElement | null;
+  setCurrSelectedElement: React.Dispatch<React.SetStateAction<HTMLElement | null>>;
+  realTimePhoto: string | null;
+  setRealTimePhoto: React.Dispatch<React.SetStateAction<string | null>>;
+  identificationPhoto: string | null;
+  setIdentificationPhoto: React.Dispatch<React.SetStateAction<string | null>>;
+  setCurrSelectedAnswer: React.Dispatch<React.SetStateAction<SurveyAnswerValue>>;
+  currSelectedAnswer?: SurveyAnswerValue;
+};
+
 const SurveyFacialVerification = ({
-  question,
   currSelectedElement,
   setCurrSelectedElement,
   realTimePhoto,
   setRealTimePhoto,
   identificationPhoto,
   setIdentificationPhoto,
-  setCurrSelectedAnswer,
-  currSelectedAnswer: _currSelectedAnswer,
-}: {
-  question: any;
-  currSelectedElement: any;
-  setCurrSelectedElement: any;
-  realTimePhoto: any;
-  setRealTimePhoto: any;
-  identificationPhoto: any;
-  setIdentificationPhoto: any;
-  setCurrSelectedAnswer: any;
-  currSelectedAnswer?: any;
-}) => {
+}: SurveyFacialVerificationProps) => {
   const [modalShow, setModalShow] = React.useState(false);
-  const [url, setUrl] = useState(null);
+  const [url, setUrl] = useState<string | null>(null);
 
   const VisuallyHiddenInput = styled("input")({
     clip: "rect(0 0 0 0)",
@@ -81,7 +91,7 @@ const SurveyFacialVerification = ({
     width: 1,
   });
 
-  const cancel = (e, imageNumber) => {
+  const cancel = (_e: React.MouseEvent, imageNumber: number) => {
     if (imageNumber === 1) {
       setRealTimePhoto(null);
       setUrl(null);
@@ -91,24 +101,31 @@ const SurveyFacialVerification = ({
     }
   };
 
-  const updateAnswer = (e, imageNumber) => {
+  const updateAnswer = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    imageNumber: number
+  ) => {
     if (currSelectedElement) {
       currSelectedElement.classList.remove("selected");
     }
     e.target.classList.add("selected");
     setCurrSelectedElement(e.target);
 
-    // Convert file to base64, then save
-    var reader = new FileReader();
-    reader.readAsDataURL(e.target.files[0]);
+  const file = e.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
     reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : null;
       console.log(reader.result);
-      /* also update image states... */
       if (imageNumber === 1) {
-        setRealTimePhoto(reader.result);
+        setRealTimePhoto(result);
       }
       if (imageNumber === 2) {
-        setIdentificationPhoto(reader.result);
+        setIdentificationPhoto(result);
       }
     };
     reader.onerror = (error) => {
@@ -121,10 +138,9 @@ const SurveyFacialVerification = ({
       <MyVerticallyCenteredModal
         show={modalShow}
         onHide={() => setModalShow(false)}
-        realTimePhoto={realTimePhoto}
-        setRealTimePhoto={setRealTimePhoto}
         url={url}
         setUrl={setUrl}
+        setRealTimePhoto={setRealTimePhoto}
         setModalShow={setModalShow}
       />
       <Grid container className="surveyPictureDiv" spacing={2}>
@@ -137,7 +153,7 @@ const SurveyFacialVerification = ({
               <IconButton tabIndex={-1} className="surveyImageCancel">
                 <CancelIcon fontSize="large" onClick={(e) => cancel(e, 1)} />
               </IconButton>
-              <img src={realTimePhoto} className="surveyImage" />
+              <img src={realTimePhoto} className="surveyImage" alt="" />
             </>
           )}
           {!realTimePhoto && (
@@ -149,8 +165,6 @@ const SurveyFacialVerification = ({
           )}
         </Grid>
 
-        {/* <AllCameras /> */}
-
         <Grid
           className={`surveyPictureDivItem ${identificationPhoto ? "selected" : ""
             }`}
@@ -161,7 +175,7 @@ const SurveyFacialVerification = ({
               <IconButton tabIndex={-1} className="surveyImageCancel">
                 <CancelIcon fontSize="large" onClick={(e) => cancel(e, 2)} />
               </IconButton>
-              <img src={identificationPhoto} className="surveyImage" />
+              <img src={identificationPhoto} className="surveyImage" alt="" />
             </>
           )}
           {!identificationPhoto && (

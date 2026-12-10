@@ -3,12 +3,34 @@ import React from "react";
 import Stack from "react-bootstrap/Stack";
 import "./styles.css";
 import Grid from "@mui/material/Grid2";
+import type { ChatThread } from "../../../../types/chat";
 
-const ChatPreview = ({userId, user, selectedUser, justSent, setSelectedUser, setCurrViewMobile}) => {
+type ChatPreviewProps = {
+  userId: string;
+  user: ChatThread;
+  selectedUser?: ChatThread;
+  justSent: string | null;
+  setSelectedUser: React.Dispatch<React.SetStateAction<string | false>>;
+  setCurrViewMobile: React.Dispatch<React.SetStateAction<string>>;
+};
+
+const ChatPreview = ({
+  user,
+  selectedUser,
+  justSent,
+  setSelectedUser,
+  setCurrViewMobile,
+}: ChatPreviewProps) => {
   const handleClick = () => {
-    setSelectedUser(user.id)
-    setCurrViewMobile("ChatRoomGrid")
-  }
+    setSelectedUser(String(user.id));
+    setCurrViewMobile("ChatRoomGrid");
+  };
+
+  const sortedMessages = Array.isArray(user.sortedMessages)
+    ? user.sortedMessages
+    : Object.values(user.sortedMessages || {});
+  const latestMessage = sortedMessages[0]?.message;
+
   return (
     <Box className="ChatPreview" onClick={handleClick}>
       <Stack direction={"column" as "vertical"}>
@@ -22,7 +44,7 @@ const ChatPreview = ({userId, user, selectedUser, justSent, setSelectedUser, set
                     <h1>{user?.name}</h1>
                 </Box>
                 <Box className="recentMessageBox">
-                    <p>{(justSent && selectedUser.id===user.id) ? justSent : user?.sortedMessages?.length > 0 ? user?.sortedMessages[0].message : <b><i>Start new chat!</i></b>}</p>
+                    <p>{(justSent && selectedUser?.id === user.id) ? justSent : sortedMessages.length > 0 ? String(latestMessage ?? "") : <b><i>Start new chat!</i></b>}</p>
                 </Box>
             </Stack>
           </Grid>

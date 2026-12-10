@@ -1,5 +1,6 @@
 import React from "react";
 import Button from "@mui/material/Button";
+import type { SurveyQuestionControlProps } from "../../../../types/surveyComponents";
 import "./styles.css";
 
 const SurveyOptionsButtons = ({
@@ -8,19 +9,19 @@ const SurveyOptionsButtons = ({
   setCurrSelectedElement,
   currSelectedAnswer,
   setCurrSelectedAnswer,
-}) => {
-  const selected = (e) => {
+}: SurveyQuestionControlProps) => {
+  const selected = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (currSelectedElement) {
       currSelectedElement.classList.remove("selected");
     }
-    e.target.classList.add("selected");
-    setCurrSelectedElement(e.target);
+    e.currentTarget.classList.add("selected");
+    setCurrSelectedElement(e.currentTarget);
     console.log(currSelectedAnswer);
-    setCurrSelectedAnswer(e.target.value);
+    setCurrSelectedAnswer(e.currentTarget.value);
   };
   return (
     <ul className="buttonList" style={{listStyleType:'none', padding:0}}>
-      {question.options.map((option) => {
+      {question.options?.map((option) => {
         const isSelected = currSelectedAnswer === option.name;
         return (
           <li className="buttonListItem" key={option.name}>
@@ -37,22 +38,6 @@ const SurveyOptionsButtons = ({
           </li>
         );
       })}
-      {/* <Button
-        onClick={(e) => {
-          selected(e);
-        }}
-        value="option1"
-      >
-        option1
-      </Button>
-      <Button
-        onClick={(e) => {
-          selected(e);
-        }}
-        value="option2"
-      >
-        option2
-      </Button> */}
     </ul>
   );
 };

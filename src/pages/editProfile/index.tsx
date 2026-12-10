@@ -15,19 +15,20 @@ import SurveyOptionsCheckboxes from "./components/surveyOptionsCheckboxes";
 import Box from "@mui/joy/Box";
 import Grid from "@mui/material/Grid2";
 import Divider from "@mui/material/Divider";
+import type { ProfileImages, ProfileUser } from "../../types/profile";
 
 const EditProfile = () => {
   const navigate = useNavigate();
   const { user: authUser, loading, isAuthenticated } = useAuth();
-  const [user, setUser] = React.useState(null);
-  const images = useRef(null);
-  const [image1, setImage1] = React.useState(null);
-  const [image2, setImage2] = React.useState(null);
-  const [image3, setImage3] = React.useState(null);
-  const [expectedMoveOut, setExpectedMoveOut] = React.useState(null);
-  const [agePreferences, setAgePreferences] = React.useState(null);
-  const [budget, setBudgetPreferences] = React.useState(null);
-  const [genderPreferences, setGenderPreferences] = React.useState([]);
+  const [user, setUser] = React.useState<ProfileUser | null>(null);
+  const images = useRef<ProfileImages | null>(null);
+  const [image1, setImage1] = React.useState<string | null>(null);
+  const [image2, setImage2] = React.useState<string | null>(null);
+  const [image3, setImage3] = React.useState<string | null>(null);
+  const [expectedMoveOut, setExpectedMoveOut] = React.useState("");
+  const [agePreferences, setAgePreferences] = React.useState<number[]>([18, 60]);
+  const [budget, setBudgetPreferences] = React.useState<number[]>([0, 4000]);
+  const [genderPreferences, setGenderPreferences] = React.useState<string[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
 
   const Card = styled(MuiCard)(({ theme }) => ({
@@ -81,7 +82,7 @@ const EditProfile = () => {
   }
 
   async function addImages() {
-    let myImages = [];
+    const myImages: string[] = [];
     if (image1 !== null) {
       myImages.push(image1);
     }
@@ -119,29 +120,30 @@ const EditProfile = () => {
       })
         .then((response) => response.json())
         .then((data) => {
-          setUser(data["user"]);
-          images.current = data["images"];
-          if (images.current[0]) {
-            setImage1(images.current[0]["image"]);
+          const profileUser = data["user"] as ProfileUser;
+          setUser(profileUser);
+          images.current = data["images"] as ProfileImages;
+          const imageList = images.current ?? [];
+          if (imageList[0]?.image) {
+            setImage1(imageList[0].image);
           }
-          if (images.current[1]) {
-            setImage2(images.current[1]["image"]);
+          if (imageList[1]?.image) {
+            setImage2(imageList[1].image);
           }
-          if (images.current[2]) {
-            setImage3(images.current[2]["image"]);
+          if (imageList[2]?.image) {
+            setImage3(imageList[2].image);
           }
 
-          setExpectedMoveOut(data["user"].expectedMoveOut);
-          setAgePreferences([
-            data["user"].agePreferences[0].min,
-            data["user"].agePreferences[0].max,
-          ]);
-          setBudgetPreferences([
-            data["user"].budget[0].min,
-            data["user"].budget[0].max,
-          ]);
-          // genderPreferences.current = data["user"].genderPreferences
-          setGenderPreferences(data["user"].genderPreferences);
+          setExpectedMoveOut(String(profileUser.expectedMoveOut ?? ""));
+          const ageRange = profileUser.agePreferences?.[0];
+          if (ageRange) {
+            setAgePreferences([ageRange.min, ageRange.max]);
+          }
+          const budgetRange = profileUser.budget?.[0];
+          if (budgetRange) {
+            setBudgetPreferences([budgetRange.min, budgetRange.max]);
+          }
+          setGenderPreferences(profileUser.genderPreferences ?? []);
           console.log(genderPreferences);
 
           setIsLoading(false)
@@ -152,7 +154,8 @@ const EditProfile = () => {
     }
   }, [loading, isAuthenticated, navigate]);
 
-  function getAge(birthdayStr) {
+  function getAge(birthdayStr: string | undefined) {
+    if (!birthdayStr) return 0;
     const today = new Date();
     let birthday = new Date(birthdayStr);
     let age = today.getFullYear() - birthday.getFullYear();
@@ -177,7 +180,7 @@ const EditProfile = () => {
         <Card className="userFeedCardDiv">
           <div className="userInfo">
             <h1>
-              {user.name}, {getAge(user.age)}, {user.gender}
+              {user.name}, {getAge(user.age as string | undefined)}, {user.gender}
             </h1>
             <br></br>
             <div className="pictures" style={{ height: "100%" }}>
@@ -220,7 +223,6 @@ const EditProfile = () => {
                     setAgePreferences={setAgePreferences}
                     defaultMin={agePreferences[0]}
                     defaultMax={agePreferences[1]}
-                    currSelectedAnswer={agePreferences}
                     defaultRange={[18, 60]}
                   />
                 </Grid>
@@ -236,7 +238,6 @@ const EditProfile = () => {
                     setAgePreferences={setBudgetPreferences}
                     defaultMin={budget[0]}
                     defaultMax={budget[1]}
-                    currSelectedAnswer={budget}
                     defaultRange={[0, 4000]}
                   />
                 </Grid>

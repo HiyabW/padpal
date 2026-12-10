@@ -7,18 +7,29 @@ import IconButton from "@mui/material/IconButton";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CircularProgress from "@mui/material/CircularProgress";
 import { deleteProfileImage, uploadProfileImage } from "../../../../utils/uploadImage";
+import type { ProfileImages } from "../../../../types/profile";
+import type { MutableRefObject } from "react";
+
+type SurveyOptionsPicturesProps = {
+  images: MutableRefObject<ProfileImages | null>;
+  image1: string | null;
+  setImage1: React.Dispatch<React.SetStateAction<string | null>>;
+  image2: string | null;
+  setImage2: React.Dispatch<React.SetStateAction<string | null>>;
+  image3: string | null;
+  setImage3: React.Dispatch<React.SetStateAction<string | null>>;
+};
 
 const SurveyOptionsPictures = ({
-  images,
   image1,
   setImage1,
   image2,
   setImage2,
   image3,
   setImage3,
-}) => {
-  const [uploadingSlot, setUploadingSlot] = React.useState(null);
-  const [uploadError, setUploadError] = React.useState(null);
+}: SurveyOptionsPicturesProps) => {
+  const [uploadingSlot, setUploadingSlot] = React.useState<number | null>(null);
+  const [uploadError, setUploadError] = React.useState<string | null>(null);
 
   const VisuallyHiddenInput = styled("input")({
     clip: "rect(0 0 0 0)",
@@ -32,7 +43,7 @@ const SurveyOptionsPictures = ({
     width: 1,
   });
 
-  const getImageForSlot = (imageNumber) => {
+  const getImageForSlot = (imageNumber: number) => {
     if (imageNumber === 1) {
       return image1;
     }
@@ -42,7 +53,7 @@ const SurveyOptionsPictures = ({
     return image3;
   };
 
-  const cancel = async (e, imageNumber) => {
+  const cancel = async (_e: React.MouseEvent, imageNumber: number) => {
     const removedUrl = getImageForSlot(imageNumber);
 
     if (imageNumber === 1) {
@@ -64,11 +75,12 @@ const SurveyOptionsPictures = ({
     try {
       await deleteProfileImage(removedUrl);
     } catch (error) {
-      setUploadError(error.message || "Failed to delete image");
+      const message = error instanceof Error ? error.message : "Failed to delete image";
+      setUploadError(message);
     }
   };
 
-  const setImageForSlot = (imageNumber, imageUrl) => {
+  const setImageForSlot = (imageNumber: number, imageUrl: string) => {
     if (imageNumber === 1) {
       setImage1(imageUrl);
     }
@@ -80,7 +92,10 @@ const SurveyOptionsPictures = ({
     }
   };
 
-  const updateAnswer = async (e, imageNumber) => {
+  const updateAnswer = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    imageNumber: number
+  ) => {
     const file = e.target.files?.[0];
     if (!file) {
       return;
@@ -100,20 +115,22 @@ const SurveyOptionsPictures = ({
         await deleteProfileImage(previousUrl);
       }
     } catch (error) {
-      setUploadError(error.message || "Failed to upload image");
+      const message = error instanceof Error ? error.message : "Failed to upload image";
+      setUploadError(message);
     } finally {
       setUploadingSlot(null);
       e.target.value = "";
     }
   };
 
-  const renderSlot = (imageNumber, imageValue) => {
+  const renderSlot = (imageNumber: number, imageValue: string | null) => {
     const isUploading = uploadingSlot === imageNumber;
 
     return (
       <Grid
         className={`surveyPictureDivItem ${imageValue ? "selected" : ""}`}
         size={4}
+        key={imageNumber}
       >
         {isUploading && (
           <CircularProgress size={48} className="surveyImageUploading" />
@@ -128,7 +145,7 @@ const SurveyOptionsPictures = ({
         )}
         {!imageValue && !isUploading && (
           <IconButton component="label" tabIndex={-1}>
-            <AddCircleOutlineIcon fontSize="large" />
+            <AddCircleOutlineIcon className="addImageIcon" fontSize="large" />
             <VisuallyHiddenInput
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -144,7 +161,7 @@ const SurveyOptionsPictures = ({
   return (
     <>
       {uploadError && <p className="surveyImageUploadError">{uploadError}</p>}
-      <Grid container className="surveyPictureDivEditProfile" spacing={2}>
+      <Grid container className="surveyPictureDiv" spacing={2}>
         {renderSlot(1, image1)}
         {renderSlot(2, image2)}
         {renderSlot(3, image3)}

@@ -2,9 +2,27 @@ import React from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import IconButton from "@mui/material/IconButton";
+import type { FeedImageEntry, FeedUser } from "../../../../../../types/feed";
 import "./styles.css";
 
-const DotProgress = ({ steps, currentStep, user, nextPicture, previousPicture, imageIndex, images }) => {
+type DotProgressProps = {
+  steps: FeedImageEntry[];
+  currentStep: number;
+  user: FeedUser;
+  nextPicture: () => void;
+  previousPicture: () => void;
+  imageIndex: number;
+  images: FeedImageEntry[];
+};
+
+const DotProgress = ({
+  steps,
+  currentStep,
+  nextPicture,
+  previousPicture,
+  imageIndex,
+  images,
+}: DotProgressProps) => {
   return (
     <div className="dot-progress">
       <IconButton
@@ -17,7 +35,7 @@ const DotProgress = ({ steps, currentStep, user, nextPicture, previousPicture, i
 
       {steps.map((step, index) => {
         return (
-          <span className={`dot ${index <= currentStep ? "active" : ""}`} />
+          <span key={index} className={`dot ${index <= currentStep ? "active" : ""}`} />
         );
       })}
 

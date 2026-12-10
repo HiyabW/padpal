@@ -7,13 +7,14 @@ import Button from "@mui/material/Button";
 import { motion } from "framer-motion";
 import './styles.css'
 import { apiFetch } from "../../api/client";
+import type { FeedImageEntry, FeedUser, FeedUsersMap } from "../../types/feed";
 
 const ViewProfile = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [user, setUser] = React.useState(null);
-  const [images, setImages] = React.useState(null);
-  const [users, setUsers] = React.useState({});
+  const [user, setUser] = React.useState<FeedUser | null>(null);
+  const [images, setImages] = React.useState<FeedImageEntry[]>([]);
+  const [users, setUsers] = React.useState<FeedUsersMap>({});
 
   const id = searchParams.get("id");
 

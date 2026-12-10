@@ -7,30 +7,31 @@ import IconButton from "@mui/material/IconButton";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CircularProgress from "@mui/material/CircularProgress";
 import { deleteProfileImage, uploadProfileImage } from "../../../../utils/uploadImage";
+import type { SurveyAnswerValue } from "../../../../types/survey";
+import type { SurveyQuestionControlProps } from "../../../../types/surveyComponents";
 
-const EMPTY_SLOTS = [null, null, null];
+const EMPTY_SLOTS: Array<string | null> = [null, null, null];
 
-const normalizeSlots = (answer) => {
+const normalizeSlots = (answer: SurveyAnswerValue): Array<string | null> => {
   if (!Array.isArray(answer)) {
     return [...EMPTY_SLOTS];
   }
 
   return [
-    answer[0] ?? null,
-    answer[1] ?? null,
-    answer[2] ?? null,
+    typeof answer[0] === "string" ? answer[0] : null,
+    typeof answer[1] === "string" ? answer[1] : null,
+    typeof answer[2] === "string" ? answer[2] : null,
   ];
 };
 
 const SurveyOptionsPictures = ({
-  question,
   currSelectedElement,
   setCurrSelectedElement,
   currSelectedAnswer,
   setCurrSelectedAnswer,
-}) => {
-  const [uploadingSlot, setUploadingSlot] = React.useState(null);
-  const [uploadError, setUploadError] = React.useState(null);
+}: SurveyQuestionControlProps) => {
+  const [uploadingSlot, setUploadingSlot] = React.useState<number | null>(null);
+  const [uploadError, setUploadError] = React.useState<string | null>(null);
   const slots = normalizeSlots(currSelectedAnswer);
 
   const VisuallyHiddenInput = styled("input")({
@@ -45,9 +46,9 @@ const SurveyOptionsPictures = ({
     width: 1,
   });
 
-  const getImageForSlot = (imageNumber) => slots[imageNumber - 1];
+  const getImageForSlot = (imageNumber: number) => slots[imageNumber - 1];
 
-  const cancel = async (e, imageNumber) => {
+  const cancel = async (_e: React.MouseEvent, imageNumber: number) => {
     const removedUrl = getImageForSlot(imageNumber);
     const updatedSlots = normalizeSlots(currSelectedAnswer);
     updatedSlots[imageNumber - 1] = null;
@@ -62,11 +63,15 @@ const SurveyOptionsPictures = ({
     try {
       await deleteProfileImage(removedUrl);
     } catch (error) {
-      setUploadError(error.message || "Failed to delete image");
+      const message = error instanceof Error ? error.message : "Failed to delete image";
+      setUploadError(message);
     }
   };
 
-  const updateAnswer = async (e, imageNumber) => {
+  const updateAnswer = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    imageNumber: number
+  ) => {
     const file = e.target.files?.[0];
     if (!file) {
       return;
@@ -92,20 +97,22 @@ const SurveyOptionsPictures = ({
         await deleteProfileImage(previousUrl);
       }
     } catch (error) {
-      setUploadError(error.message || "Failed to upload image");
+      const message = error instanceof Error ? error.message : "Failed to upload image";
+      setUploadError(message);
     } finally {
       setUploadingSlot(null);
       e.target.value = "";
     }
   };
 
-  const renderSlot = (imageNumber, imageValue) => {
+  const renderSlot = (imageNumber: number, imageValue: string | null) => {
     const isUploading = uploadingSlot === imageNumber;
 
     return (
       <Grid
         className={`surveyPictureDivItem ${imageValue ? "selected" : ""}`}
         size={4}
+        key={imageNumber}
       >
         {isUploading && (
           <CircularProgress size={48} className="surveyImageUploading" />

@@ -1,11 +1,11 @@
 import React, { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import "./styles.css"
-import { Player } from '@lordicon/react';
+import { Player, type Player as LordiconPlayer } from '@lordicon/react';
 import homeIcon from "../../../../assets/animatedIcons/homeIcon.json";
 
 const MobileIntro = ({ text }: { text?: string }) => {
-    const playerRef = useRef(null);
+    const playerRef = useRef<LordiconPlayer | null>(null);
     useEffect(() => {
         playerRef.current?.playFromBeginning();
     }, [])

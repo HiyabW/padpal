@@ -2,18 +2,19 @@ import * as React from "react";
 import FormGroup from "@mui/material/FormGroup";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Checkbox from "@mui/material/Checkbox";
+import type { SurveyQuestionControlProps } from "../../../../types/surveyComponents";
 import "./styles.css";
 
 const SurveyOptionsCheckboxes = ({
   question,
-  currSelectedElement,
-  setCurrSelectedElement,
   currSelectedAnswer,
   setCurrSelectedAnswer,
-}) => {
-  const selectedValues = Array.isArray(currSelectedAnswer) ? currSelectedAnswer : [];
+}: SurveyQuestionControlProps) => {
+  const selectedValues = Array.isArray(currSelectedAnswer)
+    ? currSelectedAnswer.filter((item): item is string => typeof item === "string")
+    : [];
 
-  const selected = (e) => {
+  const selected = (e: React.ChangeEvent<HTMLInputElement>) => {
     console.log("before: ", selectedValues);
     if (e.target.checked === true) {
       setCurrSelectedAnswer([...selectedValues, e.target.value]);
@@ -25,41 +26,18 @@ const SurveyOptionsCheckboxes = ({
   };
   return (
     <FormGroup>
-      {question.options.map((option) => {
+      {question.options?.map((option) => {
         return (
           <FormControlLabel
-            onChange={selected}
             value={option.name}
             key={option.name}
             checked={selectedValues.includes(option.name)}
             name={`optionQ${question.id}`}
-            control={<Checkbox />}
+            control={<Checkbox onChange={selected} checked={selectedValues.includes(option.name)} />}
             label={option.name}
           />
         );
       })}
-      {/* <FormControlLabel
-        onChange={selected}
-        value="label"
-        name={`optionQ${question.id}`}
-        control={<Checkbox />}
-        label="Label"
-      />
-      <FormControlLabel
-        onChange={selected}
-        value="required"
-        name={`optionQ${question.id}`}
-        required
-        control={<Checkbox />}
-        label="Required"
-      />
-      <FormControlLabel
-        onChange={selected}
-        value="disabled"
-        name={`optionQ${question.id}`}
-        control={<Checkbox />}
-        label="Disabled"
-      /> */}
     </FormGroup>
   );
 };

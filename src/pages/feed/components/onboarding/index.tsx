@@ -19,7 +19,12 @@ import { motion } from "framer-motion";
 import Cookies from "js-cookie";
 import "./styles.css";
 
-export default function Onboarding({ open, handleClose }) {
+type OnboardingProps = {
+  open: boolean;
+  handleClose: () => void;
+};
+
+export default function Onboarding({ open, handleClose }: OnboardingProps) {
   const theme = useTheme();
   const [activeStep, setActiveStep] = React.useState(0);
 
@@ -58,7 +63,7 @@ export default function Onboarding({ open, handleClose }) {
       open={open}
       PaperProps={{
         component: "form",
-        onSubmit: (event) => {
+        onSubmit: (event: React.FormEvent<HTMLFormElement>) => {
           event.preventDefault();
           handleClose();
         },

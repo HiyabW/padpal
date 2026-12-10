@@ -18,7 +18,7 @@ type AppNavigateFn = (to: To, options?: NavigateOptions) => void;
 /** Registered from App so non-React modules can navigate without full page reloads. */
 let navigateFn: AppNavigateFn | null = null;
 
-export function setAppNavigate(fn: AppNavigateFn): void {
+export function setAppNavigate(fn: AppNavigateFn | null): void {
   navigateFn = fn;
 }
 
