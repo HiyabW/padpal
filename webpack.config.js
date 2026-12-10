@@ -26,7 +26,7 @@ const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3007';
 
 
 const config = smp.wrap({
-    entry: ['./src/index.js'],
+    entry: ['./src/index.tsx'],
     resolve: {
         extensions: ['.tsx', '.ts', '.jsx', '.js']
     },

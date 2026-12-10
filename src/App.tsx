@@ -44,8 +44,8 @@ function App() {
         </div>
       }>
         <Routes>
-          <Route exact path={ROUTES.SIGN_IN} element={<SignIn />} />
-          <Route exact path={ROUTES.SURVEY} element={<Survey />} />
+          <Route path={ROUTES.SIGN_IN} element={<SignIn />} />
+          <Route path={ROUTES.SURVEY} element={<Survey />} />
           <Route element={<AppShell />}>
             <Route path={ROUTES.FEED} element={<Feed />} />
             <Route path={ROUTES.CHAT} element={<Chat />} />
