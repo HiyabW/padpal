@@ -1,7 +1,7 @@
 import React from 'react';
 import './styles.css';
 import type { ChatThread } from '../../../../types/chat';
-import { getLatestPreview } from '../../threadHelpers';
+import { formatThreadTime, getLatestPreview } from '../../threadHelpers';
 
 type ChatPreviewProps = {
   userId: string;
@@ -29,6 +29,7 @@ const ChatPreview = ({
     justSent && selectedUser && String(selectedUser.id) === String(user.id)
       ? justSent
       : getLatestPreview(user);
+  const timeLabel = formatThreadTime(user);
 
   return (
     <button type="button" className="ChatPreview" onClick={handleClick}>
@@ -38,7 +39,12 @@ const ChatPreview = ({
         alt={user?.name ? `${user.name} profile photo` : ''}
       />
       <span className="ChatPreview__body">
-        <span className="ChatPreview__name">{user?.name}</span>
+        <span className="ChatPreview__row">
+          <span className="ChatPreview__name">{user?.name}</span>
+          {timeLabel ? (
+            <span className="ChatPreview__time">{timeLabel}</span>
+          ) : null}
+        </span>
         <span className="ChatPreview__message">
           {preview ? preview : 'Start new chat!'}
         </span>

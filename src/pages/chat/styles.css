@@ -91,11 +91,6 @@
   padding: var(--pp-space-3) var(--pp-space-5) var(--pp-space-4);
 }
 
-.Chat__roomBack {
-  align-self: flex-start;
-  margin-bottom: var(--pp-space-2);
-}
-
 .Chat__loading,
 .Chat__empty {
   margin: 0;

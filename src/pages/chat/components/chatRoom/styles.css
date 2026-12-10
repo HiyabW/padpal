@@ -61,11 +61,34 @@
   scroll-behavior: auto;
 }
 
+.ChatRoomDiv__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: 0 0 0 calc(var(--pp-space-2) * -1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--pp-radius-full);
+  background: transparent;
+  color: var(--pp-color-text-primary);
+  cursor: pointer;
+}
+
+.ChatRoomDiv__back:hover,
+.ChatRoomDiv__back:focus-visible {
+  background: var(--pp-color-bg-elevated);
+  outline: none;
+}
+
 .ChatRoomDiv__message {
-  background: var(--pp-color-bg-input);
+  background: var(--pp-color-bg-elevated);
   color: var(--pp-color-text-primary);
   margin-bottom: var(--pp-space-3);
-  border-radius: var(--pp-radius-md);
+  border-radius: var(--pp-radius-md) var(--pp-radius-md) var(--pp-radius-md)
+    var(--pp-radius-sm);
   padding: var(--pp-space-3) var(--pp-space-4);
   width: fit-content;
   max-width: 78%;
@@ -79,8 +102,11 @@
 }
 
 .ChatRoomDiv__message.outgoing {
-  background: var(--pp-color-bg-input-hover);
+  background: var(--pp-color-accent);
+  color: var(--pp-color-text-on-accent);
   margin-left: auto;
+  border-radius: var(--pp-radius-md) var(--pp-radius-md) var(--pp-radius-sm)
+    var(--pp-radius-md);
 }
 
 .ChatRoomDiv__message.is-pending {
@@ -159,8 +185,8 @@
   padding: 0 var(--pp-space-4);
   border: 0;
   border-radius: var(--pp-radius-md);
-  background: var(--pp-color-bg-input-hover);
-  color: var(--pp-color-text-primary);
+  background: var(--pp-color-accent);
+  color: var(--pp-color-text-on-accent);
   font-family: var(--pp-font-body);
   font-size: var(--pp-text-sm);
   font-weight: var(--pp-font-semibold);

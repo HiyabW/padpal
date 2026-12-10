@@ -1,94 +1,127 @@
-import * as React from "react";
-import Button from "@mui/material/Button";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
-import { useNavigate } from "react-router-dom";
-import { apiFetch } from "../../../../../../api/client";
-import Modal from 'react-bootstrap/Modal';
-import type { ChatThread } from "../../../../../../types/chat";
+import React, { useEffect, useId, useRef, useState } from 'react';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
+import { useNavigate } from 'react-router-dom';
+import { apiFetch } from '../../../../../../api/client';
+import type { ChatThread } from '../../../../../../types/chat';
+import './styles.css';
 
 export default function Settings({ user }: { user: ChatThread }) {
   const navigate = useNavigate();
-  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const open = Boolean(anchorEl);
-  
-  const [show, setShow] = React.useState(false);
-  const handleCloseModal = () => setShow(false);
-  const handleShowModal = () => {
-    setAnchorEl(null);
-    setShow(true);
-  }
+  const menuId = useId();
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    setAnchorEl(event.currentTarget);
-  };
-  const handleClose = () => {
-    setAnchorEl(null);
-  };
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    function onPointerDown(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false);
+    }
+
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
 
   function unmatch() {
-    apiFetch("/match/unmatch", {
-      method: "POST",
+    apiFetch('/match/unmatch', {
+      method: 'POST',
       body: JSON.stringify({
-        to: user.id
+        to: user.id,
       }),
     })
       .then((response) => response.json())
       .then((data) => {
-        console.log(data)
+        console.log(data);
       })
       .catch((err) => {
         console.log(err);
       });
 
-      navigate("/chat", { replace: true });
-  }
-
-  const viewProfile = () => {
-    navigate(`/viewProfile?id=${user.id}`);
+    setConfirmOpen(false);
+    navigate('/chat', { replace: true });
   }
 
   return (
-    <div>
-      <Modal centered show={show} onHide={handleCloseModal}>
-        <Modal.Header closeButton>
-          <Modal.Title>Unmatch with {user.name}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>Are you sure you want to unmatch with {user.name}? This action cannot be undone.</Modal.Body>
-        <Modal.Footer>
-          <Button variant="outlined" sx={{marginRight: '0.5rem'}} onClick={handleCloseModal}>
-            Nevermind
-          </Button>
-          <Button variant="contained" disableElevation onClick={unmatch}>
-            Yes
-          </Button>
-        </Modal.Footer>
-      </Modal>
-
-
-      <Button
-        sx={{ color: "white" }}
-        id="basic-button"
-        aria-controls={open ? "basic-menu" : undefined}
-        aria-haspopup="true"
-        aria-expanded={open ? "true" : undefined}
-        onClick={handleClick}
+    <div className="ChatSettings" ref={rootRef}>
+      <button
+        type="button"
+        className="ChatSettings__trigger"
+        aria-label="Chat settings"
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        aria-controls={menuOpen ? menuId : undefined}
+        onClick={() => setMenuOpen((open) => !open)}
       >
-        <MoreVertIcon fontSize="large" />
-      </Button>
-      <Menu
-        id="basic-menu"
-        anchorEl={anchorEl}
-        open={open}
-        onClose={handleClose}
-        MenuListProps={{
-          "aria-labelledby": "basic-button",
-        }}
-      >
-        <MenuItem onClick={viewProfile}>View Profile</MenuItem>
-        <MenuItem onClick={handleShowModal}>Unmatch</MenuItem>
-      </Menu>
+        <MoreVertIcon sx={{ fontSize: 'var(--pp-icon-lg)' }} />
+      </button>
+
+      {menuOpen ? (
+        <div className="ChatSettings__menu" role="menu" id={menuId}>
+          <button
+            type="button"
+            className="ChatSettings__item"
+            role="menuitem"
+            onClick={() => {
+              setMenuOpen(false);
+              navigate(`/viewProfile?id=${user.id}`);
+            }}
+          >
+            View Profile
+          </button>
+          <button
+            type="button"
+            className="ChatSettings__item ChatSettings__item--danger"
+            role="menuitem"
+            onClick={() => {
+              setMenuOpen(false);
+              setConfirmOpen(true);
+            }}
+          >
+            Unmatch
+          </button>
+        </div>
+      ) : null}
+
+      {confirmOpen ? (
+        <div
+          className="ChatSettings__dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="chat-unmatch-title"
+        >
+          <div className="ChatSettings__dialogCard">
+            <h2 id="chat-unmatch-title">Unmatch with {user.name}?</h2>
+            <p>This action cannot be undone.</p>
+            <div className="ChatSettings__dialogActions">
+              <button
+                type="button"
+                className="ChatSettings__secondary"
+                onClick={() => setConfirmOpen(false)}
+              >
+                Nevermind
+              </button>
+              <button
+                type="button"
+                className="ChatSettings__danger"
+                onClick={unmatch}
+              >
+                Unmatch
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

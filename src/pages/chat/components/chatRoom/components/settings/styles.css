@@ -1,0 +1,120 @@
+.ChatSettings {
+  position: relative;
+}
+
+.ChatSettings__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pp-radius-full);
+  background: transparent;
+  color: var(--pp-color-text-primary);
+  cursor: pointer;
+}
+
+.ChatSettings__trigger:hover,
+.ChatSettings__trigger:focus-visible {
+  background: var(--pp-color-bg-elevated);
+  outline: none;
+}
+
+.ChatSettings__menu {
+  position: absolute;
+  top: calc(100% + var(--pp-space-1));
+  right: 0;
+  z-index: var(--pp-z-overlay);
+  min-width: 10rem;
+  padding: var(--pp-space-1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--pp-radius-md);
+  background: var(--pp-color-bg-input);
+  box-shadow: var(--pp-shadow-card);
+}
+
+.ChatSettings__item {
+  display: block;
+  width: 100%;
+  padding: var(--pp-space-3) var(--pp-space-4);
+  border: 0;
+  border-radius: var(--pp-radius-sm);
+  background: transparent;
+  color: var(--pp-color-text-primary);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ChatSettings__item:hover,
+.ChatSettings__item:focus-visible {
+  background: var(--pp-color-bg-elevated);
+  outline: none;
+}
+
+.ChatSettings__item--danger {
+  color: var(--pp-color-danger);
+}
+
+.ChatSettings__dialog {
+  position: fixed;
+  inset: 0;
+  z-index: var(--pp-z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--pp-space-6);
+  background: rgba(0, 0, 0, 0.64);
+}
+
+.ChatSettings__dialogCard {
+  width: min(100%, 22rem);
+  padding: var(--pp-space-6);
+  border-radius: var(--pp-radius-lg);
+  background: var(--pp-color-bg-input);
+  color: var(--pp-color-text-primary);
+  font-family: var(--pp-font-body);
+}
+
+.ChatSettings__dialogCard h2 {
+  margin: 0 0 var(--pp-space-2);
+  font-size: var(--pp-text-lg);
+  font-weight: var(--pp-font-bold);
+}
+
+.ChatSettings__dialogCard p {
+  margin: 0 0 var(--pp-space-5);
+  color: var(--pp-color-text-muted);
+  font-size: var(--pp-text-sm);
+}
+
+.ChatSettings__dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--pp-space-2);
+}
+
+.ChatSettings__secondary,
+.ChatSettings__danger {
+  min-height: 2.5rem;
+  padding: 0 var(--pp-space-4);
+  border: 0;
+  border-radius: var(--pp-radius-md);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  font-weight: var(--pp-font-semibold);
+  cursor: pointer;
+}
+
+.ChatSettings__secondary {
+  background: var(--pp-color-bg-elevated);
+  color: var(--pp-color-text-primary);
+}
+
+.ChatSettings__danger {
+  background: var(--pp-color-danger);
+  color: var(--pp-color-text-on-accent);
+}

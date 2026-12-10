@@ -2,6 +2,7 @@ import React, { useCallback, useLayoutEffect, useRef } from 'react';
 import './styles.css';
 import { apiFetch } from '../../../../api/client';
 import { useAuth } from '../../../../context/AuthContext';
+import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import Settings from './components/settings';
 import type { ChatMessage, ChatThread } from '../../../../types/chat';
 import { getMessageText, getSortedMessages } from '../../threadHelpers';
@@ -12,6 +13,7 @@ type ChatRoomProps = {
   user: ChatThread;
   justSent: string | null;
   setJustSent: React.Dispatch<React.SetStateAction<string | null>>;
+  onBack?: () => void;
   onMessageSent?: (message: ChatMessage) => void;
   onOlderMessagesLoaded?: (
     partnerId: string,
@@ -26,6 +28,7 @@ const ChatRoom = ({
   user,
   justSent,
   setJustSent,
+  onBack,
   onMessageSent,
   onOlderMessagesLoaded,
   messageLimit = 25,
@@ -307,6 +310,16 @@ const ChatRoom = ({
     <div className="ChatRoomDiv">
       <header className="ChatRoomDiv__header">
         <div className="ChatRoomDiv__identity">
+          {onBack ? (
+            <button
+              type="button"
+              className="ChatRoomDiv__back"
+              aria-label="Back to matches"
+              onClick={onBack}
+            >
+              <ArrowBackIosNewIcon sx={{ fontSize: 'var(--pp-icon-sm)' }} />
+            </button>
+          ) : null}
           <img
             src={user.pfp}
             alt={user?.name ? `${user.name} profile photo` : ''}
