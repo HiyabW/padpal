@@ -1,13 +1,17 @@
 {
   "compilerOptions": {
     "target": "ES2020",
-    "lib": ["DOM", "DOM.Iterable", "ES2020"],
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ES2020"
+    ],
     "module": "ESNext",
     "moduleResolution": "node",
     "jsx": "react-jsx",
-    "allowJs": true,
+    "allowJs": false,
     "checkJs": false,
-    "strict": false,
+    "strict": true,
     "noEmit": true,
     "isolatedModules": true,
     "esModuleInterop": true,
@@ -17,6 +21,19 @@
     "skipLibCheck": true,
     "baseUrl": "."
   },
-  "include": ["src/**/*", "capacitor.config.ts"],
-  "exclude": ["node_modules", "dist", "android", "ios", "build"]
+  "include": [
+    "src/**/*",
+    "capacitor.config.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    // Legacy Jest harness (JS) until KAN-54 migrates tests to TypeScript.
+    "dist",
+    "android",
+    "ios",
+    "build",
+    "src/App.test.js",
+    "src/setupTests.js",
+    "src/pages/survey/questions.test.js"
+  ]
 }
