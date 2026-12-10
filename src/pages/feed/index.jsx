@@ -4,6 +4,7 @@ import { apiFetch } from "../../utils/apiFetch";
 import UserCard from "./components/UserCard";
 import "./styles.css";
 import { useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { styled } from '@mui/material/styles';
 import Button from "@mui/material/Button";
 import Box from "@mui/material/Box";
@@ -35,6 +36,7 @@ const LightTooltip = styled(({ className, ...props }) => (
 
 
 const Feed = () => {
+  const navigate = useNavigate();
   const isLoggedIn = Cookies.get("isLoggedIn");
   const [loaded, setLoaded] = React.useState(false);
   const [users, setUsers] = React.useState({});
@@ -98,6 +100,11 @@ const Feed = () => {
 
   function closeMatchScreen() {
     setMatch(null);
+  }
+
+  function openChatFromMatch() {
+    setMatch(null);
+    navigate("/chat");
   }
 
   const particlesInit = async (main) => {
@@ -210,13 +217,22 @@ const Feed = () => {
                     Head over to your chats to start a new conversation with{" "}
                     {match.name}.
                   </h2>
-                  <Button
-                    className="gotIt"
-                    variant="contained"
-                    onClick={closeMatchScreen}
-                  >
-                    Got it!
-                  </Button>
+                  <Box className="matchedScreenActions">
+                    <Button
+                      className="openChat"
+                      variant="contained"
+                      onClick={openChatFromMatch}
+                    >
+                      Open chat
+                    </Button>
+                    <Button
+                      className="gotIt"
+                      variant="outlined"
+                      onClick={closeMatchScreen}
+                    >
+                      Dismiss
+                    </Button>
+                  </Box>
                 </motion.div>
               </motion.div>
             </Grid>
