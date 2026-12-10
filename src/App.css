@@ -1,20 +1,16 @@
-.App{
+.App {
   position: relative;
   height: 100%;
   max-height: 100%;
   overflow: hidden;
-  background-color: var(--theme-background-color-dark);
-  .main-page-content{
-    height: 100%;
-    max-height: 100%;
-  }
-
-  .hidden {
-    display: none;
-  }
+  background-color: var(--pp-color-bg-app);
 }
 
-.App:has(.feed),
-.pp-app-shell:has(.feed) {
-  overflow: hidden;
+.App .main-page-content {
+  height: 100%;
+  max-height: 100%;
+}
+
+.App .hidden {
+  display: none;
 }

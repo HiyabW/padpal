@@ -42,65 +42,31 @@
   box-sizing: border-box;
   padding: 0;
   margin: 0;
-  scroll-behavior: smooth;
 }
 
 html {
   height: var(--pp-viewport-height);
-  max-height: var(--pp-viewport-height);
-  overflow: hidden;
-  background-color: var(--theme-background-color-dark);
+  background-color: var(--pp-color-bg-app);
 }
 
 body {
   font-family: var(--theme-secondary-font-family) !important;
   height: var(--pp-viewport-height);
-  max-height: var(--pp-viewport-height);
   overflow: hidden;
-  background-color: var(--theme-background-color-dark);
+  background-color: var(--pp-color-bg-app);
 
   #root {
     height: 100%;
-    max-height: 100%;
     overflow: hidden;
   }
 }
 
-.gradient-background {
-  background: linear-gradient(149deg,#3aa5e5,#e9c18a);
-  background-size: 120% 120%;
-  animation: gradient-animation 10s ease infinite;
-  /* background: linear-gradient(228deg, #7d91b7, #3a74e5, #142e67);
-  background-size: 180% 180%;
-  animation: gradient-animation 6s ease infinite; */
-}
-
-@keyframes gradient-animation {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-.gradient-background2 {
-  background: linear-gradient(300deg,#0f0f14,#1d647c, #478db0);
-  background-size: 180% 180%;
-  animation: gradient-animation 6s ease infinite;
-}
-
-@keyframes gradient-animation {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
+/*
+ * Locked full-bleed screens (sign-in, onboarding): no document/page scroll.
+ * Scrollable shells (feed, profile, chat) scroll inside AppShell main instead.
+ */
+.pp-viewport-lock {
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
 }

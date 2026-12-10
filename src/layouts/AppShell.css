@@ -15,8 +15,23 @@
   flex: 1;
   min-height: 0;
   width: 100%;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   padding-bottom: var(--pp-layout-nav-clearance);
+}
+
+/* Feed owns scrolling inside the card; lock the shell so only the card moves. */
+.pp-app-shell:has(.feed) .pp-app-shell__main {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.pp-app-shell:has(.feed) .pp-app-shell__main > * {
+  flex: 1;
+  min-height: 0;
 }
 
 @media screen and (min-width: 769px) {

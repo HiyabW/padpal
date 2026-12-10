@@ -39,7 +39,7 @@ function App() {
   return (
     <div className="App">
       <Suspense fallback={
-        <div className="centeredDiv gradient-background2" style={{ height: '100%' }}>
+        <div className="centeredDiv" style={{ height: '100%', background: 'var(--pp-color-bg-app)' }}>
           <CircularProgress color="inherit" />
         </div>
       }>

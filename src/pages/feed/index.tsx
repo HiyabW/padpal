@@ -15,7 +15,9 @@ import Button from "@mui/material/Button";
 import { MatchOverlay } from "../../components/match";
 import { preloadImage } from "../../components/match/preloadImage";
 import { FeedSkeleton } from "../../components/skeleton";
+import { normalizeFeedImages } from "../../utils/feedImages";
 import type {
+  FeedImageEntry,
   FeedImagesMap,
   FeedUser,
   FeedUsersMap,
@@ -110,7 +112,16 @@ const Feed = () => {
           if (Cookies.get("needsOnboarding")) {
             setOpen(true);
           }
-          setImages(data["images"] ?? {});
+          const rawImages = data["images"] as FeedImagesMap | FeedImageEntry[] | undefined;
+          if (rawImages && !Array.isArray(rawImages)) {
+            const next: FeedImagesMap = {};
+            Object.entries(rawImages).forEach(([email, entries]) => {
+              next[email] = normalizeFeedImages(entries, email);
+            });
+            setImages(next);
+          } else {
+            setImages({});
+          }
           setLoaded(true);
         })
         .catch((err) => {
@@ -125,7 +136,11 @@ const Feed = () => {
       })
         .then((response) => response.json())
         .then((data) => {
-          const pfp = data["images"]?.[0]?.image;
+          const ownImages = normalizeFeedImages(
+            data["images"],
+            data?.user?.email
+          );
+          const pfp = ownImages[0]?.image;
           if (pfp) {
             preloadImage(pfp);
             setCurrPfp(pfp);
@@ -170,7 +185,7 @@ const Feed = () => {
   }, [users, images]);
 
   return (
-    <div className="feed gradient-background">
+    <div className="feed">
       <MatchOverlay
         open={Boolean(match && currPfp)}
         currentUser={{ image: currPfp ?? "" }}

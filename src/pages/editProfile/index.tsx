@@ -172,8 +172,11 @@ const EditProfile = () => {
 
   return (
     <div
-      className="editProfile gradient-background"
-      style={{ height: `${isLoading ? "100%" : ""}` }}
+      className="editProfile"
+      style={{
+        height: `${isLoading ? "100%" : ""}`,
+        background: "var(--pp-color-bg-app)",
+      }}
     >
       {isAuthenticated && user && images && !isLoading && (
         <Card className="userFeedCardDiv">
