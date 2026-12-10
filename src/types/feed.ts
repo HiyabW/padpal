@@ -38,6 +38,7 @@ export type FeedUsersMap = Record<string, FeedUser>;
 export type FeedImagesMap = Record<string, FeedImageEntry[]>;
 
 export type MatchPreview = {
+  id: string;
   name: string;
   pfp: string;
 };

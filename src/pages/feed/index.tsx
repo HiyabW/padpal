@@ -160,9 +160,14 @@ const Feed = () => {
   }, []);
 
   const handleMatchChat = useCallback(() => {
+    const partnerId = match?.id;
     setMatch(null);
+    if (partnerId) {
+      navigate(`/chat?user=${encodeURIComponent(partnerId)}`);
+      return;
+    }
     navigate("/chat");
-  }, [navigate]);
+  }, [navigate, match?.id]);
 
   useEffect(() => {
     if (currPfp) preloadImage(currPfp);

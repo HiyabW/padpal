@@ -117,6 +117,7 @@ const Chat = () => {
   const previewMode =
     process.env.NODE_ENV === 'development' &&
     searchParams.get('preview') === '1';
+  const deepLinkUserId = searchParams.get('user');
   const { user, loading, isAuthenticated } = useAuth();
   const myId = user?.id;
   const [selectedUser, setSelectedUser] = React.useState<string | false>(false);
@@ -124,6 +125,7 @@ const Chat = () => {
   const [isLoaded, setIsLoaded] = React.useState(false);
   const [justSent, setJustSent] = React.useState<string | null>(null);
   const [currViewMobile, setCurrViewMobile] = React.useState('ChatPreview');
+  const deepLinkAppliedRef = useRef(false);
 
   const fetchData = useCallback(async () => {
     if (!isAuthenticated) return;
@@ -212,6 +214,26 @@ const Chat = () => {
     () => (messages ? sortThreads(Object.entries(messages)) : []),
     [messages]
   );
+
+  useEffect(() => {
+    deepLinkAppliedRef.current = false;
+  }, [deepLinkUserId]);
+
+  useEffect(() => {
+    if (!deepLinkUserId || !messages || deepLinkAppliedRef.current) return;
+
+    const match = Object.entries(messages).find(
+      ([key, thread]) =>
+        String(key) === String(deepLinkUserId) ||
+        String(thread.id) === String(deepLinkUserId)
+    );
+
+    if (!match) return;
+
+    deepLinkAppliedRef.current = true;
+    setSelectedUser(match[0]);
+    setCurrViewMobile('ChatRoomGrid');
+  }, [deepLinkUserId, messages]);
 
   const openThread = useCallback((key: string) => {
     setSelectedUser(key);
