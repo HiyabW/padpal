@@ -5,8 +5,8 @@ import UserCard from "./components/UserCard";
 import "./styles.css";
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import Button from "@mui/material/Button";
 import Box from "@mui/material/Box";
+import PpButton from "../../components/ui/PpButton";
 import { motion } from "framer-motion";
 import Particles from "react-tsparticles";
 import { loadFull } from "tsparticles";
@@ -192,20 +192,20 @@ const Feed = () => {
                     {match.name}.
                   </h2>
                   <Box className="matchedScreenActions">
-                    <Button
+                    <PpButton
                       className="openChat"
                       variant="contained"
                       onClick={openChatFromMatch}
                     >
                       Open chat
-                    </Button>
-                    <Button
+                    </PpButton>
+                    <PpButton
                       className="gotIt"
                       variant="outlined"
                       onClick={closeMatchScreen}
                     >
                       Dismiss
-                    </Button>
+                    </PpButton>
                   </Box>
                 </motion.div>
               </motion.div>

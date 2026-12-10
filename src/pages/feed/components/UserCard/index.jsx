@@ -6,9 +6,8 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import MuiDivider from "@mui/material/Divider";
 import styled from "@mui/material/styles/styled";
 import AccessTime from "@mui/icons-material/AccessTime";
-import Button from "@mui/material/Button";
+import PpChip from "../../../../components/ui/PpChip";
 import DotProgress from "./components/DotProgress";
-import Cookies from "js-cookie";
 import Grid from "@mui/material/Grid2";
 
 const Divider = styled(MuiDivider)(({ theme }) => ({
@@ -341,26 +340,33 @@ const UserCard = ({
           )}
           <br></br>
           <div className="preferences">
-            <Button className="option" variant="contained">
-              {cleanlinessTranslation[user.cleanlinessPreferences]}
-            </Button>
-            <Button className="option" variant="contained">
-              {smokerTranslation[user.smokerPreferences]}
-            </Button>
-            <Button className="option" variant="contained">
-              {petTranslation[user.petPreferences]}
-            </Button>
-            <Button className="option" variant="contained">
-              {guestTranslation[user.guestPreferences]}
-            </Button>
+            <PpChip
+              className="option"
+              label={cleanlinessTranslation[user.cleanlinessPreferences]}
+            />
+            <PpChip
+              className="option"
+              label={smokerTranslation[user.smokerPreferences]}
+            />
+            <PpChip
+              className="option"
+              label={petTranslation[user.petPreferences]}
+            />
+            <PpChip
+              className="option"
+              label={guestTranslation[user.guestPreferences]}
+            />
           </div>
           <br></br>
           <div className="hobbies">
             {user.hobbies.map((hobby) => {
               return (
-                <Button className="option" variant="outlined">
-                  {hobby}
-                </Button>
+                <PpChip
+                  key={hobby}
+                  className="option"
+                  outlined
+                  label={hobby}
+                />
               );
             })}
           </div>

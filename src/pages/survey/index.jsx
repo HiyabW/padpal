@@ -5,8 +5,8 @@ import Cookies from "js-cookie";
 import { apiFetch } from "../../utils/apiFetch";
 import SurveyOptionsButtons from "./components/surveyOptionsButtons";
 import { surveyQuestions } from "./questions";
-import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
+import PpButton from "../../components/ui/PpButton";
 import Grid from "@mui/material/Grid2";
 import SurveyOptionsCheckboxes from "./components/surveyOptionsCheckboxes";
 import { motion } from "framer-motion";
@@ -340,9 +340,9 @@ const Survey = () => {
                       what you're looking for in a roommate.
                     </p>
                     <br></br>
-                    <Button variant="contained" onClick={next}>
+                    <PpButton variant="contained" onClick={next}>
                       Sounds good!
-                    </Button>
+                    </PpButton>
                   </Grid>
                   <Grid
                     size={4}
@@ -530,13 +530,13 @@ const Survey = () => {
                           textAlign: "right",
                         }}
                       >
-                        <Button
+                        <PpButton
                           variant="contained"
                           className="next"
                           onClick={next}
                         >
                           Next
-                        </Button>
+                        </PpButton>
                       </div>
                     </div>
                   </Card>
