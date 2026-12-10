@@ -1,25 +1,34 @@
-import React from "react";
-import { motion } from "framer-motion";
-import "./SwipeCard.css";
+import React, { type ReactNode } from 'react';
+import { motion } from 'framer-motion';
+import type { SwipeGestureResult } from './useSwipeGesture';
+import './SwipeCard.css';
+
+type SwipeCardProps = {
+  gesture: SwipeGestureResult;
+  isStacked?: boolean;
+  className?: string;
+  children?: ReactNode;
+  dragEnabled?: boolean;
+};
 
 const SwipeCard = ({
   gesture,
   isStacked = false,
-  className = "",
+  className = '',
   children,
   dragEnabled = true,
-}) => {
+}: SwipeCardProps) => {
   const isFront = !isStacked;
 
   const classNames = [
-    "pp-swipe-card",
-    isFront ? "pp-swipe-card--front" : "pp-swipe-card--stacked",
+    'pp-swipe-card',
+    isFront ? 'pp-swipe-card--front' : 'pp-swipe-card--stacked',
     className,
   ]
     .filter(Boolean)
-    .join(" ");
+    .join(' ');
 
-  const stripDragTransform = () => "";
+  const stripDragTransform = () => '';
 
   return (
     <motion.div

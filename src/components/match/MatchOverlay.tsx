@@ -1,8 +1,22 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { useReducedMotion } from "framer-motion";
-import GlassBubble from "./GlassBubble";
-import { preloadImages } from "./preloadImage";
-import "./MatchOverlay.css";
+import React, { useCallback, useEffect, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
+import GlassBubble from './GlassBubble';
+import { preloadImages } from './preloadImage';
+import './MatchOverlay.css';
+
+export type MatchOverlayUser = {
+  image?: string;
+  name?: string;
+  [key: string]: unknown;
+};
+
+type MatchOverlayProps = {
+  open: boolean;
+  currentUser: MatchOverlayUser;
+  matchedUser: MatchOverlayUser;
+  onChat: () => void;
+  onClose: () => void;
+};
 
 const MatchOverlay = ({
   open,
@@ -10,21 +24,21 @@ const MatchOverlay = ({
   matchedUser,
   onChat,
   onClose,
-}) => {
+}: MatchOverlayProps) => {
   const reduceMotion = useReducedMotion();
   const [imagesReady, setImagesReady] = useState(false);
 
   const handleKeyDown = useCallback(
-    (e) => {
-      if (e.key === "Escape") onClose();
+    (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
     },
     [onClose]
   );
 
   useEffect(() => {
     if (!open) return undefined;
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [open, handleKeyDown]);
 
   useEffect(() => {
@@ -48,8 +62,8 @@ const MatchOverlay = ({
   if (!open) return null;
 
   const motionClass = reduceMotion
-    ? "pp-match-overlay--reduced-motion"
-    : "pp-match-overlay--animated";
+    ? 'pp-match-overlay--reduced-motion'
+    : 'pp-match-overlay--animated';
 
   return (
     <div
@@ -59,11 +73,10 @@ const MatchOverlay = ({
       aria-labelledby="pp-match-overlay-title"
       aria-describedby="pp-match-overlay-desc"
     >
-
       <div className="pp-match-overlay__glow" aria-hidden="true" />
 
       <div
-        className={`pp-match-overlay__bubbles${imagesReady ? " pp-match-overlay__bubbles--ready" : ""}`}
+        className={`pp-match-overlay__bubbles${imagesReady ? ' pp-match-overlay__bubbles--ready' : ''}`}
       >
         {imagesReady ? (
           <>

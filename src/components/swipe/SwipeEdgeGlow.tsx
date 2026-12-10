@@ -1,11 +1,17 @@
-import React from "react";
-import { createPortal } from "react-dom";
-import { motion, useTransform } from "framer-motion";
-import "./SwipeEdgeGlow.css";
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { motion, useTransform } from 'framer-motion';
+import type { SwipeGestureResult } from './useSwipeGesture';
+import './SwipeEdgeGlow.css';
 
 const EDGE_OPACITY_MAX = 0.32;
 
-const SwipeEdgeGlow = ({ gesture, active = false }) => {
+type SwipeEdgeGlowProps = {
+  gesture: SwipeGestureResult;
+  active?: boolean;
+};
+
+const SwipeEdgeGlow = ({ gesture, active = false }: SwipeEdgeGlowProps) => {
   const { x, threshold } = gesture;
 
   const passOpacity = useTransform(x, (v) => {
@@ -18,7 +24,7 @@ const SwipeEdgeGlow = ({ gesture, active = false }) => {
     return Math.min(v / threshold, 1) * EDGE_OPACITY_MAX;
   });
 
-  if (!active || typeof document === "undefined") return null;
+  if (!active || typeof document === 'undefined') return null;
 
   return createPortal(
     <div className="pp-swipe-edge-glow" aria-hidden="true">

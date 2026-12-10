@@ -1,16 +1,23 @@
-import React, { memo } from "react";
-import "./GlassBubble.css";
+import React, { memo, type CSSProperties } from 'react';
+import './GlassBubble.css';
 
 /** Diameter as % of parent width — same as landing page FeatureGlassBubble. */
 const SIZE_PERCENT = {
   sm: 9.6,
   md: 13.2,
   lg: 19.2,
-};
+} as const;
 
 const PHOTO_SIZE = 512;
 
-function BubblePhoto({ src, className }) {
+type GlassBubbleSize = keyof typeof SIZE_PERCENT;
+
+type BubblePhotoProps = {
+  src: string;
+  className?: string;
+};
+
+function BubblePhoto({ src, className }: BubblePhotoProps) {
   return (
     <img
       src={src}
@@ -25,19 +32,29 @@ function BubblePhoto({ src, className }) {
   );
 }
 
+export type GlassBubbleProps = {
+  size?: GlassBubbleSize;
+  imageSrc: string;
+  floatVariant?: number;
+  anchorX?: string;
+  anchorY?: string;
+  className?: string;
+  style?: CSSProperties;
+};
+
 /**
  * Port of padpal-landing-page FeatureGlassBubble.tsx.
  * Two <img> layers (fill + inner) — fill powers the color-reactive glass rim via backdrop-filter.
  */
 const GlassBubble = memo(function GlassBubble({
-  size = "lg",
+  size = 'lg',
   imageSrc,
   floatVariant = 0,
-  anchorX = "0",
-  anchorY = "0",
-  className = "",
+  anchorX = '0',
+  anchorY = '0',
+  className = '',
   style,
-}) {
+}: GlassBubbleProps) {
   const diameter = `${SIZE_PERCENT[size]}%`;
 
   return (
@@ -49,8 +66,8 @@ const GlassBubble = memo(function GlassBubble({
       <div
         className="feature-glass-bubble"
         style={{
-          "--bubble-tx": anchorX,
-          "--bubble-ty": anchorY,
+          ['--bubble-tx' as string]: anchorX,
+          ['--bubble-ty' as string]: anchorY,
         }}
       >
         <div className="feature-glass-bubble__fill">

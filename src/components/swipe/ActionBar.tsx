@@ -1,5 +1,14 @@
-import React from "react";
-import "./ActionBar.css";
+import React from 'react';
+import './ActionBar.css';
+
+type ActionBarProps = {
+  onReject?: () => void;
+  onMatch?: () => void;
+  onShare?: () => void;
+  onReport?: () => void;
+  disabled?: boolean;
+  className?: string;
+};
 
 const ActionBar = ({
   onReject,
@@ -7,11 +16,11 @@ const ActionBar = ({
   onShare,
   onReport,
   disabled = false,
-  className = "",
-}) => {
-  const classNames = ["pp-action-bar", disabled && "pp-action-bar--disabled", className]
+  className = '',
+}: ActionBarProps) => {
+  const classNames = ['pp-action-bar', disabled && 'pp-action-bar--disabled', className]
     .filter(Boolean)
-    .join(" ");
+    .join(' ');
 
   return (
     <div className={classNames}>

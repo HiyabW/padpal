@@ -1,6 +1,6 @@
-import React, { useMemo } from "react";
-import { getStackRotateOffset, VISIBLE_STACK_DEPTH } from "./getStackRotateOffset";
-import "./FeedStack.css";
+import React, { useMemo, type ReactNode } from 'react';
+import { getStackRotateOffset, VISIBLE_STACK_DEPTH } from './getStackRotateOffset';
+import './FeedStack.css';
 
 function DefaultEmpty() {
   return (
@@ -12,18 +12,35 @@ function DefaultEmpty() {
   );
 }
 
-function FeedStack({
+export type FeedStackCardMeta = {
+  stackIndex: number;
+  isFront: boolean;
+  itemIndex: number;
+  stackRotateOffset: number;
+};
+
+type FeedStackProps<T = unknown> = {
+  items?: T[];
+  isLoading?: boolean;
+  isEmpty?: boolean;
+  renderCard: (item: T, meta: FeedStackCardMeta) => ReactNode;
+  loadingSlot?: ReactNode;
+  emptySlot?: ReactNode;
+  className?: string;
+};
+
+function FeedStack<T = unknown>({
   items = [],
   isLoading = false,
   isEmpty = false,
   renderCard,
   loadingSlot,
   emptySlot,
-  className = "",
-}) {
+  className = '',
+}: FeedStackProps<T>) {
   const visibleItems = useMemo(() => items.slice(-VISIBLE_STACK_DEPTH), [items]);
 
-  const rootClass = ["pp-feed-stack", className].filter(Boolean).join(" ");
+  const rootClass = ['pp-feed-stack', className].filter(Boolean).join(' ');
 
   if (isLoading) {
     return loadingSlot ?? null;
