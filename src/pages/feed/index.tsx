@@ -17,9 +17,11 @@ import Button from "@mui/material/Button";
 import { MatchOverlay } from "../../components/match";
 import { preloadImage } from "../../components/match/preloadImage";
 
-const LightTooltip = styled(({ className, ...props }) => (
-  <Tooltip {...props} classes={{ popper: className }} />
-))(({ theme }) => ({
+const LightTooltip = styled(
+  ({ className, ...props }: React.ComponentProps<typeof Tooltip> & { className?: string }) => (
+    <Tooltip {...props} classes={{ popper: className }} />
+  )
+)(({ theme }) => ({
   [`& .${tooltipClasses.tooltip}`]: {
     backgroundColor: theme.palette.common.white,
     color: 'rgba(0, 0, 0, 0.87)',
@@ -108,14 +110,14 @@ const Feed = () => {
   }, [currPfp]);
 
   useEffect(() => {
-    Object.values(users).forEach((user) => {
+    Object.values(users).forEach((user: { email: string }) => {
       const src = images[user.email]?.[0]?.image;
       if (src) preloadImage(src);
     });
   }, [users, images]);
 
   const userCards = useMemo(() => {
-    return Object.entries(users).map(([key, user]) => ({
+    return Object.entries(users).map(([key, user]: [string, { email: string }]) => ({
       key,
       user,
       images: images[user.email],

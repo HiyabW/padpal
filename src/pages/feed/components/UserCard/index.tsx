@@ -10,6 +10,17 @@ import {
 import UserCardContent from "./UserCardContent";
 import "./styles.css";
 
+type UserCardProps = {
+  isFront?: boolean;
+  stackRotateOffset?: number;
+  user: any;
+  users: any;
+  setUsers: any;
+  images: any;
+  setMatch?: (match: { name: string; pfp: string }) => void;
+  feedOrViewProfile?: string;
+};
+
 const UserCard = ({
   isFront: isFrontProp,
   stackRotateOffset: stackRotateOffsetProp = 0,
@@ -19,7 +30,7 @@ const UserCard = ({
   images,
   setMatch,
   feedOrViewProfile = "feed",
-}) => {
+}: UserCardProps) => {
   const isViewProfile = feedOrViewProfile === "view profile";
   const isFront = isViewProfile ? true : Boolean(isFrontProp);
   const enabled = feedOrViewProfile === "feed";
@@ -41,7 +52,7 @@ const UserCard = ({
         .then((r) => r.json())
         .then((data) => {
           if (data.isAMatch) {
-            setMatch({ name: user.name, pfp: images[0].image });
+            setMatch?.({ name: user.name, pfp: images[0].image });
           }
         })
         .catch(console.log);

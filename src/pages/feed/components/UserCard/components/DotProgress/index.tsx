@@ -6,7 +6,7 @@ import "./styles.css";
 
 const DotProgress = ({ steps, currentStep, user, nextPicture, previousPicture, imageIndex, images }) => {
   return (
-    <div class="dot-progress">
+    <div className="dot-progress">
       <IconButton
         className="mobilePictureCaroselButtons"
         sx={{ marginRight: "4rem"}}
