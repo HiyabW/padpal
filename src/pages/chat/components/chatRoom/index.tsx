@@ -1,18 +1,10 @@
-import Box from "@mui/material/Box";
-import IconButton from "@mui/material/IconButton";
-import React, { useCallback, useLayoutEffect, useRef } from "react";
-import "./styles.css";
-import MuiDivider from "@mui/material/Divider";
-import styled from "@mui/material/styles/styled";
-import TextField from "@mui/material/TextField";
-import SendIcon from "@mui/icons-material/Send";
-import InputAdornment from "@mui/material/InputAdornment";
-import { apiFetch } from "../../../../api/client";
-import { useAuth } from "../../../../context/AuthContext";
-import Settings from "./components/settings";
-import Tooltip from "@mui/material/Tooltip";
-import CircularProgress from "@mui/material/CircularProgress";
-import type { ChatMessage, ChatThread } from "../../../../types/chat";
+import React, { useCallback, useLayoutEffect, useRef } from 'react';
+import './styles.css';
+import { apiFetch } from '../../../../api/client';
+import { useAuth } from '../../../../context/AuthContext';
+import Settings from './components/settings';
+import type { ChatMessage, ChatThread } from '../../../../types/chat';
+import { getMessageText, getSortedMessages } from '../../threadHelpers';
 
 const SCROLL_LOAD_THRESHOLD_PX = 80;
 
@@ -27,16 +19,8 @@ type ChatRoomProps = {
     hasMore: boolean
   ) => void;
   messageLimit?: number;
+  previewMode?: boolean;
 };
-
-const Divider = styled(MuiDivider)(({ theme }) => ({
-  marginTop: "1rem",
-  width: "100%",
-  borderRadius: 2,
-  border: "0.2px solid",
-  borderColor: "divider",
-  backgroundColor: "background.paper",
-}));
 
 const ChatRoom = ({
   user,
@@ -45,25 +29,24 @@ const ChatRoom = ({
   onMessageSent,
   onOlderMessagesLoaded,
   messageLimit = 25,
+  previewMode = false,
 }: ChatRoomProps) => {
   const { user: authUser } = useAuth();
   const currentUserId = authUser?.id;
-  const [currMessage, setCurrMessage] = React.useState("");
+  const [currMessage, setCurrMessage] = React.useState('');
   const [isLoadingOlder, setIsLoadingOlder] = React.useState(false);
   const currDate = useRef<Date | null>(null);
   const messagesRef = useRef<HTMLDivElement | null>(null);
-  const scrollRestoreRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
+  const scrollRestoreRef = useRef<{
+    scrollHeight: number;
+    scrollTop: number;
+  } | null>(null);
   const loadingOlderRef = useRef(false);
   const needsInitialScrollRef = useRef(true);
   const previousUserIdRef = useRef<string | number | null>(null);
-  const regExp = /[a-zA-Z]/g;
-  const sortedMessages = Array.isArray(user.sortedMessages)
-    ? user.sortedMessages
-    : Object.values(user.sortedMessages || {});
+  const sortedMessages = getSortedMessages(user);
   const displayMessages = [...sortedMessages].reverse();
   const hasMore = user.hasMore !== false;
-
-  /**** Util functions -- mainly pertaining to date *****/
 
   const today = new Date();
 
@@ -76,7 +59,7 @@ const ChatRoom = ({
       date.getMonth() === today.getMonth() &&
       date.getFullYear() === today.getFullYear()
     ) {
-      return "Today";
+      return 'Today';
     }
 
     if (
@@ -84,63 +67,59 @@ const ChatRoom = ({
       date.getMonth() === yesterday.getMonth() &&
       date.getFullYear() === yesterday.getFullYear()
     ) {
-      return "Yesterday";
+      return 'Yesterday';
     }
 
-    return "Neither";
+    return 'Neither';
   }
 
   const monthNames = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
 
   function getDay(date: Date) {
     const fullMonth = monthNames[date.getMonth()];
-    const day = date.getDate().toString().padStart(2, "0");
+    const day = date.getDate().toString().padStart(2, '0');
     const year = date.getFullYear();
 
-    const formattedDate = `${fullMonth} ${day}${
-      today.getFullYear() !== year ? `, ${year}` : ""
+    return `${fullMonth} ${day}${
+      today.getFullYear() !== year ? `, ${year}` : ''
     }`;
-    return formattedDate;
   }
 
   function getFormattedTime(date: Date) {
     const hours = date.getHours();
     const minutes = date.getMinutes();
-
-    const ampm = hours >= 12 ? "PM" : "AM";
+    const ampm = hours >= 12 ? 'PM' : 'AM';
     const formattedHours = hours % 12 || 12;
-
-    const formattedMinutes = minutes < 10 ? "0" + minutes : minutes;
-
+    const formattedMinutes = minutes < 10 ? '0' + minutes : minutes;
     return `${formattedHours}:${formattedMinutes} ${ampm}`;
   }
 
   function isOverAnHourApart(date1: Date | null, date2: Date) {
-    if (!date1) {
-      return true;
-    }
+    if (!date1) return true;
     const diff = Math.abs(date1.getTime() - date2.getTime());
-    const hoursDiff = diff / (1000 * 60 * 60);
-    return hoursDiff > 1;
+    return diff / (1000 * 60 * 60) > 1;
   }
 
-  /*********************************************************/
-
   const loadOlderMessages = useCallback(async () => {
-    if (loadingOlderRef.current || !hasMore || sortedMessages.length === 0) {
+    if (
+      previewMode ||
+      loadingOlderRef.current ||
+      !hasMore ||
+      sortedMessages.length === 0
+    ) {
       return;
     }
 
@@ -159,8 +138,8 @@ const ChatRoom = ({
     setIsLoadingOlder(true);
 
     try {
-      const response = await apiFetch("/chat/getMessages", {
-        method: "POST",
+      const response = await apiFetch('/chat/getMessages', {
+        method: 'POST',
         body: JSON.stringify({
           partnerId: String(user.id),
           before: oldestMessage.date,
@@ -186,6 +165,7 @@ const ChatRoom = ({
     hasMore,
     messageLimit,
     onOlderMessagesLoaded,
+    previewMode,
     sortedMessages,
     user.id,
   ]);
@@ -222,8 +202,7 @@ const ChatRoom = ({
 
     if (scrollRestoreRef.current) {
       const { scrollHeight, scrollTop } = scrollRestoreRef.current;
-      container.scrollTop =
-        container.scrollHeight - scrollHeight + scrollTop;
+      container.scrollTop = container.scrollHeight - scrollHeight + scrollTop;
       scrollRestoreRef.current = null;
       return;
     }
@@ -234,19 +213,16 @@ const ChatRoom = ({
     }
   }, [user.id, displayMessages.length]);
 
-  function handleInput(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+  function handleInput(e: React.ChangeEvent<HTMLTextAreaElement>) {
     setCurrMessage(e.target.value);
   }
 
   function createAndAddMessage(
     message: string | undefined,
     outgoingOrIncoming: string,
-    date: Date,
-    isLastItem = false,
-    previousMessage: string | undefined,
-    previousMessageDate: Date
+    date: Date
   ) {
-    let dateIfOverHourApart = null;
+    let dateIfOverHourApart: Date | null = null;
 
     if (!currDate.current) {
       currDate.current = date;
@@ -256,63 +232,57 @@ const ChatRoom = ({
       dateIfOverHourApart = date;
       currDate.current = date;
     }
+
     let dateObj = null;
     if (dateIfOverHourApart) {
-      let dateTime = null;
       let dateDay = isTodayOrYesterday(dateIfOverHourApart);
-      if (dateDay === "Neither") {
+      if (dateDay === 'Neither') {
         dateDay = getDay(dateIfOverHourApart);
       }
-      dateTime = getFormattedTime(dateIfOverHourApart);
+      const dateTime = getFormattedTime(dateIfOverHourApart);
 
       dateObj = (
-        <Box className="date">
+        <div className="ChatRoomDiv__date">
           <p>
             {dateDay} {dateTime}
           </p>
-        </Box>
+        </div>
       );
     }
+
+    const title = date.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
 
     return (
       <>
         {dateObj}
-        <Tooltip
-          title={date.toLocaleTimeString("en-US", {
-            hour: "numeric",
-            minute: "2-digit",
-            hour12: true,
-          })}
-          placement={
-            outgoingOrIncoming === "outgoing" ? "right-start" : "left-start"
-          }
+        <div
+          className={`ChatRoomDiv__message ${outgoingOrIncoming}`}
+          title={title}
         >
-          <Box
-            className={`message ${outgoingOrIncoming} ${
-              message && regExp.test(message) ? "" : "isEmpty"
-            }`}
-          >
-            <p>{message}</p>
-          </Box>
-        </Tooltip>
+          <p>{message}</p>
+        </div>
       </>
     );
   }
 
   function sendMessage() {
-    if (!currMessage.trim()) return;
+    if (!currMessage.trim() || previewMode) return;
 
     const text = currMessage;
-    const today = new Date();
+    const now = new Date();
     setJustSent(text);
-    setCurrMessage("");
+    setCurrMessage('');
 
-    apiFetch("/chat/sendMessage", {
-      method: "POST",
+    apiFetch('/chat/sendMessage', {
+      method: 'POST',
       body: JSON.stringify({
         to: user.id,
         message: text,
-        date: today,
+        date: now,
       }),
     })
       .then((response) => response.json())
@@ -326,135 +296,106 @@ const ChatRoom = ({
       });
   }
 
+  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
   return (
-    <Box className="ChatRoomDiv">
-      <Box className="ChatRoomHeader">
-        <Box
-          display={"flex"}
-          sx={{ justifyContent: "center", alignItems: "center" }}
-        >
-          <img src={user.pfp} alt={user?.name ? `${user.name} profile photo` : ""} />
-          <br></br>
+    <div className="ChatRoomDiv">
+      <header className="ChatRoomDiv__header">
+        <div className="ChatRoomDiv__identity">
+          <img
+            src={user.pfp}
+            alt={user?.name ? `${user.name} profile photo` : ''}
+          />
           <h1>{user.name}</h1>
-        </Box>
-
+        </div>
         <Settings user={user} />
-      </Box>
-      <Divider></Divider>
+      </header>
 
-      <Box className="messagesViewport">
+      <div className="ChatRoomDiv__viewport">
         {isLoadingOlder && (
-          <Box className="loadOlderMessages" aria-live="polite">
-            <CircularProgress size="1.5rem" sx={{ color: "white" }} />
-          </Box>
+          <div className="ChatRoomDiv__loadingOlder" aria-live="polite">
+            Loading…
+          </div>
         )}
 
-        <Box
-          className="messages"
+        <div
+          className="ChatRoomDiv__messages"
           ref={messagesRef}
           onScroll={handleMessagesScroll}
         >
           {hasMore && (
-            <div className="olderMessagesSentinel" aria-hidden="true" />
+            <div className="ChatRoomDiv__sentinel" aria-hidden="true" />
           )}
 
           {displayMessages.map((value: ChatMessage, messageIndex: number) => {
-            let date = new Date(String(value.date ?? ""));
-            const isLastItem = messageIndex === displayMessages.length - 1;
+            const date = new Date(String(value.date ?? ''));
             const isFirstItem = messageIndex === 0;
 
             if (isFirstItem) {
               currDate.current = date;
             }
 
-            const previousMessage = displayMessages[messageIndex - 1];
-            const previousMessageDate = new Date(String(previousMessage?.date ?? ""));
             return (
               <React.Fragment key={value._id || messageIndex}>
                 {createAndAddMessage(
-                  typeof value.message === "string" ? value.message : String(value.message ?? ""),
-                  String(currentUserId) === String(value.from) ? "outgoing" : "incoming",
-                  date,
-                  isLastItem,
-                  typeof previousMessage?.message === "string"
-                    ? previousMessage.message
-                    : String(previousMessage?.message ?? ""),
-                  previousMessageDate
+                  getMessageText(value),
+                  String(currentUserId) === String(value.from)
+                    ? 'outgoing'
+                    : 'incoming',
+                  date
                 )}
               </React.Fragment>
             );
           })}
+
           {justSent &&
             (displayMessages.length === 0
               ? true
               : isOverAnHourApart(currDate.current ?? null, new Date())) && (
-              <Box className="date">
+              <div className="ChatRoomDiv__date">
                 <p>Today {getFormattedTime(new Date())}</p>
-              </Box>
+              </div>
             )}
           {justSent && (
-            <Box
-              className={`outgoing`}
-              sx={{
-                backgroundColor: "#485869",
-                marginBottom: "0.8rem",
-                borderRadius: "1rem",
-                paddingTop: "0.7rem",
-                width: "fit-content",
-                maxWidth: "70%",
-                paddingLeft: "1.2rem",
-                paddingRight: "1.2rem",
-              }}
-            >
+            <div className="ChatRoomDiv__message outgoing is-pending">
               <p>{justSent}</p>
-            </Box>
+            </div>
           )}
-        </Box>
-      </Box>
+        </div>
+      </div>
 
-      <Box className="messageInputBox">
-        <TextField
-          className="messageInput"
-          id="outlined-basic"
-          label="Message"
+      <form
+        className="ChatRoomDiv__composer"
+        onSubmit={(e) => {
+          e.preventDefault();
+          sendMessage();
+        }}
+      >
+        <textarea
+          className="ChatRoomDiv__input"
+          aria-label="Message"
+          placeholder="Message"
           value={currMessage}
-          variant="outlined"
+          rows={1}
           onChange={handleInput}
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              color: "#abb5c4",
-              fontFamily: "Arial",
-              fontWeight: "bold",
-              backgroundColor: "#111a21",
-              borderRadius: "1rem",
-              "& .MuiOutlinedInput-notchedOutline": {
-                borderColor: "#485261",
-                borderWidth: "1px",
-              },
-            },
-            "& .MuiInputLabel-outlined": {
-              color: "#abb5c4",
-              fontWeight: "bold",
-            },
-          }}
-          slotProps={{
-            input: {
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton
-                    aria-label="toggle password visibility"
-                    onClick={sendMessage}
-                    sx={{ zIndex: 5, backgroundColor: "#1967b4" }}
-                  >
-                    <SendIcon />
-                  </IconButton>
-                </InputAdornment>
-              ),
-            },
-          }}
+          onKeyDown={handleKeyDown}
+          disabled={previewMode}
         />
-      </Box>
-    </Box>
+        <button
+          type="submit"
+          className="ChatRoomDiv__send"
+          aria-label="Send message"
+          disabled={previewMode || !currMessage.trim()}
+        >
+          Send
+        </button>
+      </form>
+    </div>
   );
 };
 
