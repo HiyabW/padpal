@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
+import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded';
 import { normalizeFeedImages } from '../../../../utils/feedImages';
 import type { FeedImageEntry, FeedUser } from '../../../../types/feed';
@@ -88,12 +88,9 @@ function socialLinksFromUser(user: FeedUser): SocialLink[] {
   return links;
 }
 
-function readPoints(user: FeedUser): number | null {
-  const raw = user.points ?? user.score ?? user.padPoints;
-  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
-  if (typeof raw === 'string' && raw.trim() && Number.isFinite(Number(raw))) {
-    return Number(raw);
-  }
+function readBudgetMax(user: FeedUser): number | null {
+  const max = user.budget?.[0]?.max;
+  if (typeof max === 'number' && Number.isFinite(max)) return max;
   return null;
 }
 
@@ -129,7 +126,7 @@ function UserCardContent({
     [onFeed, user.hobbies, viewerHobbies]
   );
   const socials = useMemo(() => socialLinksFromUser(user), [user]);
-  const points = readPoints(user);
+  const budgetMax = readBudgetMax(user);
   const showNewHere = isAccountNewHere(user);
   const hasCommon = onFeed && commonHobbies.length > 0;
 
@@ -249,18 +246,21 @@ function UserCardContent({
               <div className="pp-user-card__identity">
                 <h2 className="pp-user-card__name">
                   {nameLine}
-                  <PersonOutlineRoundedIcon
+                  <HowToRegRoundedIcon
                     className="pp-user-card__name-icon"
                     fontSize="small"
                     aria-hidden
                   />
                 </h2>
-                {points != null ? (
-                  <p className="pp-user-card__points" aria-label={`${points} points`}>
-                    <span className="pp-user-card__points-icon" aria-hidden>
-                      🦋
+                {budgetMax != null ? (
+                  <p
+                    className="pp-user-card__budget"
+                    aria-label={`Budget ${budgetMax}`}
+                  >
+                    <span className="pp-user-card__budget-icon" aria-hidden>
+                      💸
                     </span>
-                    <span>{points}</span>
+                    <span>{budgetMax}</span>
                   </p>
                 ) : null}
               </div>
