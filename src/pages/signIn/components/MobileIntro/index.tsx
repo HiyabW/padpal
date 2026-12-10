@@ -4,7 +4,7 @@ import "./styles.css"
 import { Player } from '@lordicon/react';
 import homeIcon from "../../../../assets/animatedIcons/homeIcon.json";
 
-const MobileIntro = ({ text }) => {
+const MobileIntro = ({ text }: { text?: string }) => {
     const playerRef = useRef(null);
     useEffect(() => {
         playerRef.current?.playFromBeginning();

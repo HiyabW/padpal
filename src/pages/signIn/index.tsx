@@ -251,7 +251,7 @@ function SignIn() {
           className={`landingAndSignIn gradient-background2 ${isLoading ? 'loadingLandingAndSignIn' : ''}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: (isMobileIntroVisible && window.innerWidth <= 900) ? 0 : 1 }}
-          transition={{ duration: (!window.innerWidth <= 900) ? 0.2 : 1, ease: "easeInOut" }}
+          transition={{ duration: (Number(!window.innerWidth) <= 900) ? 0.2 : 1, ease: "easeInOut" }}
           style={{
             position: 'absolute',
             width: '100%',
@@ -313,9 +313,9 @@ function SignIn() {
                       }} />}
                   {!isLoading && <Card variant="outlined" className="signInCard">
                     {error && (
-                      <div sx={{ width: "50%" }}>
+                      <Box sx={{ width: "50%" }}>
                         <Alert severity="error">{error}</Alert>
-                      </div>
+                      </Box>
                     )}
                     <Box className="cardHeader">
                       <h1 className="signInTitle">
