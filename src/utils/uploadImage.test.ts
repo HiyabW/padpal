@@ -4,20 +4,17 @@ jest.mock('../api/client', () => ({
   apiFetch: jest.fn(),
 }));
 
+jest.mock('./compressImage', () => ({
+  compressImageFile: jest.fn(async (file: File) => file),
+}));
+
 const { apiFetch } = jest.requireMock('../api/client') as {
   apiFetch: jest.Mock;
 };
 
 describe('uploadProfileImage', () => {
-  const originalFetch = global.fetch;
-
   beforeEach(() => {
     jest.clearAllMocks();
-    global.fetch = jest.fn();
-  });
-
-  afterEach(() => {
-    global.fetch = originalFetch;
   });
 
   test('rejects unsupported content types', async () => {
@@ -27,55 +24,37 @@ describe('uploadProfileImage', () => {
     );
   });
 
-  test('uploads via presigned URL and returns imageUrl', async () => {
+  test('uploads via API multipart and returns imageUrl', async () => {
     apiFetch.mockResolvedValueOnce({
       json: async () => ({
-        uploadUrl: 'https://s3.example.com/upload',
         imageUrl: 'https://cdn.example.com/pic.jpg',
+        key: 'profiles/u1/pic.jpg',
       }),
     });
-    (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: true, status: 200 });
 
     const file = new File(['abc'], 'pic.jpg', { type: 'image/jpeg' });
     await expect(uploadProfileImage(file)).resolves.toBe('https://cdn.example.com/pic.jpg');
 
-    expect(apiFetch).toHaveBeenCalledWith('/images/presignUpload', {
-      method: 'POST',
-      body: JSON.stringify({ contentType: 'image/jpeg' }),
-    });
-    expect(global.fetch).toHaveBeenCalledWith(
-      'https://s3.example.com/upload',
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/images/upload',
       expect.objectContaining({
-        method: 'PUT',
-        body: file,
-        headers: { 'Content-Type': 'image/jpeg' },
+        method: 'POST',
+        body: expect.any(FormData),
       })
     );
+
+    const call = apiFetch.mock.calls[0][1] as { body: FormData };
+    expect(call.body.get('file')).toBeTruthy();
   });
 
-  test('throws when presign response is incomplete', async () => {
+  test('throws when upload response is incomplete', async () => {
     apiFetch.mockResolvedValueOnce({
-      json: async () => ({ uploadUrl: 'https://s3.example.com/upload' }),
+      json: async () => ({ key: 'profiles/u1/pic.jpg' }),
     });
 
     const file = new File(['abc'], 'pic.png', { type: 'image/png' });
     await expect(uploadProfileImage(file)).rejects.toThrow(
-      'Upload preparation returned an invalid response'
-    );
-  });
-
-  test('throws when S3 PUT fails', async () => {
-    apiFetch.mockResolvedValueOnce({
-      json: async () => ({
-        uploadUrl: 'https://s3.example.com/upload',
-        imageUrl: 'https://cdn.example.com/pic.jpg',
-      }),
-    });
-    (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 403 });
-
-    const file = new File(['abc'], 'pic.webp', { type: 'image/webp' });
-    await expect(uploadProfileImage(file)).rejects.toThrow(
-      'Upload to s3.example.com failed with status 403'
+      'Upload returned an invalid response'
     );
   });
 });

@@ -92,12 +92,26 @@ async function refreshAccessToken(): Promise<boolean> {
   }
 }
 
+function buildHeaders(options: ApiFetchOptions): Headers {
+  const headers = new Headers(options.headers || undefined);
+  const isFormData =
+    typeof FormData !== 'undefined' && options.body instanceof FormData;
+
+  // FormData must set its own multipart boundary — do not force JSON.
+  if (!isFormData && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  if (isFormData) {
+    headers.delete('Content-Type');
+  }
+
+  return headers;
+}
+
 export async function apiFetch(path: string, options: ApiFetchOptions = {}): Promise<Response> {
   const normalizedPath = normalizePath(path);
-  const headers: HeadersInit = {
-    'Content-Type': 'application/json',
-    ...options.headers,
-  };
+  const headers = buildHeaders(options);
 
   let res = await fetch(`${baseURL}${normalizedPath}`, {
     ...options,

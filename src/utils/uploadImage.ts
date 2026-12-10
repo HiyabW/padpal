@@ -1,5 +1,5 @@
 import { apiFetch } from '../api/client';
-import type { PresignUploadResponse } from '../api/types';
+import type { ImageUploadResponse } from '../api/types';
 import { compressImageFile } from './compressImage';
 
 const ALLOWED_CONTENT_TYPES = new Set([
@@ -19,40 +19,30 @@ export async function uploadProfileImage(file: File): Promise<string> {
 
   const uploadFile = await compressImageFile(file);
 
-  const contentType = ALLOWED_CONTENT_TYPES.has(uploadFile.type)
-    ? uploadFile.type
-    : 'image/jpeg';
+  const body = new FormData();
+  // Normalize to Blob for environments where File isn't accepted by FormData (jsdom).
+  const blob =
+    uploadFile instanceof Blob
+      ? uploadFile
+      : new Blob([uploadFile as unknown as BlobPart], {
+          type: 'image/jpeg',
+        });
+  const filename =
+    (typeof File !== 'undefined' &&
+      uploadFile instanceof File &&
+      uploadFile.name) ||
+    'photo.jpg';
+  body.append('file', blob, filename);
 
-  const presignResponse = await apiFetch('/images/presignUpload', {
+  const uploadResponse = await apiFetch('/images/upload', {
     method: 'POST',
-    body: JSON.stringify({ contentType }),
+    body,
   });
 
-  const { uploadUrl, imageUrl } = (await presignResponse.json()) as PresignUploadResponse;
+  const { imageUrl } = (await uploadResponse.json()) as ImageUploadResponse;
 
-  if (!uploadUrl || !imageUrl) {
-    throw new Error('Upload preparation returned an invalid response');
-  }
-
-  const uploadHost = new URL(uploadUrl).host;
-
-  let uploadResponse: Response;
-  try {
-    uploadResponse = await fetch(uploadUrl, {
-      method: 'PUT',
-      body: uploadFile,
-      headers: {
-        'Content-Type': contentType,
-      },
-    });
-  } catch {
-    throw new Error(
-      `Upload to ${uploadHost} was blocked (network or CORS). Check the S3 bucket region matches AWS_REGION.`
-    );
-  }
-
-  if (!uploadResponse.ok) {
-    throw new Error(`Upload to ${uploadHost} failed with status ${uploadResponse.status}`);
+  if (!imageUrl) {
+    throw new Error('Upload returned an invalid response');
   }
 
   return imageUrl;
