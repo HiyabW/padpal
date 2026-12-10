@@ -6,19 +6,73 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
 
 :root {
-  /* --theme-feed-background-color: linear-gradient(#f2f4fc, #c1c4d1); */
-  --theme-feed-background-color: #d9ddea!important;
-  --theme-background-color-dark: #090a11;
-  --theme-primary-color: #3a8fe5;
+  /* —— Typography —— */
+  --font-brand: "DM Serif Display", serif;
+  --font-ui: "Inter", sans-serif;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 22px;
+  --text-display: 28px;
+
+  /* —— Spacing (4–48) —— */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --page-gutter: 16px;
+  --nav-height: 56px;
+
+  /* —— Icons —— */
+  --icon-sm: 20px;
+  --icon-md: 24px;
+  --icon-lg: 28px;
+  --hit-target: 44px;
+
+  /* —— Radius —— */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* —— Colors —— */
+  --color-bg-app: #fafafa;
+  --color-bg-elevated: #ffffff;
+  --color-bg-inverse: #090a11;
+  --color-text-primary: #12141c;
+  --color-text-secondary: #8e8e8e;
+  --color-text-on-dark: #dee0ec;
+  --color-brand: #3a8fe5;
+  --color-danger: #ed4956;
+  --color-success: #1b7f4a;
+  --color-border: rgba(18, 20, 28, 0.08);
+
+  /* —— Legacy aliases (compatibility) —— */
+  --theme-feed-background-color: #d9ddea !important;
+  --theme-background-color-dark: var(--color-bg-inverse);
+  --theme-primary-color: var(--color-brand);
   --theme-secondary-color: #38383857;
-  --theme-dark-mode-primary-text: #dee0ec;
+  --theme-dark-mode-primary-text: var(--color-text-on-dark);
   --theme-dark-mode-secondary-text: #e2e4eea4;
   --theme-dark-background-color: #090f13db;
   --theme-dark-background-color-2: #15212adb;
-  --theme-primary-font-family: "DM Serif Display", serif;
-  --theme-secondary-font-family: "Inter", sans-serif;
-  --bs-primary: #3a74e5;
+  --theme-primary-font-family: var(--font-brand);
+  --theme-secondary-font-family: var(--font-ui);
+  --theme-light-mode-primary-text: var(--color-text-primary);
+  --bs-primary: var(--color-brand);
   --standard-padding: 7vw;
+}
+
+@media screen and (min-width: 768px) {
+  :root {
+    --page-gutter: 24px;
+  }
 }
 
 .centeredDiv {
@@ -32,7 +86,7 @@
 }
 
 .blue {
-  color: var(--theme-primary-color);
+  color: var(--color-brand);
 }
 
 * {
@@ -47,7 +101,10 @@ html {
 }
 
 body {
-  font-family: var(--theme-secondary-font-family) !important;
+  font-family: var(--font-ui) !important;
+  font-size: var(--text-md);
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-app);
   height: 100%;
 
   #root {
@@ -56,12 +113,9 @@ body {
 }
 
 .gradient-background {
-  background: linear-gradient(149deg,#3aa5e5,#e9c18a);
+  background: linear-gradient(149deg, #3aa5e5, #e9c18a);
   background-size: 120% 120%;
   animation: gradient-animation 10s ease infinite;
-  /* background: linear-gradient(228deg, #7d91b7, #3a74e5, #142e67);
-  background-size: 180% 180%;
-  animation: gradient-animation 6s ease infinite; */
 }
 
 @keyframes gradient-animation {
@@ -77,19 +131,7 @@ body {
 }
 
 .gradient-background2 {
-  background: linear-gradient(300deg,#0f0f14,#1d647c, #478db0);
+  background: linear-gradient(300deg, #0f0f14, #1d647c, #478db0);
   background-size: 180% 180%;
   animation: gradient-animation 6s ease infinite;
-}
-
-@keyframes gradient-animation {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
 }
