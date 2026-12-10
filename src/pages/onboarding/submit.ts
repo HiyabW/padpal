@@ -43,6 +43,43 @@ export async function checkUsernameAvailable(username: string): Promise<boolean>
   return Boolean(data.available);
 }
 
+async function readApiError(
+  response: Response,
+  fallback: string
+): Promise<string> {
+  const data = (await response.json().catch(() => ({}))) as {
+    error?: { message?: string };
+    message?: string;
+  };
+  return data?.error?.message || data?.message || fallback;
+}
+
+/** KAN-59: start Twilio Verify SMS for the given phone. */
+export async function sendPhoneCode(phone: string): Promise<{ mock?: boolean }> {
+  const response = await apiFetch('/auth/phone/send-code', {
+    method: 'POST',
+    body: JSON.stringify({ phone }),
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, 'Could not send verification code'));
+  }
+
+  return (await response.json().catch(() => ({}))) as { mock?: boolean };
+}
+
+/** KAN-59: confirm SMS code and mark phone verified on the user. */
+export async function verifyPhoneCode(phone: string, code: string): Promise<void> {
+  const response = await apiFetch('/auth/phone/verify-code', {
+    method: 'POST',
+    body: JSON.stringify({ phone, code }),
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, 'Could not verify code'));
+  }
+}
+
 export async function submitSlimSurvey(answers: OnboardingAnswers): Promise<void> {
   const payload = buildSlimSurveyPayload(answers);
   const response = await apiFetch('/auth/survey', {
@@ -50,14 +87,9 @@ export async function submitSlimSurvey(answers: OnboardingAnswers): Promise<void
     body: JSON.stringify(payload),
   });
 
-  const data = (await response.json().catch(() => ({}))) as {
-    error?: { message?: string };
-    message?: string;
-  };
-
   if (!response.ok) {
     throw new Error(
-      data?.error?.message || data?.message || 'Could not save onboarding answers'
+      await readApiError(response, 'Could not save onboarding answers')
     );
   }
 }
