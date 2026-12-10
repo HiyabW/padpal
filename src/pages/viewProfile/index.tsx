@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
@@ -68,6 +68,7 @@ const ViewProfile = () => {
   const [users, setUsers] = useState<FeedUsersMap>({});
   const [loadError, setLoadError] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const loadedProfileIdRef = useRef<string | null>(null);
 
   const previewMode =
     process.env.NODE_ENV === 'development' &&
@@ -85,17 +86,23 @@ const ViewProfile = () => {
         ? String(authUser.id)
         : null;
 
+  // Use URL/auth ids — not the fetched profile — so chrome doesn't flip from
+  // "other" (back + Profile) → "own" after getUser resolves.
   const isOwnProfile = useMemo(() => {
     if (previewMode) return !previewAsOther;
-    if (!authUser?.id || !user?._id) return false;
-    return String(user._id) === String(authUser.id);
-  }, [authUser?.id, user?._id, previewMode, previewAsOther]);
+    if (!authUser?.id || !profileId) return false;
+    return String(profileId) === String(authUser.id);
+  }, [authUser?.id, profileId, previewMode, previewAsOther]);
 
-  const username = displayUsername(user);
+  const username =
+    displayUsername(user) ||
+    displayUsername(authUser as FeedUser | null) ||
+    '';
 
   useEffect(() => {
     if (previewMode) {
       const fixture = previewAsOther ? PREVIEW_OTHER : PREVIEW_OWN;
+      loadedProfileIdRef.current = String(fixture._id);
       setUser(fixture);
       setUsers({ [fixture.email]: fixture });
       setImages(PREVIEW_IMAGES);
@@ -112,7 +119,14 @@ const ViewProfile = () => {
 
     let cancelled = false;
     setLoadError(false);
-    setUser(null);
+    // Keep the previous card while refetching the same profile to avoid a
+    // skeleton flash; clear only when switching to a different id.
+    const keepCurrent = loadedProfileIdRef.current === String(profileId);
+    if (!keepCurrent) {
+      loadedProfileIdRef.current = null;
+      setUser(null);
+      setImages([]);
+    }
 
     apiFetch('/feed/getUser', {
       method: 'POST',
@@ -126,6 +140,7 @@ const ViewProfile = () => {
           setLoadError(true);
           return;
         }
+        loadedProfileIdRef.current = String(fetchedUser._id || profileId);
         setUser(fetchedUser);
         setUsers({ [fetchedUser.email]: fetchedUser });
         setImages(normalizeFeedImages(data?.images, fetchedUser.email));
@@ -153,10 +168,22 @@ const ViewProfile = () => {
     }
   }, [searchParams, isOwnProfile]);
 
+  // Avoid flashing the "other profile" back+Profile header before auth/ownership
+  // is known (that was the jumpy first paint on production).
+  const chromeMode: 'pending' | 'own' | 'other' = previewMode
+    ? previewAsOther
+      ? 'other'
+      : 'own'
+    : authLoading || !authUser?.id
+      ? 'pending'
+      : isOwnProfile
+        ? 'own'
+        : 'other';
+
   return (
     <div className="pp-view-profile">
       <header className="pp-view-profile__chrome">
-        {isOwnProfile ? (
+        {chromeMode === 'own' ? (
           <>
             <h1 className="pp-view-profile__username">
               {username || '\u00a0'}
@@ -170,7 +197,7 @@ const ViewProfile = () => {
               <SettingsOutlinedIcon />
             </button>
           </>
-        ) : (
+        ) : chromeMode === 'other' ? (
           <>
             <button
               type="button"
@@ -186,6 +213,11 @@ const ViewProfile = () => {
             <h1 className="pp-view-profile__title">
               {username || user?.name || 'Profile'}
             </h1>
+            <span className="pp-view-profile__chrome-spacer" aria-hidden />
+          </>
+        ) : (
+          <>
+            <h1 className="pp-view-profile__username">{'\u00a0'}</h1>
             <span className="pp-view-profile__chrome-spacer" aria-hidden />
           </>
         )}
