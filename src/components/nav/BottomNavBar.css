@@ -80,15 +80,10 @@
 }
 
 .pp-bottom-nav__tab svg {
-  width: 24px;
-  height: 24px;
+  width: var(--pp-icon-md);
+  height: var(--pp-icon-md);
   fill: currentColor;
   display: block;
-  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.pp-bottom-nav__tab[aria-current="page"] svg {
-  transform: scale(1.05);
 }
 
 .pp-bottom-nav__badge {

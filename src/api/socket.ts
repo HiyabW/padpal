@@ -8,6 +8,8 @@ let handlers: ChatSocketHandlers = {
   onNewMessage: null,
   onMatchCreated: null,
 };
+/** App-shell unread hint — kept separate so Chat page handlers can still own message fan-in. */
+let unreadHintHandler: ((payload: unknown) => void) | null = null;
 
 function bindSocketEvents(): void {
   if (!socket) return;
@@ -15,9 +17,10 @@ function bindSocketEvents(): void {
   socket.off('new_message');
   socket.off('match_created');
 
-  if (handlers.onNewMessage) {
-    socket.on('new_message', handlers.onNewMessage);
-  }
+  socket.on('new_message', (payload: unknown) => {
+    handlers.onNewMessage?.(payload);
+    unreadHintHandler?.(payload);
+  });
 
   if (handlers.onMatchCreated) {
     socket.on('match_created', handlers.onMatchCreated);
@@ -87,10 +90,20 @@ export function setChatSocketHandlers({
 export function clearChatSocketHandlers(): void {
   handlers.onNewMessage = null;
   handlers.onMatchCreated = null;
+  bindSocketEvents();
+}
 
+export function setChatUnreadHintHandler(
+  onUnreadHint?: ((payload: unknown) => void) | null
+): void {
+  unreadHintHandler = onUnreadHint || null;
+  bindSocketEvents();
+}
+
+export function clearChatUnreadHintHandler(): void {
+  unreadHintHandler = null;
   if (socket) {
-    socket.off('new_message');
-    socket.off('match_created');
+    bindSocketEvents();
   }
 }
 
@@ -102,9 +115,13 @@ export function updateChatSocketAuth(): void {
 }
 
 export function destroyChatSocket(): void {
-  clearChatSocketHandlers();
+  handlers.onNewMessage = null;
+  handlers.onMatchCreated = null;
+  unreadHintHandler = null;
 
   if (socket) {
+    socket.off('new_message');
+    socket.off('match_created');
     socket.disconnect();
     socket = null;
   }
