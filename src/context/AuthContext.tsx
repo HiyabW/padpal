@@ -1,16 +1,40 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { apiFetch } from '../api/client';
 
-const AuthContext = createContext({
+export type AuthUser = {
+  id?: string;
+  [key: string]: unknown;
+};
+
+type AuthContextValue = {
+  user: AuthUser | null;
+  loading: boolean;
+  isAuthenticated: boolean;
+  refreshUser: () => Promise<AuthUser | null>;
+  clearUser: () => void;
+};
+
+const AuthContext = createContext<AuthContextValue>({
   user: null,
   loading: true,
   isAuthenticated: false,
-  refreshUser: async () => {},
+  refreshUser: async () => null,
   clearUser: () => {},
 });
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+type AuthProviderProps = {
+  children: ReactNode;
+};
+
+export function AuthProvider({ children }: AuthProviderProps) {
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   const refreshUser = useCallback(async () => {
@@ -51,6 +75,6 @@ export function AuthProvider({ children }) {
   );
 }
 
-export function useAuth() {
+export function useAuth(): AuthContextValue {
   return useContext(AuthContext);
 }
