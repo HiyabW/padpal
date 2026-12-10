@@ -137,7 +137,30 @@ Follow this exact sequence for every ticket:
 7. **Open a PR** into `padpal-v2` using the mandatory PR template below
 8. **Update the Jira ticket status** to "In Review"
 9. **Merge into `padpal-v2`** only after the PR's [`typecheck` and `test` checks](https://github.com/HiyabW/padpal/actions/workflows/ci.yml) have completed successfully. Do not merge while either check is pending or failing. Do not push directly to `padpal-v2`. `npm start` is not the merge gate; those two CI jobs are.
-10. **Continue to the next assigned ticket** in the same conversation unless the user explicitly says to wait for permission
+10. **Redeploy the frontend** to Vercel (see [Vercel Deploy](#vercel-deploy) below)
+11. **Continue to the next assigned ticket** in the same conversation unless the user explicitly says to wait for permission
+
+---
+
+## Vercel Deploy
+
+**Production URL:** https://padpal-web.vercel.app  
+**Project:** `padpal-web` (team `hiyabws-projects`) · GitHub repo `HiyabW/padpal` (repoId `886355709`) · production branch `padpal-v2`
+
+Push webhooks are **not** wired yet (Vercel GitHub App is not installed on the repo). Until that is fixed, agents **must** redeploy after every merge into `padpal-v2` via Composio:
+
+1. `VERCEL_CREATE_NEW_DEPLOYMENT` with:
+   - `name` / project: `padpal-web`
+   - `teamId`: `team_25HntX8Xd4DF6WJXAlu8jprf`
+   - `target`: `production`
+   - `gitSource`: `{ "type": "github", "repoId": "886355709", "ref": "padpal-v2" }`
+   - account: connected Vercel Composio account
+2. Poll `VERCEL_GET_DEPLOYMENT` until `readyState` is `READY` or `ERROR`
+3. Confirm https://padpal-web.vercel.app serves the new build
+
+Build settings live in `vercel.json` (`npm run build:prod` → `dist`, `PUBLIC_URL=/`, `REACT_APP_API_URL`).
+
+**To enable true push auto-deploys later:** install the [Vercel GitHub App](https://github.com/apps/vercel) on `HiyabW/padpal`, then link the repo to `padpal-web` with production branch `padpal-v2`. Keep the Composio redeploy step until that link is confirmed.
 
 ---
 

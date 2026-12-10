@@ -58,7 +58,9 @@ Docs live in Confluence ([Engineering](https://padpal.atlassian.net/wiki/spaces/
 4. Implement only the scoped change with atomic commits
 5. Push branch and open PR using the mandatory template in `WORKFLOW.md`
 6. Update Jira ticket to "In Review"
-7. Merge into `padpal-v2` only after `typecheck` and `test` are green. Do not merge on a pending or failing check, and do not push directly to `padpal-v2`. Then continue to the next assigned ticket unless the user explicitly says to wait
+7. Merge into `padpal-v2` only after `typecheck` and `test` are green. Do not merge on a pending or failing check, and do not push directly to `padpal-v2`
+8. Redeploy frontend via Composio `VERCEL_CREATE_NEW_DEPLOYMENT` to project `padpal-web` from `padpal-v2` (see `WORKFLOW.md` → Vercel Deploy); poll until READY at https://padpal-web.vercel.app
+9. Continue to the next assigned ticket unless the user explicitly says to wait
 
 ## Reference Files
 

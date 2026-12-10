@@ -9,6 +9,7 @@ PadPal is a React roommate-matching app (swipe UI, identity verification, chat).
 - Commit: `<type>(<scope>): <short description> [KAN-XXX]`. Types: `feat`, `fix`, `perf`, `refactor`, `chore`, `docs`.
 - Do not refactor, clean up, or fix anything outside that ticket.
 - After the PR is open and the ticket is **In Review**, merge into `padpal-v2` only after the PR's `typecheck` and `test` checks have finished and passed, then continue to the next assigned ticket unless the user explicitly says to wait. A pending check is not a pass. Do not push commits directly to `padpal-v2`. CI: https://github.com/HiyabW/padpal/actions/workflows/ci.yml
+- After every merge into `padpal-v2`, redeploy the frontend with Composio (`VERCEL_CREATE_NEW_DEPLOYMENT` → project `padpal-web`, ref `padpal-v2`) and poll until READY. Live URL: https://padpal-web.vercel.app. Details in `WORKFLOW.md` → Vercel Deploy.
 - Open Phase 0 work (marketing, Rooms, safety) outranks Phase 2–3. Phase 1 is already on `padpal-v2`. Native push is [KAN-47](https://padpal.atlassian.net/browse/KAN-47).
 
 ## Before changing code
