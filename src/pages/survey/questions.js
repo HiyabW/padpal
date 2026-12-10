@@ -167,6 +167,18 @@ export const surveyQuestions = [
     placeholder: "Bio"
   },
   {
+    id: 19,
+    text: "My biggest hear me out... 🌶️",
+    subtext: "Answer this required fun question — it shows on your profile between photos.",
+    label: "signupPrompt",
+    type: "text",
+    placeholder: "e.g. pineapple on pizza is elite",
+    promptId: "hear-me-out",
+    promptEmoji: "🌶️",
+    promptText: "My biggest hear me out...",
+    required: true,
+  },
+  {
     id: 18,
     "text": "Build your feed with pictures.",
     label: "pictures",
