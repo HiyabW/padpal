@@ -4,14 +4,14 @@ Replaces the legacy 16-step MUI survey for new signups.
 
 ## Flow
 
-1. Birthday → age  
-2. Age preferences (range)  
-3. Gender  
-4. Gender preferences  
-5. City (+ Locate me)  
-6. Budget (range)  
-7. `@username` (uniqueness checked)  
-8. Phone  
+1. `@username` (uniqueness checked)  
+2. Phone  
+3. Birthday → age  
+4. Age preferences (range)  
+5. Gender  
+6. Gender preferences  
+7. City (+ Locate me)  
+8. Budget (range)  
 
 Lifestyle fields stay in Settings / edit profile.
 

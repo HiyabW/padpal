@@ -15,6 +15,19 @@ describe('slim onboarding steps (KAN-11)', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  test('starts with username then phone before preference steps (KAN-58)', () => {
+    expect(ONBOARDING_STEPS.map((step) => step.id)).toEqual([
+      'username',
+      'phone',
+      'age',
+      'agePreferences',
+      'gender',
+      'genderPreferences',
+      'city',
+      'budget',
+    ]);
+  });
+
   test('computes age and birthday display', () => {
     const birthday = new Date(2000, 3, 9);
     expect(formatBirthdayDisplay(birthday)).toBe('04 / 09 / 2000');

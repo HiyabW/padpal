@@ -1,10 +1,23 @@
 import type { OnboardingStep } from './types';
 
 /**
- * Slim onboarding order for KAN-11.
+ * Slim onboarding order (KAN-11, reorder KAN-58).
+ * Identity first (username, phone), then preference steps.
  * Birthday / gender / city have mockups; remaining steps share the same chrome.
  */
 export const ONBOARDING_STEPS: OnboardingStep[] = [
+  {
+    id: 'username',
+    kind: 'username',
+    title: 'Pick a username',
+    subtitle: 'This is how other PadPals will find you.',
+  },
+  {
+    id: 'phone',
+    kind: 'phone',
+    title: "What's your phone number?",
+    subtitle: 'Used later for SMS invites — never shown publicly.',
+  },
   {
     id: 'age',
     kind: 'birthday',
@@ -40,18 +53,6 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     kind: 'budget',
     title: "What's your monthly budget?",
     subtitle: 'Set a rent range in USD.',
-  },
-  {
-    id: 'username',
-    kind: 'username',
-    title: 'Pick a username',
-    subtitle: 'This is how other PadPals will find you.',
-  },
-  {
-    id: 'phone',
-    kind: 'phone',
-    title: "What's your phone number?",
-    subtitle: 'Used later for SMS invites — never shown publicly.',
   },
 ];
 
