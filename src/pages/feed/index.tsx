@@ -116,7 +116,7 @@ const Feed = () => {
         })
         .catch((err) => {
           console.log(err);
-          setFeedError("Couldn't load candidates. Pull to refresh or try again.");
+          setFeedError("Couldn't load candidates. Refresh the page or try again.");
           setLoaded(true);
         });
 
