@@ -2,8 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import HomeIcon from '@mui/icons-material/Home';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
-import GroupsIcon from '@mui/icons-material/Groups';
-import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import ChatBubbleIcon from '@mui/icons-material/ChatBubble';
 import ChatBubbleOutlinedIcon from '@mui/icons-material/ChatBubbleOutlined';
 import PersonIcon from '@mui/icons-material/Person';
@@ -11,7 +9,7 @@ import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import { useAuth } from '../../context/AuthContext';
 import './BottomNavBar.css';
 
-type TabId = 'home' | 'rooms' | 'chat' | 'profile';
+type TabId = 'home' | 'chat' | 'profile';
 
 type TabConfig = {
   id: TabId;
@@ -22,7 +20,6 @@ type TabConfig = {
 
 const TABS: TabConfig[] = [
   { id: 'home', label: 'Home', path: '/feed', match: (p) => p === '/feed' },
-  { id: 'rooms', label: 'Rooms', path: '/rooms', match: (p) => p === '/rooms' },
   { id: 'chat', label: 'Chat', path: '/chat', match: (p) => p === '/chat' },
   {
     id: 'profile',
@@ -37,7 +34,6 @@ const ICONS: Record<
   { filled: typeof HomeIcon; outlined: typeof HomeOutlinedIcon }
 > = {
   home: { filled: HomeIcon, outlined: HomeOutlinedIcon },
-  rooms: { filled: GroupsIcon, outlined: GroupsOutlinedIcon },
   chat: { filled: ChatBubbleIcon, outlined: ChatBubbleOutlinedIcon },
   profile: { filled: PersonIcon, outlined: PersonOutlineIcon },
 };
