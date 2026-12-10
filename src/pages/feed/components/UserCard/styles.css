@@ -186,10 +186,10 @@
   line-height: 1;
 }
 
-.pp-user-card__hero-meta-row {
+.pp-user-card__hero-meta {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--pp-space-3);
   width: 100%;
 }
@@ -197,7 +197,7 @@
 .pp-user-card__identity {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.65rem;
   min-width: 0;
 }
 
@@ -249,16 +249,18 @@
 .pp-user-card__socials {
   display: flex;
   align-items: center;
-  gap: var(--pp-space-2);
+  justify-content: flex-end;
+  gap: var(--pp-space-3);
   flex-shrink: 0;
+  width: 100%;
 }
 
 .pp-user-card__social {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.85rem;
+  height: 2.85rem;
   padding: 0;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.34);
@@ -274,8 +276,8 @@
 
 .pp-user-card__social svg {
   display: block;
-  width: 1.7rem;
-  height: 1.7rem;
+  width: 2rem;
+  height: 2rem;
   flex-shrink: 0;
 }
 
@@ -342,7 +344,9 @@
 }
 
 .pp-user-card__section {
-  padding: 1.75rem 1.75rem var(--pp-space-6);
+  padding: 3.5rem 3.5rem calc(var(--pp-space-6) * 2);
+  min-height: 12rem;
+  box-sizing: border-box;
 }
 
 .pp-user-card__section-head {
@@ -377,6 +381,7 @@
 
 .pp-user-card__bio {
   margin: 0 0 var(--pp-space-5);
+  min-height: 4.5rem;
   color: #111;
   font-family: var(--pp-font-body);
   font-size: clamp(1.2rem, 5vw, 1.5rem);
@@ -386,7 +391,9 @@
 }
 
 .pp-user-card__prompt {
-  padding: 1.75rem 1.75rem var(--pp-space-6);
+  padding: 3.5rem 3.5rem calc(var(--pp-space-6) * 2);
+  min-height: 12rem;
+  box-sizing: border-box;
   background: var(--pp-color-bg-surface);
 }
 
@@ -414,6 +421,7 @@
 
 .pp-user-card__prompt-answer {
   margin: 0;
+  min-height: 4.5rem;
   color: #111;
   font-family: var(--pp-font-body);
   font-size: clamp(1.2rem, 5vw, 1.5rem);

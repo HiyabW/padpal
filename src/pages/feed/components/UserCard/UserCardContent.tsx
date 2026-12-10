@@ -242,7 +242,24 @@ function UserCardContent({
               <span className="pp-user-card__badge">New here</span>
             ) : null}
 
-            <div className="pp-user-card__hero-meta-row">
+            <div className="pp-user-card__hero-meta">
+              {socials.length > 0 ? (
+                <div className="pp-user-card__socials">
+                  {socials.map((s) => (
+                    <a
+                      key={s.key}
+                      className="pp-user-card__social"
+                      href={s.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={s.label}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <SocialIcon kind={s.key} />
+                    </a>
+                  ))}
+                </div>
+              ) : null}
               <div className="pp-user-card__identity">
                 <h2 className="pp-user-card__name">
                   {nameLine}
@@ -264,23 +281,6 @@ function UserCardContent({
                   </p>
                 ) : null}
               </div>
-              {socials.length > 0 ? (
-                <div className="pp-user-card__socials">
-                  {socials.map((s) => (
-                    <a
-                      key={s.key}
-                      className="pp-user-card__social"
-                      href={s.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={s.label}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <SocialIcon kind={s.key} />
-                    </a>
-                  ))}
-                </div>
-              ) : null}
             </div>
 
             {hasCommon ? (
