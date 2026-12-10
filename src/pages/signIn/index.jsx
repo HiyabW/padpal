@@ -20,8 +20,8 @@ import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import Alert from "@mui/material/Alert";
 import MobileIntro from "./components/MobileIntro";
 import IconButton from "@mui/material/IconButton";
-import CircularProgress from "@mui/material/CircularProgress"
 import { apiFetch } from "../../utils/apiFetch";
+import { SignInSkeleton } from "../../components/skeleton";
 
 const Card = styled(MuiCard)(({ theme }) => ({
   display: "flex",
@@ -314,15 +314,7 @@ function SignIn() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: window.innerWidth <= 900 ? 2.1 : 0.6, ease: "easeInOut" }}
                 >
-                  {isLoading &&
-
-                    <CircularProgress
-                      className="text-center"
-                      size="10rem"
-                      style={{ color: "white", marginBottom: "2rem", marginLeft: "25%" }}
-                      sx={{
-                        "--CircularProgress-thickness": "24px",
-                      }} />}
+                  {isLoading && <SignInSkeleton />}
                   {!isLoading && <Card variant="outlined" className="signInCard">
                     {error && (
                       <div sx={{ width: "50%" }}>

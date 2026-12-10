@@ -28,6 +28,7 @@ import SurveyFacialVerification from "./components/surveyFacialVerification";
 import { Player } from '@lordicon/react'; // Import the Player component
 const questionnaireIcon = require(`${process.env.PUBLIC_URL}/public/animatedIcons/questionnaire.json`);
 import * as faceapi from "face-api.js";
+import { SurveySaveSkeleton } from "../../components/skeleton";
 
 const Card = styled(MuiCard)(({ theme }) => ({
   display: "flex",
@@ -530,32 +531,7 @@ const Survey = () => {
               </motion.div>
             </>
           )}
-          {progress === 100 && (
-            <motion.div
-              initial={{ opacity: 0, y: 50 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: "easeInOut" }}
-              style={{
-                textAlign: "center",
-                width: "100%",
-                height: "100%",
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <div sx={{ height: "100%" }}>
-                <CircularProgress
-                  size="10rem"
-                  style={{ color: "white", marginBottom: "2rem" }}
-                  sx={{
-                    "--CircularProgress-thickness": "24px",
-                  }}
-                />
-                {/* <h1 className="loadingText">Saving user data...</h1> */}
-              </div>
-            </motion.div>
-          )}
+          {progress === 100 && <SurveySaveSkeleton />}
         </>
       )}
     </div>
