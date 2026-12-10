@@ -1049,7 +1049,7 @@ function ProfileSettingsSheet({
             <input
               ref={photoInputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/*,.heic,.heif,image/heic,image/heif"
               className="pp-profile-settings__photo-file-input"
               onChange={handleAddPhoto}
             />

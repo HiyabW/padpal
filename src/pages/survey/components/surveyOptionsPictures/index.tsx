@@ -130,7 +130,7 @@ const SurveyOptionsPictures = ({
             <AddCircleOutlineIcon className="addImageIcon" fontSize="large" />
             <VisuallyHiddenInput
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/*,.heic,.heif,image/heic,image/heif"
               onChange={(e) => updateAnswer(e, imageNumber)}
               className="picturesSurvey"
             />
