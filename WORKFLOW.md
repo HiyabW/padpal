@@ -1,6 +1,6 @@
 # PadPal v2 — Engineering Workflow
 
-**Version:** 1.0 | **Last Updated:** May 10, 2026  
+**Version:** 1.1 | **Last Updated:** Dec 9, 2026  
 **Scope:** All development on the `padpal` (frontend) and `palpal-api` (backend) repositories  
 
 ---
@@ -32,6 +32,7 @@ Always read `AUDIT.md` and the [product requirements](https://padpal.atlassian.n
 - **DO NOT** bundle changes from multiple tickets into one branch or PR
 - **ONLY** work within the scope of the current Jira ticket
 - **CONTINUE by default** after a PR is opened — merge into `padpal-v2` only after that PR's `typecheck` and `test` checks have finished and passed, then start the next assigned ticket in the same conversation unless the user explicitly says to wait. A pending check is not a pass. Do not push commits directly to `padpal-v2`
+- **NEVER claim done** on a production / Vercel bugfix until **you** have exercised the live deployment yourself (login + the broken path on https://padpal-web.vercel.app or the relevant API host) and confirmed the user-visible fix. CI green, a merged PR, a “READY” deploy, or a curl that only hits a related endpoint is **not** enough. If the fix is not on production yet, say that — do not imply the site is fixed.
 
 ---
 
@@ -138,7 +139,8 @@ Follow this exact sequence for every ticket:
 8. **Update the Jira ticket status** to "In Review"
 9. **Merge into `padpal-v2`** only after the PR's [`typecheck` and `test` checks](https://github.com/HiyabW/padpal/actions/workflows/ci.yml) have completed successfully. Do not merge while either check is pending or failing. Do not push directly to `padpal-v2`. `npm start` is not the merge gate; those two CI jobs are.
 10. **Redeploy the frontend** to Vercel (see [Vercel Deploy](#vercel-deploy) below)
-11. **Continue to the next assigned ticket** in the same conversation unless the user explicitly says to wait for permission
+11. **Verify on the live deployment yourself** before reporting the ticket done (see STRICT RULES)
+12. **Continue to the next assigned ticket** in the same conversation unless the user explicitly says to wait for permission
 
 ---
 
@@ -156,7 +158,8 @@ Push webhooks are **not** wired yet (Vercel GitHub App is not installed on the r
    - `gitSource`: `{ "type": "github", "repoId": "886355709", "ref": "padpal-v2" }`
    - account: connected Vercel Composio account
 2. Poll `VERCEL_GET_DEPLOYMENT` until `readyState` is `READY` or `ERROR`
-3. Confirm https://padpal-web.vercel.app serves the new build
+3. Confirm https://padpal-web.vercel.app serves the new build (check the commit SHA / deployment id matches what you merged)
+4. **Smoke-test the live site yourself** for the bug you fixed (browser or authenticated API flow). Do not tell the user the deploy is fixed until that smoke test passes.
 
 Build settings live in `vercel.json` (`npm run build:prod` → `dist`, `PUBLIC_URL=/`, `REACT_APP_API_URL=/api`). Production uses a same-origin `/api/*` rewrite to `https://padpal-api.vercel.app/*` so auth cookies are first-party on `padpal-web.vercel.app`.
 

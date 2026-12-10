@@ -53,13 +53,21 @@ describe('apiFetch', () => {
 
     expect(res.ok).toBe(true);
     expect(global.fetch).toHaveBeenCalledWith(
-      `${baseURL}/feed/`,
+      `${baseURL}/feed`,
       expect.objectContaining({
         method: 'POST',
         credentials: 'include',
         headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
       })
     );
+  });
+
+  test('strips trailing slashes so same-origin /api proxies do not 405', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce(mockResponse({ ok: true }));
+
+    await apiFetch('/feed/');
+
+    expect(global.fetch).toHaveBeenCalledWith(`${baseURL}/feed`, expect.any(Object));
   });
 
   test('normalizes paths without a leading slash', async () => {
@@ -99,7 +107,7 @@ describe('apiFetch', () => {
       .mockResolvedValueOnce(mockResponse({ ok: true, status: 200 })) // refresh
       .mockResolvedValueOnce(mockResponse({ ok: true, status: 200 })); // retry
 
-    const res = await apiFetch('/feed/');
+    const res = await apiFetch('/feed');
 
     expect(res.ok).toBe(true);
     expect(global.fetch).toHaveBeenCalledTimes(3);
@@ -117,7 +125,7 @@ describe('apiFetch', () => {
       .mockResolvedValueOnce(mockResponse({ ok: false, status: 401 }))
       .mockResolvedValueOnce(mockResponse({ ok: false, status: 401 })); // refresh fails
 
-    const res = await apiFetch('/feed/');
+    const res = await apiFetch('/feed');
 
     expect(res.status).toBe(401);
     expect(appNavigate).toHaveBeenCalledWith('/', { replace: true });
@@ -148,7 +156,7 @@ describe('apiFetch', () => {
       name: 'ApiError',
       message: 'boom',
       status: 500,
-      path: '/feed/',
+      path: '/feed',
     } satisfies Partial<ApiError>);
   });
 });

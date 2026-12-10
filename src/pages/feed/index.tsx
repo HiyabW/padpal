@@ -66,6 +66,7 @@ const Feed = () => {
     process.env.NODE_ENV === "development" && searchParams.get("preview") === "1";
   const { loading, isAuthenticated } = useAuth();
   const [loaded, setLoaded] = React.useState(false);
+  const [feedError, setFeedError] = React.useState<string | null>(null);
   const [users, setUsers] = React.useState<FeedUsersMap>({});
   const [images, setImages] = React.useState<FeedImagesMap>({});
   const [match, setMatch] = React.useState<MatchPreview | null>(null);
@@ -99,21 +100,24 @@ const Feed = () => {
       return;
     }
     if (isAuthenticated) {
+      setFeedError(null);
       apiFetch("/feed/", {
         method: "POST",
         body: JSON.stringify({}),
       })
         .then((response) => response.json())
         .then((data) => {
-          setUsers(data["compatibleUsers"]);
+          setUsers(data["compatibleUsers"] ?? {});
           if (Cookies.get("needsOnboarding")) {
             setOpen(true);
           }
-          setImages(data["images"]);
+          setImages(data["images"] ?? {});
           setLoaded(true);
         })
         .catch((err) => {
           console.log(err);
+          setFeedError("Couldn't load candidates. Refresh the page or try again.");
+          setLoaded(true);
         });
 
       apiFetch("/feed/getUser", {
@@ -244,6 +248,13 @@ const Feed = () => {
                 />
                 <h1>Gathering Candidates...</h1>
               </motion.div>
+            }
+            emptySlot={
+              feedError ? (
+                <div className="pp-feed-stack__empty" style={{ textAlign: "center" }}>
+                  <h1 className="pp-feed-stack__empty-title">{feedError}</h1>
+                </div>
+              ) : undefined
             }
             renderCard={(item, meta) => (
               <UserCard
