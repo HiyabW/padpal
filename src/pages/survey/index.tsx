@@ -31,11 +31,12 @@ import SurveyFacialVerification from "./components/surveyFacialVerification";
 import { compareFaces } from "./components/surveyFacialVerification/compareFaces";
 import { Player, type Player as LordiconPlayer } from '@lordicon/react';
 import questionnaireIcon from "../../assets/animatedIcons/questionnaire.json";
-import type {
-  SurveyAnswerValue,
-  SurveyAnswers,
-  SurveyQuestion,
-  SliderRangeAnswer,
+import {
+  stringsFromAnswer,
+  type SurveyAnswerValue,
+  type SurveyAnswers,
+  type SurveyQuestion,
+  type SliderRangeAnswer,
 } from "../../types/survey";
 
 const Card = styled(MuiCard)(({ theme }) => ({
@@ -335,10 +336,7 @@ const Survey = () => {
         apiFetch("/images/addImages", {
           method: "POST",
           body: JSON.stringify({
-            images: (Array.isArray(addedUserAnswers["pictures"])
-              ? addedUserAnswers["pictures"]
-              : []
-            ).filter(Boolean),
+            images: stringsFromAnswer(addedUserAnswers["pictures"]).filter(Boolean),
           }),
         })
           .then((response) => response.json())

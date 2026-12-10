@@ -1,7 +1,7 @@
 import * as React from "react";
 import Button from "@mui/material/Button";
 import ButtonGroup from "@mui/material/ButtonGroup";
-import type { SurveyAnswerValue } from "../../../../../types/survey";
+import { stringsFromAnswer, type SurveyAnswerValue } from "../../../../../types/survey";
 
 type SelectOptionButtonsProps = {
   option: string;
@@ -15,9 +15,7 @@ export default function SelectOptionButtons({
   setCurrSelectedAnswer,
 }: SelectOptionButtonsProps) {
   const removeOptionFromSelectedAnswer = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const current = Array.isArray(currSelectedAnswer)
-      ? currSelectedAnswer.filter((item): item is string => typeof item === "string")
-      : [];
+    const current = stringsFromAnswer(currSelectedAnswer);
     const currSelectedAnswerTemp = current.filter(
       (item) => item !== e.currentTarget.value
     );

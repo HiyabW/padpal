@@ -6,6 +6,7 @@ import cities from "./cities";
 import hobbies from "./hobbies";
 import Box from "@mui/material/Box";
 import SelectOptionButtons from "./components/selectOptionButtons";
+import { stringsFromAnswer } from "../../../../types/survey";
 import type { SurveyQuestionControlProps } from "../../../../types/surveyComponents";
 
 type SelectOption = { label: string; iconHex?: string };
@@ -17,9 +18,7 @@ const SurveyOptionsSelect = ({
   currSelectedAnswer,
   setCurrSelectedAnswer,
 }: SurveyQuestionControlProps) => {
-  const selectedValues = Array.isArray(currSelectedAnswer)
-    ? currSelectedAnswer.filter((item): item is string => typeof item === "string")
-    : [];
+  const selectedValues = stringsFromAnswer(currSelectedAnswer);
 
   const updateAnswer = (
     _event: React.SyntheticEvent,

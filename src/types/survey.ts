@@ -31,6 +31,14 @@ export type SurveyAnswerValue =
 
 export type SurveyAnswers = Record<string, SurveyAnswerValue>;
 
+export function stringsFromAnswer(value: SurveyAnswerValue | undefined): string[] {
+  if (!Array.isArray(value)) return [];
+  // Array.isArray leaves a union of array types, whose filter overloads are not mutually callable.
+  return (value as readonly unknown[]).filter(
+    (item): item is string => typeof item === "string"
+  );
+}
+
 export type ProfileFieldPayload = {
   age?: string;
   agePreferences?: number[];
