@@ -4,9 +4,7 @@ import { apiFetch } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import MuiCard from "@mui/material/Card";
 import styled from "@mui/material/styles/styled";
-import { motion } from "framer-motion";
 import Button from "@mui/material/Button";
-import CircularProgress from "@mui/material/CircularProgress";
 import SurveyOptionsPictures from "./components/surveyOptionsPictures";
 import "./styles.css";
 import SurveyOptionsDatePicker from "./components/surveyOptionsDatePicker";
@@ -15,6 +13,7 @@ import SurveyOptionsCheckboxes from "./components/surveyOptionsCheckboxes";
 import Box from "@mui/joy/Box";
 import Grid from "@mui/material/Grid2";
 import Divider from "@mui/material/Divider";
+import { EditProfileSkeleton } from "../../components/skeleton";
 import type { ProfileImages, ProfileUser } from "../../types/profile";
 
 const EditProfile = () => {
@@ -280,31 +279,7 @@ const EditProfile = () => {
           </div>
         </Card>
       )}
-      {isLoading && (
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: "easeInOut" }}
-          style={{
-            textAlign: "center",
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <div>
-            <CircularProgress
-              size="10rem"
-              style={{ color: "white", marginBottom: "2rem" }}
-              sx={{
-                "--CircularProgress-thickness": "24px",
-              }}
-            />
-          </div>
-        </motion.div>
-      )}
+      {isLoading && <EditProfileSkeleton />}
       {!loading && !isAuthenticated && (
         <div className="centeredDiv">Session expired, please log back in.</div>
       )}
