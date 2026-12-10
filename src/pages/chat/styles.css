@@ -40,37 +40,6 @@
   padding: var(--pp-space-5) var(--pp-space-8) var(--pp-space-2);
 }
 
-.Chat__back,
-.Chat__roomBack {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  margin: 0 0 0 calc(var(--pp-space-2) * -1);
-  padding: 0;
-  border: 0;
-  border-radius: var(--pp-radius-full);
-  background: transparent;
-  color: var(--pp-color-text-primary);
-  cursor: pointer;
-}
-
-.Chat__back:hover,
-.Chat__back:focus-visible,
-.Chat__roomBack:hover,
-.Chat__roomBack:focus-visible {
-  background: var(--pp-color-bg-elevated);
-  outline: none;
-}
-
-.Chat__back svg,
-.Chat__roomBack svg {
-  font-size: 1.75rem;
-  width: 1.75rem;
-  height: 1.75rem;
-}
-
 .Chat__title {
   margin: 0;
   font-size: var(--pp-text-2xl);
@@ -88,7 +57,7 @@
 }
 
 .Chat__room {
-  padding: var(--pp-space-3) var(--pp-space-5) var(--pp-space-4);
+  padding: var(--pp-space-3) var(--pp-space-5) 0;
 }
 
 .Chat__loading,

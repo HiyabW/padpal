@@ -35,9 +35,27 @@ export function sortThreads(
   );
 }
 
-/** Match with no usable message yet — belongs in the new-matches strip, not as a duplicate inbox row signal. */
+/** Match with no usable message yet — belongs in the new-matches strip, not the inbox list. */
 export function isNewMatchThread(thread: ChatThread): boolean {
   return !getLatestPreview(thread).trim();
+}
+
+/** Inbox rows with messages only (New Matches stay in the strip). */
+export function isInboxThread(thread: ChatThread): boolean {
+  return !isNewMatchThread(thread);
+}
+
+/**
+ * Prefer API unread fields (KAN-102). Fallback to explicit client override.
+ */
+export function isThreadUnread(
+  thread: ChatThread,
+  clientUnread = false
+): boolean {
+  if (isNewMatchThread(thread)) return false;
+  if (typeof thread.hasUnread === 'boolean') return thread.hasUnread;
+  if (typeof thread.unreadCount === 'number') return thread.unreadCount > 0;
+  return clientUnread;
 }
 
 export function formatThreadTime(thread: ChatThread, nowMs = Date.now()): string {

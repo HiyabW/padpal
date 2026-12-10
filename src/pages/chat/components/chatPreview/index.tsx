@@ -1,13 +1,18 @@
 import React from 'react';
 import './styles.css';
 import type { ChatThread } from '../../../../types/chat';
-import { formatThreadTime, getLatestPreview } from '../../threadHelpers';
+import {
+  formatThreadTime,
+  getLatestPreview,
+  isThreadUnread,
+} from '../../threadHelpers';
 
 type ChatPreviewProps = {
   userId: string;
   user: ChatThread;
   selectedUser?: ChatThread;
   justSent: string | null;
+  unread?: boolean;
   setSelectedUser: React.Dispatch<React.SetStateAction<string | false>>;
   setCurrViewMobile: React.Dispatch<React.SetStateAction<string>>;
 };
@@ -17,6 +22,7 @@ const ChatPreview = ({
   user,
   selectedUser,
   justSent,
+  unread = false,
   setSelectedUser,
   setCurrViewMobile,
 }: ChatPreviewProps) => {
@@ -30,9 +36,19 @@ const ChatPreview = ({
       ? justSent
       : getLatestPreview(user);
   const timeLabel = formatThreadTime(user);
+  const showUnread = isThreadUnread(user, unread);
 
   return (
-    <button type="button" className="ChatPreview" onClick={handleClick}>
+    <button
+      type="button"
+      className={`ChatPreview${showUnread ? ' is-unread' : ''}`}
+      onClick={handleClick}
+      aria-label={
+        showUnread
+          ? `${user?.name || 'Chat'}, unread`
+          : user?.name || 'Open chat'
+      }
+    >
       <img
         className="ChatPreview__avatar"
         src={user?.pfp}
@@ -49,6 +65,9 @@ const ChatPreview = ({
           {preview ? preview : 'Start new chat!'}
         </span>
       </span>
+      {showUnread ? (
+        <span className="ChatPreview__unreadDot" aria-hidden="true" />
+      ) : null}
     </button>
   );
 };

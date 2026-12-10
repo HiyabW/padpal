@@ -15,6 +15,9 @@ export type ChatThread = {
   pfp?: string;
   sortedMessages?: ChatMessage[] | Record<string, ChatMessage>;
   hasMore?: boolean;
+  /** From KAN-102 API when available. */
+  hasUnread?: boolean;
+  unreadCount?: number;
   [key: string]: unknown;
 };
 

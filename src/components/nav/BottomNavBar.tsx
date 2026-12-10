@@ -75,6 +75,15 @@ function BottomNavBar({ showChatBadge = false }: BottomNavBarProps) {
   }
 
   function handleTabClick(tab: TabConfig) {
+    // Re-tapping Chat while already there returns to the matches list (no room back chevron).
+    if (tab.id === 'chat' && activeTab === 'chat') {
+      navigate('/chat', {
+        replace: true,
+        state: { chatListResetAt: Date.now() },
+      });
+      triggerSpring();
+      return;
+    }
     if (tab.id === activeTab) return;
     if (tab.id === 'profile') {
       if (!user?.id) return;

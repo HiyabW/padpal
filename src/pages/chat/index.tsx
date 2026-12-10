@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import './styles.css';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import ChatPreview from './components/chatPreview';
@@ -10,11 +10,14 @@ import {
   clearChatSocketHandlers,
   setChatSocketHandlers,
 } from '../../api/socket';
-import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import { ChatSkeleton } from '../../components/skeleton';
 import type { ChatMessage, ChatThread, ChatsResponse } from '../../types/chat';
 import { PREVIEW_CHATS } from './previewData';
-import { isNewMatchThread, sortThreads } from './threadHelpers';
+import {
+  isInboxThread,
+  isNewMatchThread,
+  sortThreads,
+} from './threadHelpers';
 
 const CHAT_MESSAGE_LIMIT = 25;
 
@@ -113,6 +116,7 @@ function appendMessageToData(
 
 const Chat = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const previewMode =
     process.env.NODE_ENV === 'development' &&
@@ -125,7 +129,13 @@ const Chat = () => {
   const [isLoaded, setIsLoaded] = React.useState(false);
   const [justSent, setJustSent] = React.useState<string | null>(null);
   const [currViewMobile, setCurrViewMobile] = React.useState('ChatPreview');
+  /** Session unread until KAN-102 persists last-read on the API. */
+  const [clientUnreadKeys, setClientUnreadKeys] = React.useState<Set<string>>(
+    () => new Set()
+  );
   const deepLinkAppliedRef = useRef(false);
+  const selectedUserRef = useRef<string | false>(false);
+  selectedUserRef.current = selectedUser;
 
   const fetchData = useCallback(async () => {
     if (!isAuthenticated) return;
@@ -144,12 +154,64 @@ const Chat = () => {
     }
   }, [isAuthenticated]);
 
+  const markThreadRead = useCallback(
+    (threadKey: string) => {
+      setClientUnreadKeys((prev) => {
+        if (!prev.has(threadKey)) return prev;
+        const next = new Set(prev);
+        next.delete(threadKey);
+        return next;
+      });
+      setData((prev) => {
+        if (!prev?.messages?.[threadKey]) return prev;
+        return {
+          ...prev,
+          messages: {
+            ...prev.messages,
+            [threadKey]: {
+              ...prev.messages[threadKey],
+              hasUnread: false,
+              unreadCount: 0,
+            },
+          },
+        };
+      });
+      if (previewMode) return;
+      const partnerId = threadKey;
+      void apiFetch('/chat/markRead', {
+        method: 'POST',
+        body: JSON.stringify({ partnerId }),
+      }).catch(() => {
+        /* KAN-102 endpoint may not exist yet */
+      });
+    },
+    [previewMode]
+  );
+
   const handleIncomingMessage = useCallback(
     (message: ChatMessage) => {
       setData((prev) => appendMessageToData(prev, message, myId));
       setJustSent(null);
+      const partnerId = findPartnerId(message, myId);
+      const openKey = selectedUserRef.current;
+      const isOpen =
+        openKey &&
+        (String(openKey) === partnerId ||
+          String(data?.messages?.[String(openKey)]?.id) === partnerId);
+      if (
+        !isOpen &&
+        String(message.from) !== String(myId) &&
+        partnerId
+      ) {
+        setClientUnreadKeys((prev) => {
+          if (prev.has(partnerId)) return prev;
+          const next = new Set(prev);
+          next.add(partnerId);
+          return next;
+        });
+      }
     },
-    [myId]
+    [myId, data?.messages]
   );
 
   const handleOutgoingMessage = useCallback(
@@ -218,10 +280,23 @@ const Chat = () => {
     () => threads.filter(([, thread]) => isNewMatchThread(thread)),
     [threads]
   );
+  const inboxThreads = useMemo(
+    () => threads.filter(([, thread]) => isInboxThread(thread)),
+    [threads]
+  );
 
   useEffect(() => {
     deepLinkAppliedRef.current = false;
   }, [deepLinkUserId]);
+
+  useEffect(() => {
+    const resetAt = (location.state as { chatListResetAt?: number } | null)
+      ?.chatListResetAt;
+    if (!resetAt) return;
+    setCurrViewMobile('ChatPreview');
+    setSelectedUser(false);
+    setJustSent(null);
+  }, [location.state]);
 
   useEffect(() => {
     if (!deepLinkUserId || !messages || deepLinkAppliedRef.current) return;
@@ -237,12 +312,17 @@ const Chat = () => {
     deepLinkAppliedRef.current = true;
     setSelectedUser(match[0]);
     setCurrViewMobile('ChatRoomGrid');
-  }, [deepLinkUserId, messages]);
+    markThreadRead(match[0]);
+  }, [deepLinkUserId, messages, markThreadRead]);
 
-  const openThread = useCallback((key: string) => {
-    setSelectedUser(key);
-    setCurrViewMobile('ChatRoomGrid');
-  }, []);
+  const openThread = useCallback(
+    (key: string) => {
+      setSelectedUser(key);
+      setCurrViewMobile('ChatRoomGrid');
+      markThreadRead(key);
+    },
+    [markThreadRead]
+  );
 
   const showList = currViewMobile === 'ChatPreview';
   const showRoom = currViewMobile === 'ChatRoomGrid';
@@ -260,14 +340,6 @@ const Chat = () => {
             aria-label="Matches list"
           >
             <header className="Chat__header">
-              <button
-                type="button"
-                className="Chat__back"
-                aria-label="Back"
-                onClick={() => navigate('/feed')}
-              >
-                <ArrowBackIosNewIcon sx={{ fontSize: 'var(--pp-icon-lg)' }} />
-              </button>
               <h1 className="Chat__title">Matches</h1>
             </header>
 
@@ -278,15 +350,25 @@ const Chat = () => {
                 <p className="Chat__empty">
                   No chats yet — match with someone first.
                 </p>
+              ) : inboxThreads.length === 0 ? (
+                <p className="Chat__empty">
+                  New matches are up top — say hi to start a chat.
+                </p>
               ) : (
-                threads.map(([key, thread]) => (
+                inboxThreads.map(([key, thread]) => (
                   <ChatPreview
                     key={key}
                     userId={key}
                     user={thread}
                     justSent={justSent}
                     selectedUser={selectedThread}
-                    setSelectedUser={setSelectedUser}
+                    unread={clientUnreadKeys.has(key)}
+                    setSelectedUser={(next) => {
+                      setSelectedUser(next);
+                      if (typeof next === 'string') {
+                        markThreadRead(next);
+                      }
+                    }}
                     setCurrViewMobile={setCurrViewMobile}
                   />
                 ))
@@ -303,7 +385,6 @@ const Chat = () => {
                 user={selectedThread}
                 justSent={justSent}
                 setJustSent={setJustSent}
-                onBack={() => setCurrViewMobile('ChatPreview')}
                 onMessageSent={previewMode ? undefined : handleOutgoingMessage}
                 onOlderMessagesLoaded={
                   previewMode ? undefined : handleOlderMessagesLoaded
