@@ -57,9 +57,21 @@ describe('apiFetch', () => {
       expect.objectContaining({
         method: 'POST',
         credentials: 'include',
-        headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
       })
     );
+    const headers = (global.fetch as jest.Mock).mock.calls[0][1].headers as Headers;
+    expect(headers.get('Content-Type')).toBe('application/json');
+  });
+
+  test('omits Content-Type for FormData bodies so multipart boundary is set', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce(mockResponse({ ok: true, status: 200 }));
+
+    const body = new FormData();
+    body.append('file', new Blob(['x']), 'pic.jpg');
+    await apiFetch('/images/upload', { method: 'POST', body });
+
+    const headers = (global.fetch as jest.Mock).mock.calls[0][1].headers as Headers;
+    expect(headers.get('Content-Type')).toBeNull();
   });
 
   test('strips trailing slashes so same-origin /api proxies do not 405', async () => {
