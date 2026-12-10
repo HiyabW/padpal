@@ -31,7 +31,7 @@ Always read `AUDIT.md` and the [product requirements](https://padpal.atlassian.n
 - **DO NOT** perform unrelated optimizations, cleanups, or fixes
 - **DO NOT** bundle changes from multiple tickets into one branch or PR
 - **ONLY** work within the scope of the current Jira ticket
-- **STOP and WAIT** for explicit greenlight after each PR is opened — do not proceed to the next ticket automatically
+- **CONTINUE by default** after a PR is opened — merge into `padpal-v2` when the ticket is complete and ready, then start the next assigned ticket in the same conversation unless the user explicitly says to wait
 
 ---
 
@@ -136,7 +136,8 @@ Follow this exact sequence for every ticket:
 6. **Push the branch**
 7. **Open a PR** into `padpal-v2` using the mandatory PR template below
 8. **Update the Jira ticket status** to "In Review"
-9. **STOP** — wait for explicit instruction before starting the next ticket
+9. **Merge into `padpal-v2`** when the ticket is complete and the PR is ready (CI green / no blockers)
+10. **Continue to the next assigned ticket** in the same conversation unless the user explicitly says to wait for permission
 
 ---
 

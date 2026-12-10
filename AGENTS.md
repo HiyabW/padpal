@@ -8,7 +8,7 @@ PadPal is a React roommate-matching app (swipe UI, identity verification, chat).
 - One ticket = one branch off `padpal-v2` = multiple atomic commits. Branch: `feature/KAN-XXX-short-kebab-title`.
 - Commit: `<type>(<scope>): <short description> [KAN-XXX]`. Types: `feat`, `fix`, `perf`, `refactor`, `chore`, `docs`.
 - Do not refactor, clean up, or fix anything outside that ticket.
-- After the PR is open and the ticket is **In Review**, stop. Wait for a greenlight before the next ticket.
+- After the PR is open and the ticket is **In Review**, merge into `padpal-v2` when ready and continue to the next assigned ticket unless the user explicitly says to wait.
 - Open Phase 0 work (marketing, Rooms, safety) outranks Phase 2–3. Phase 1 is already on `padpal-v2`. Native push is [KAN-47](https://padpal.atlassian.net/browse/KAN-47).
 
 ## Before changing code

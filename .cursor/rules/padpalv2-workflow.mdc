@@ -11,7 +11,7 @@ Full details live in `WORKFLOW.md` at the project root. Read it at the start of 
 
 - **DO NOT** write any code unless explicitly told to work on a specific Jira ticket
 - **DO NOT** refactor, optimize, or fix anything outside the current ticket's scope
-- **STOP after opening a PR** — wait for explicit greenlight before starting the next ticket
+- **CONTINUE after opening a PR** — merge into `padpal-v2` when ready and start the next assigned ticket unless the user explicitly says to wait
 - 1 Jira ticket = 1 feature branch = multiple atomic commits
 
 ## Jira
@@ -58,7 +58,7 @@ Docs live in Confluence ([Engineering](https://padpal.atlassian.net/wiki/spaces/
 4. Implement only the scoped change with atomic commits
 5. Push branch and open PR using the mandatory template in `WORKFLOW.md`
 6. Update Jira ticket to "In Review"
-7. **STOP — wait for next instruction**
+7. Merge into `padpal-v2` when ready, then continue to the next assigned ticket unless the user explicitly says to wait
 
 ## Reference Files
 
