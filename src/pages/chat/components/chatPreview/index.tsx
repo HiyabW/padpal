@@ -13,8 +13,7 @@ type ChatPreviewProps = {
   selectedUser?: ChatThread;
   justSent: string | null;
   unread?: boolean;
-  setSelectedUser: React.Dispatch<React.SetStateAction<string | false>>;
-  setCurrViewMobile: React.Dispatch<React.SetStateAction<string>>;
+  onOpen: (userId: string) => void;
 };
 
 const ChatPreview = ({
@@ -23,14 +22,8 @@ const ChatPreview = ({
   selectedUser,
   justSent,
   unread = false,
-  setSelectedUser,
-  setCurrViewMobile,
+  onOpen,
 }: ChatPreviewProps) => {
-  const handleClick = () => {
-    setSelectedUser(userId);
-    setCurrViewMobile('ChatRoomGrid');
-  };
-
   const preview =
     justSent && selectedUser && String(selectedUser.id) === String(user.id)
       ? justSent
@@ -42,7 +35,7 @@ const ChatPreview = ({
     <button
       type="button"
       className={`ChatPreview${showUnread ? ' is-unread' : ''}`}
-      onClick={handleClick}
+      onClick={() => onOpen(userId)}
       aria-label={
         showUnread
           ? `${user?.name || 'Chat'}, unread`

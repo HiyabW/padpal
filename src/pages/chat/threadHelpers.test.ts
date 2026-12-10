@@ -6,6 +6,7 @@ import {
   isNewMatchThread,
   isThreadUnread,
   sortThreads,
+  threadMatchesQuery,
 } from './threadHelpers';
 import type { ChatThread } from '../../types/chat';
 
@@ -64,6 +65,12 @@ describe('threadHelpers', () => {
     expect(
       isThreadUnread({ id: '1', sortedMessages: [], hasUnread: true })
     ).toBe(false);
+  });
+
+  it('filters threads by name query', () => {
+    expect(threadMatchesQuery({ id: '1', name: 'Sydney' }, '')).toBe(true);
+    expect(threadMatchesQuery({ id: '1', name: 'Sydney' }, 'syd')).toBe(true);
+    expect(threadMatchesQuery({ id: '1', name: 'Sydney' }, 'ali')).toBe(false);
   });
 
   it('formats thread timestamps relative to today', () => {

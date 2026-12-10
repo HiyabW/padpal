@@ -58,6 +58,18 @@ export function isThreadUnread(
   return clientUnread;
 }
 
+/** Case-insensitive name match for Matches search. */
+export function threadMatchesQuery(
+  thread: ChatThread,
+  query: string
+): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return String(thread.name ?? '')
+    .toLowerCase()
+    .includes(q);
+}
+
 export function formatThreadTime(thread: ChatThread, nowMs = Date.now()): string {
   const ms = getLatestTimestamp(thread);
   if (!ms) return '';

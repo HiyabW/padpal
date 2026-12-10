@@ -35,9 +35,10 @@
 .Chat__header {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--pp-space-3);
-  padding: var(--pp-space-5) var(--pp-space-8) var(--pp-space-2);
+  flex-shrink: 0;
+  padding: var(--pp-space-5) var(--pp-space-5) var(--pp-space-3);
 }
 
 .Chat__title {
@@ -65,7 +66,8 @@
   margin: 0;
   padding: var(--pp-space-8) var(--pp-space-5);
   text-align: center;
-  color: #9e9f9d;
+  color: var(--pp-color-text-muted);
+  font-family: var(--pp-font-body);
   font-size: var(--pp-text-base);
 }
 
@@ -75,6 +77,11 @@
 
 @media screen and (min-width: 769px) {
   .Chat__header {
+    padding-left: var(--pp-space-6);
+    padding-right: var(--pp-space-6);
+  }
+
+  .Chat__conversations .ChatPreview {
     padding-left: var(--pp-space-6);
     padding-right: var(--pp-space-6);
   }

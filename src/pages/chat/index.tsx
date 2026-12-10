@@ -1,8 +1,16 @@
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import './styles.css';
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import ChatPreview from './components/chatPreview';
 import ChatRoom from './components/chatRoom';
+import ChatListSearch from './components/chatListSearch';
 import MatchesStrip from './components/matchesStrip';
 import { apiFetch } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -17,6 +25,7 @@ import {
   isInboxThread,
   isNewMatchThread,
   sortThreads,
+  threadMatchesQuery,
 } from './threadHelpers';
 
 const CHAT_MESSAGE_LIMIT = 25;
@@ -124,13 +133,15 @@ const Chat = () => {
   const deepLinkUserId = searchParams.get('user');
   const { user, loading, isAuthenticated } = useAuth();
   const myId = user?.id;
-  const [selectedUser, setSelectedUser] = React.useState<string | false>(false);
-  const [data, setData] = React.useState<ChatsResponse | null>(null);
-  const [isLoaded, setIsLoaded] = React.useState(false);
-  const [justSent, setJustSent] = React.useState<string | null>(null);
-  const [currViewMobile, setCurrViewMobile] = React.useState('ChatPreview');
+  const [selectedUser, setSelectedUser] = useState<string | false>(false);
+  const [data, setData] = useState<ChatsResponse | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [justSent, setJustSent] = useState<string | null>(null);
+  const [currViewMobile, setCurrViewMobile] = useState('ChatPreview');
+  const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearch = useDeferredValue(searchQuery);
   /** Session unread until KAN-102 persists last-read on the API. */
-  const [clientUnreadKeys, setClientUnreadKeys] = React.useState<Set<string>>(
+  const [clientUnreadKeys, setClientUnreadKeys] = useState<Set<string>>(
     () => new Set()
   );
   const deepLinkAppliedRef = useRef(false);
@@ -276,6 +287,8 @@ const Chat = () => {
     () => (messages ? sortThreads(Object.entries(messages)) : []),
     [messages]
   );
+  const isSearching = deferredSearch.trim().length > 0;
+
   const newMatchThreads = useMemo(
     () => threads.filter(([, thread]) => isNewMatchThread(thread)),
     [threads]
@@ -284,6 +297,14 @@ const Chat = () => {
     () => threads.filter(([, thread]) => isInboxThread(thread)),
     [threads]
   );
+  const searchResults = useMemo(
+    () =>
+      threads.filter(([, thread]) =>
+        threadMatchesQuery(thread, deferredSearch)
+      ),
+    [threads, deferredSearch]
+  );
+  const visibleInbox = isSearching ? searchResults : inboxThreads;
 
   useEffect(() => {
     deepLinkAppliedRef.current = false;
@@ -296,6 +317,7 @@ const Chat = () => {
     setCurrViewMobile('ChatPreview');
     setSelectedUser(false);
     setJustSent(null);
+    setSearchQuery('');
   }, [location.state]);
 
   useEffect(() => {
@@ -341,21 +363,26 @@ const Chat = () => {
           >
             <header className="Chat__header">
               <h1 className="Chat__title">Matches</h1>
+              <ChatListSearch value={searchQuery} onChange={setSearchQuery} />
             </header>
 
-            <MatchesStrip threads={newMatchThreads} onSelect={openThread} />
+            {!isSearching ? (
+              <MatchesStrip threads={newMatchThreads} onSelect={openThread} />
+            ) : null}
 
             <div className="Chat__conversations">
               {threads.length === 0 ? (
                 <p className="Chat__empty">
                   No chats yet — match with someone first.
                 </p>
-              ) : inboxThreads.length === 0 ? (
+              ) : isSearching && visibleInbox.length === 0 ? (
+                <p className="Chat__empty">No matches for “{searchQuery.trim()}”.</p>
+              ) : !isSearching && inboxThreads.length === 0 ? (
                 <p className="Chat__empty">
                   New matches are up top — say hi to start a chat.
                 </p>
               ) : (
-                inboxThreads.map(([key, thread]) => (
+                visibleInbox.map(([key, thread]) => (
                   <ChatPreview
                     key={key}
                     userId={key}
@@ -363,13 +390,7 @@ const Chat = () => {
                     justSent={justSent}
                     selectedUser={selectedThread}
                     unread={clientUnreadKeys.has(key)}
-                    setSelectedUser={(next) => {
-                      setSelectedUser(next);
-                      if (typeof next === 'string') {
-                        markThreadRead(next);
-                      }
-                    }}
-                    setCurrViewMobile={setCurrViewMobile}
+                    onOpen={openThread}
                   />
                 ))
               )}
