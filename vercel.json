@@ -6,7 +6,7 @@
   "installCommand": "npm ci",
   "env": {
     "PUBLIC_URL": "/",
-    "REACT_APP_API_URL": "https://palpal-api.onrender.com"
+    "REACT_APP_API_URL": "https://padpal-api.vercel.app"
   },
   "rewrites": [
     {
