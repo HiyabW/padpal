@@ -9,12 +9,21 @@ function valuetext(value) {
 
 const minDistance = 1;
 
+type SurveyOptionsSliderProps = {
+  currSelectedAnswer: any;
+  defaultMax: number;
+  defaultMin: number;
+  defaultRange: number[];
+  agePreferences?: any;
+  setAgePreferences?: (value: any) => void;
+};
+
 const SurveyOptionsSlider = ({
   currSelectedAnswer,
   defaultMax,
   defaultMin,
-  defaultRange
-}) => {
+  defaultRange,
+}: SurveyOptionsSliderProps) => {
   // Util functions for slider
   const [value, setValue] = React.useState([defaultMin, defaultMax]);
 

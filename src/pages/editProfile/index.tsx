@@ -175,12 +175,12 @@ const EditProfile = () => {
     >
       {isAuthenticated && user && images && !isLoading && (
         <Card className="userFeedCardDiv">
-          <div class="userInfo">
+          <div className="userInfo">
             <h1>
               {user.name}, {getAge(user.age)}, {user.gender}
             </h1>
             <br></br>
-            <div class="pictures" style={{ height: "100%" }}>
+            <div className="pictures" style={{ height: "100%" }}>
               <SurveyOptionsPictures
                 images={images}
                 image1={image1}

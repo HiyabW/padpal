@@ -18,10 +18,17 @@ const eighteenYearsAgoFormatted = new Intl.DateTimeFormat('en-US', {
 }).format(eighteenYearsAgo);
 
 
+type SurveyOptionsDatePickerProps = {
+  expectedMoveOut: string;
+  setExpectedMoveOut: (value: string) => void;
+  sx?: object;
+};
+
 const SurveyOptionsDatePicker = ({
   expectedMoveOut,
-  setExpectedMoveOut
-}) => {
+  setExpectedMoveOut,
+  sx,
+}: SurveyOptionsDatePickerProps) => {
   const selected = (e) => {
     let formattedSelectedDate = new Intl.DateTimeFormat('en-US', { 
       year: 'numeric', 
@@ -32,8 +39,8 @@ const SurveyOptionsDatePicker = ({
   };
 
   return (
-    <LocalizationProvider dateAdapter={AdapterDayjs} sx={{width:'100%'}}>
-      <DemoContainer components={["DatePicker"]}>
+    <LocalizationProvider dateAdapter={AdapterDayjs}>
+      <DemoContainer components={["DatePicker"]} sx={{ width: "100%", ...sx }}>
         <DatePicker
           disableFuture={false}
           disablePast={true}

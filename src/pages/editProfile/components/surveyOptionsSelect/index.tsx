@@ -43,7 +43,7 @@ const SurveyOptionsSelect = ({
         disablePortal
         options={input}
         sx={{ width: 300 }}
-        renderOption={(props, option) => {
+        renderOption={(props, option: { label: string; iconHex?: string }) => {
           const { key, ...optionProps } = props;
           return (
             <Box
@@ -61,8 +61,7 @@ const SurveyOptionsSelect = ({
         )}
       />
 
-      <Box id="selectedOptions" direction={"row"} sx={{ my: 2, overflow: 'scroll' }}>
-        {console.log(currSelectedAnswer)}
+      <Box id="selectedOptions" sx={{ my: 2, overflow: 'scroll' }}>
         {currSelectedAnswer.map((option) => {
           return (
             <SelectOptionButtons
