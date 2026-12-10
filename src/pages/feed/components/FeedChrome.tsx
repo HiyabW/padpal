@@ -73,7 +73,7 @@ function FeedChrome({
             disabled={!canUndo}
             onClick={onUndo}
           >
-            <UndoRoundedIcon fontSize="small" />
+            <UndoRoundedIcon className="pp-feed-chrome__icon" />
           </button>
           <button
             type="button"
@@ -81,7 +81,7 @@ function FeedChrome({
             aria-label="Open feed preferences"
             onClick={onOpenSettings}
           >
-            <TuneRoundedIcon fontSize="small" />
+            <TuneRoundedIcon className="pp-feed-chrome__icon" />
           </button>
         </div>
       </div>

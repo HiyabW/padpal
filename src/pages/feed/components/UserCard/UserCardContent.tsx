@@ -167,7 +167,7 @@ function UserCardContent({
             aria-label={`Share ${user.name ?? 'profile'}`}
             onClick={handleShare}
           >
-            <IosShareRoundedIcon fontSize="small" />
+            <IosShareRoundedIcon className="pp-user-card__share-icon" />
           </button>
 
           <div className="pp-user-card__hero-footer">

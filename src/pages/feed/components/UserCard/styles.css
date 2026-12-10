@@ -133,14 +133,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
   border: none;
   border-radius: var(--pp-radius-full);
   background: rgba(0, 0, 0, 0.28);
   color: #fff;
   cursor: pointer;
+}
+
+.pp-user-card__share-icon {
+  font-size: 1.55rem !important;
 }
 
 .pp-user-card__share:focus-visible {

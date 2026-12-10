@@ -41,14 +41,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
   border: none;
   border-radius: var(--pp-radius-full);
   background: transparent;
   color: #fff;
   cursor: pointer;
+}
+
+.pp-feed-chrome__icon {
+  font-size: 1.75rem !important;
 }
 
 .pp-feed-chrome__icon-btn:disabled {
