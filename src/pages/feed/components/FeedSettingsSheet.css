@@ -1,0 +1,66 @@
+.pp-feed-settings {
+  position: fixed;
+  inset: 0;
+  z-index: var(--pp-z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--pp-space-6);
+  box-sizing: border-box;
+}
+
+.pp-feed-settings__backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+
+.pp-feed-settings__panel {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 22rem);
+  border-radius: var(--pp-radius-lg);
+  background: #fff;
+  box-shadow: var(--pp-shadow-card);
+  overflow: hidden;
+}
+
+.pp-feed-settings__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pp-feed-settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pp-space-3);
+  width: 100%;
+  padding: 1.1rem var(--pp-space-5);
+  border: none;
+  border-bottom: 1px solid #ececec;
+  background: transparent;
+  color: #111;
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-base);
+  font-weight: var(--pp-font-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pp-feed-settings__list li:last-child .pp-feed-settings__row {
+  border-bottom: none;
+}
+
+.pp-feed-settings__row:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: -2px;
+}
+
+.pp-feed-settings__row svg {
+  color: #9ca3af;
+}

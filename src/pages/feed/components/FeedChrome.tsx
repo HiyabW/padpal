@@ -1,8 +1,6 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
-import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
-import { ROUTES } from '../../../navigation';
+import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import './FeedChrome.css';
 
 export type FeedChromeProps = {
@@ -10,14 +8,19 @@ export type FeedChromeProps = {
   progress: number;
   onUndo?: () => void;
   canUndo?: boolean;
+  onOpenSettings?: () => void;
 };
 
 /**
- * Home-feed top chrome from KAN-9 `home-feed.png`:
- * PadPal (left) + undo/menu (right), then a thin scroll progress track below.
+ * Home-feed top chrome from KAN-9 screenshots:
+ * PadPal (left) + undo/filter (right), then a thin scroll progress track below.
  */
-function FeedChrome({ progress, onUndo, canUndo = false }: FeedChromeProps) {
-  const navigate = useNavigate();
+function FeedChrome({
+  progress,
+  onUndo,
+  canUndo = false,
+  onOpenSettings,
+}: FeedChromeProps) {
   const clamped = Math.min(100, Math.max(0, progress));
 
   return (
@@ -39,10 +42,10 @@ function FeedChrome({ progress, onUndo, canUndo = false }: FeedChromeProps) {
           <button
             type="button"
             className="pp-feed-chrome__icon-btn"
-            aria-label="Settings"
-            onClick={() => navigate(ROUTES.EDIT_PROFILE)}
+            aria-label="Open feed preferences"
+            onClick={onOpenSettings}
           >
-            <MenuRoundedIcon fontSize="small" />
+            <TuneRoundedIcon fontSize="small" />
           </button>
         </div>
       </div>

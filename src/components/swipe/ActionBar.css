@@ -3,7 +3,11 @@
   flex-direction: column;
   align-items: center;
   gap: var(--pp-space-4);
-  padding: var(--pp-space-5) var(--pp-space-4) var(--pp-space-6);
+  /* Extra bottom pad so reject/match/report can scroll clear of the fixed nav. */
+  padding:
+    var(--pp-space-5)
+    var(--pp-space-4)
+    calc(var(--pp-layout-nav-clearance) + var(--pp-space-4));
   background: transparent;
   flex-shrink: 0;
 }

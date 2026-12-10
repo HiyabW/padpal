@@ -5,6 +5,7 @@ import { apiFetch } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import UserCard from "./components/UserCard";
 import FeedChrome from "./components/FeedChrome";
+import FeedSettingsSheet from "./components/FeedSettingsSheet";
 import { FeedStack } from "../../components/feed";
 import "./styles.css";
 import Onboarding from "./components/onboarding";
@@ -20,7 +21,7 @@ import type {
   MatchPreview,
 } from "../../types/feed";
 
-/** Dev-only fixture for `/feed?preview=1` visual QA against KAN-9 mockup. */
+/** Dev-only fixture for `/feed?preview=1` visual QA against KAN-9 screenshots. */
 const PREVIEW_USER: FeedUser = {
   email: "preview@padpal.local",
   _id: "preview-user",
@@ -33,6 +34,10 @@ const PREVIEW_USER: FeedUser = {
   guestPreferences: "Very Often",
   petPreferences: "No",
   hobbies: ["fashion", "photography", "cooking", "makeup"],
+  newHere: true,
+  points: 1300,
+  instagram: "https://instagram.com/",
+  twitter: "https://x.com/",
 };
 
 const PREVIEW_IMAGES = [
@@ -55,6 +60,7 @@ const Feed = () => {
   const [currPfp, setCurrPfp] = React.useState<string | null>(null);
   const [viewerHobbies, setViewerHobbies] = React.useState<string[]>([]);
   const [open, setOpen] = React.useState(false);
+  const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [scrollProgress, setScrollProgress] = React.useState(0);
 
   const handleClose = useCallback(() => {
@@ -179,13 +185,20 @@ const Feed = () => {
         onChat={handleMatchChat}
         onClose={closeMatchScreen}
       />
+      <FeedSettingsSheet
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+      />
       {(isAuthenticated || previewMode) && (
         <>
           {!previewMode ? (
             <Onboarding open={open} handleClose={handleClose} />
           ) : null}
 
-          <FeedChrome progress={scrollProgress} />
+          <FeedChrome
+            progress={scrollProgress}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
 
           <FeedStack
             items={userCards}

@@ -77,6 +77,7 @@ const HOBBY_EMOJI: Record<string, string> = {
   makeup: '💄',
   cooking: '🍳',
   photography: '📷',
+  film: '📷',
   music: '🎵',
   art: '🎨',
   travel: '✈️',

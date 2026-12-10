@@ -8,6 +8,7 @@
   margin: 0;
   border: none;
   border-radius: var(--pp-radius-lg);
+  /* Clip sides/radius, but allow shared-interest hang via inner padding. */
   overflow: hidden;
   background: var(--pp-color-bg-surface);
   color: var(--pp-color-text-on-surface);
@@ -75,9 +76,14 @@
 .pp-user-card__hero {
   position: relative;
   width: 100%;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 0;
-  background: #111;
+  background: transparent;
+}
+
+.pp-user-card__hero--with-common {
+  /* Shared-interest chip hangs past the photo into About Me. */
+  padding-bottom: 3.25rem;
 }
 
 .pp-user-card__hero-media {
@@ -119,23 +125,72 @@
   pointer-events: none;
 }
 
-/* Name + shared interests stacked on the bottom of the hero (KAN-9). */
+.pp-user-card__share {
+  position: absolute;
+  top: var(--pp-space-4);
+  right: var(--pp-space-4);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--pp-radius-full);
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  cursor: pointer;
+}
+
+.pp-user-card__share:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 2px;
+}
+
 .pp-user-card__hero-footer {
   position: absolute;
   left: var(--pp-space-4);
   right: var(--pp-space-4);
-  bottom: var(--pp-space-4);
+  bottom: var(--pp-space-5);
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: var(--pp-space-3);
+  align-items: flex-start;
+  gap: var(--pp-space-2);
+}
+
+/* Leave room so the hanging shared-interest chip doesn’t cover identity. */
+.pp-user-card__hero--with-common .pp-user-card__hero-footer {
+  bottom: 5.75rem;
+}
+
+.pp-user-card__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--pp-radius-full);
+  background: #d4f56a;
+  color: #111;
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-xs);
+  font-weight: var(--pp-font-semibold);
+  line-height: 1;
 }
 
 .pp-user-card__hero-meta-row {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--pp-space-3);
+  width: 100%;
+}
+
+.pp-user-card__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
 }
 
 .pp-user-card__name {
@@ -157,6 +212,16 @@
   font-size: 1.15rem !important;
 }
 
+.pp-user-card__points {
+  margin: 0;
+  color: #fff;
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  font-weight: var(--pp-font-semibold);
+  line-height: 1.2;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+
 .pp-user-card__socials {
   display: flex;
   align-items: center;
@@ -174,17 +239,21 @@
   background: rgba(255, 255, 255, 0.28);
   backdrop-filter: blur(8px);
   color: #fff;
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   font-weight: var(--pp-font-bold);
   text-decoration: none;
 }
 
+/* Hangs across the photo / About Me edge (user screenshots). */
 .pp-user-card__common {
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--pp-space-2);
-  width: 100%;
+  width: calc(100% - (var(--pp-space-4) * 2));
+  margin: -3rem auto 0;
   padding: var(--pp-space-3) var(--pp-space-4);
   border-radius: 1.25rem;
   background: #fff;
