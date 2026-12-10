@@ -1,10 +1,14 @@
+/* KAN-13 — profile view shell (design tokens; card body shared with feed). */
+
 .pp-view-profile {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: var(--pp-layout-max-card);
   height: 100%;
   min-height: 0;
   margin: 0 auto;
-  padding: var(--pp-space-4) var(--pp-space-4) 0;
+  padding: 0 var(--pp-space-3) 0;
   box-sizing: border-box;
   background: var(--pp-color-bg-app);
   color: var(--pp-color-text-primary);
@@ -12,8 +16,78 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  /* Last content can scroll clear of the fixed nav overlay. */
+  /* Content scrolls under the fixed nav; pad so the end can clear it. */
   padding-bottom: calc(var(--pp-layout-nav-clearance) + var(--pp-space-4));
+}
+
+.pp-view-profile__chrome {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pp-space-3);
+  min-height: 2.75rem;
+  padding: var(--pp-space-3) var(--pp-space-1) var(--pp-space-3);
+}
+
+.pp-view-profile__brand {
+  margin: 0;
+  color: var(--pp-color-text-primary);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.pp-view-profile__title {
+  margin: 0;
+  flex: 1;
+  text-align: center;
+  color: var(--pp-color-text-primary);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-lg);
+  font-weight: var(--pp-font-bold);
+  line-height: var(--pp-leading-tight);
+  letter-spacing: -0.02em;
+}
+
+.pp-view-profile__chrome-spacer,
+.pp-view-profile__back {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+}
+
+.pp-view-profile__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--pp-radius-full);
+  background: transparent;
+  color: var(--pp-color-text-primary);
+  cursor: pointer;
+}
+
+.pp-view-profile__back:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 2px;
+}
+
+.pp-view-profile__edit {
+  border: none;
+  border-radius: var(--pp-radius-full);
+  padding: var(--pp-space-2) var(--pp-space-4);
+  background: var(--pp-color-accent);
+  color: #111;
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  font-weight: var(--pp-font-semibold);
+  cursor: pointer;
+}
+
+.pp-view-profile__edit:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 2px;
 }
 
 .pp-view-profile .userFeedCardDiv {
