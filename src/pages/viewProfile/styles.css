@@ -1,11 +1,19 @@
 .pp-view-profile {
   width: 100%;
   max-width: var(--pp-layout-max-card);
+  height: 100%;
+  min-height: 0;
   margin: 0 auto;
-  padding: var(--pp-space-4) var(--pp-space-4) var(--pp-space-6);
+  padding: var(--pp-space-4) var(--pp-space-4) 0;
   box-sizing: border-box;
   background: var(--pp-color-bg-app);
   color: var(--pp-color-text-primary);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  /* Last content can scroll clear of the fixed nav overlay. */
+  padding-bottom: calc(var(--pp-layout-nav-clearance) + var(--pp-space-4));
 }
 
 .pp-view-profile .userFeedCardDiv {

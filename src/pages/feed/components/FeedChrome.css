@@ -1,0 +1,78 @@
+/* KAN-9 home-feed chrome — black shell above the white card. */
+
+.pp-feed-chrome {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-3);
+  width: 100%;
+  max-width: var(--pp-layout-max-card);
+  margin: 0 auto;
+  padding: var(--pp-space-2) var(--pp-space-4) var(--pp-space-3);
+  box-sizing: border-box;
+  background: transparent;
+}
+
+.pp-feed-chrome__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pp-space-3);
+  min-height: 1.75rem;
+}
+
+.pp-feed-chrome__brand {
+  margin: 0;
+  color: #fff;
+  font-family: var(--pp-font-body);
+  font-size: 1.35rem;
+  font-weight: var(--pp-font-bold);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.pp-feed-chrome__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-1);
+}
+
+.pp-feed-chrome__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--pp-radius-full);
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.pp-feed-chrome__icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pp-feed-chrome__icon-btn:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 2px;
+}
+
+.pp-feed-chrome__progress {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  border-radius: var(--pp-radius-full);
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.pp-feed-chrome__progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #fff;
+  transition: width 0.12s linear;
+}

@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { apiFetch } from "../../../../api/client";
 import {
@@ -21,6 +21,8 @@ type UserCardProps = {
   setMatch?: (match: MatchPreview) => void;
   feedOrViewProfile?: string;
   viewerHobbies?: string[];
+  /** Reports 0–100 scroll progress for the front card (KAN-9 chrome bar). */
+  onScrollProgress?: (percent: number) => void;
 };
 
 const UserCard = ({
@@ -33,11 +35,13 @@ const UserCard = ({
   setMatch,
   feedOrViewProfile = "feed",
   viewerHobbies = [],
+  onScrollProgress,
 }: UserCardProps) => {
   const isViewProfile = feedOrViewProfile === "view profile";
   const isFront = isViewProfile ? true : Boolean(isFrontProp);
   const enabled = feedOrViewProfile === "feed";
   const stackRotateOffset = isViewProfile ? 0 : stackRotateOffsetProp;
+  const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const handleSwipe = useCallback(
     (isAMatch: boolean) => {
@@ -77,6 +81,26 @@ const UserCard = ({
     stackRotateOffset,
   });
 
+  useEffect(() => {
+    if (!isFront || !onScrollProgress) return;
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const report = () => {
+      const max = el.scrollHeight - el.clientHeight;
+      const pct = max <= 0 ? 0 : (el.scrollTop / max) * 100;
+      onScrollProgress(pct);
+    };
+
+    report();
+    el.addEventListener("scroll", report, { passive: true });
+    window.addEventListener("resize", report);
+    return () => {
+      el.removeEventListener("scroll", report);
+      window.removeEventListener("resize", report);
+    };
+  }, [isFront, onScrollProgress, user.email]);
+
   return (
     <>
       <SwipeEdgeGlow gesture={gesture} active={enabled && isFront} />
@@ -92,7 +116,7 @@ const UserCard = ({
         style={gesture.shellStyle}
       >
         <div className="userFeedCardClip">
-          <div className="userFeedCardScroll">
+          <div className="userFeedCardScroll" ref={scrollRef}>
             <SwipeCard gesture={gesture} isStacked={!isFront}>
               <UserCardContent
                 user={user}

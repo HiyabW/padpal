@@ -67,6 +67,23 @@ export function lifestyleTagsFromUser(user: {
   return tags;
 }
 
+/** Survey hobby → emoji for “You guys both like…” chips (KAN-9 mockup). */
+const HOBBY_EMOJI: Record<string, string> = {
+  movies: '🍿',
+  'video games': '🎮',
+  gym: '🏋',
+  hiking: '🏃',
+  fashion: '👗',
+  makeup: '💄',
+  cooking: '🍳',
+  photography: '📷',
+  film: '📷',
+  music: '🎵',
+  art: '🎨',
+  travel: '✈️',
+  reading: '📚',
+};
+
 export function sharedHobbyTags(
   theirs: string[] | undefined,
   ours: string[] | undefined
@@ -74,6 +91,14 @@ export function sharedHobbyTags(
   if (!theirs?.length || !ours?.length) return [];
   const mine = new Set(ours.map((h) => h.toLowerCase()));
   return theirs.filter((h) => mine.has(h.toLowerCase())).slice(0, 4);
+}
+
+/** Format a hobby for the shared-interest chip, e.g. "👗 fashion". */
+export function hobbyChipLabel(hobby: string): string {
+  const key = hobby.trim().toLowerCase();
+  const emoji = HOBBY_EMOJI[key];
+  const label = hobby.trim().toLowerCase();
+  return emoji ? `${emoji} ${label}` : label;
 }
 
 export function ageFromBirthday(birthdayStr: string | undefined): number | null {

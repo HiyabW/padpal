@@ -4,14 +4,11 @@ import Cookies from "js-cookie";
 import { apiFetch } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import UserCard from "./components/UserCard";
+import FeedChrome from "./components/FeedChrome";
+import FeedSettingsSheet from "./components/FeedSettingsSheet";
 import { FeedStack } from "../../components/feed";
 import "./styles.css";
-import { styled } from '@mui/material/styles';
 import Onboarding from "./components/onboarding";
-import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
-import Tooltip, { tooltipClasses } from '@mui/material/Tooltip';
-import ClickAwayListener from '@mui/material/ClickAwayListener';
-import Button from "@mui/material/Button";
 import { MatchOverlay } from "../../components/match";
 import { preloadImage } from "../../components/match/preloadImage";
 import { FeedSkeleton } from "../../components/skeleton";
@@ -24,7 +21,7 @@ import type {
   MatchPreview,
 } from "../../types/feed";
 
-/** Dev-only fixture for `/feed?preview=1` visual QA against KAN-9 mockup. */
+/** Dev-only fixture for `/feed?preview=1` visual QA against KAN-9 screenshots. */
 const PREVIEW_USER: FeedUser = {
   email: "preview@padpal.local",
   _id: "preview-user",
@@ -36,7 +33,11 @@ const PREVIEW_USER: FeedUser = {
   smokerPreferences: "Don't care",
   guestPreferences: "Very Often",
   petPreferences: "No",
-  hobbies: ["fashion", "photography", "cooking"],
+  hobbies: ["fashion", "photography", "cooking", "makeup"],
+  newHere: true,
+  points: 1300,
+  instagram: "https://instagram.com/",
+  twitter: "https://x.com/",
 };
 
 const PREVIEW_IMAGES = [
@@ -44,21 +45,6 @@ const PREVIEW_IMAGES = [
   { image: "/sign-in/bubbles/card-1.jpeg" },
   { image: "/sign-in/bubbles/card-2.jpeg" },
 ];
-
-const LightTooltip = styled(
-  ({ className, ...props }: React.ComponentProps<typeof Tooltip> & { className?: string }) => (
-    <Tooltip {...props} classes={{ popper: className }} />
-  )
-)(({ theme }) => ({
-  [`& .${tooltipClasses.tooltip}`]: {
-    backgroundColor: theme.palette.common.white,
-    color: 'rgba(0, 0, 0, 0.87)',
-    boxShadow: theme.shadows[1],
-    fontSize: '1rem',
-    maxWidth: window.innerWidth <= 900 ? '18rem' : '40rem',
-  },
-}));
-
 
 const Feed = () => {
   const navigate = useNavigate();
@@ -74,25 +60,22 @@ const Feed = () => {
   const [currPfp, setCurrPfp] = React.useState<string | null>(null);
   const [viewerHobbies, setViewerHobbies] = React.useState<string[]>([]);
   const [open, setOpen] = React.useState(false);
-  const [openTooltip, setOpenTooltip] = React.useState(false);
-
-  const handleTooltipClose = useCallback(() => {
-    setOpenTooltip(false);
-  }, []);
-
-  const handleTooltipOpen = useCallback(() => {
-    setOpenTooltip(true);
-  }, []);
+  const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const [scrollProgress, setScrollProgress] = React.useState(0);
 
   const handleClose = useCallback(() => {
     setOpen(false);
+  }, []);
+
+  const handleScrollProgress = useCallback((percent: number) => {
+    setScrollProgress(percent);
   }, []);
 
   useEffect(() => {
     if (previewMode) {
       setUsers({ [PREVIEW_USER.email]: PREVIEW_USER });
       setImages({ [PREVIEW_USER.email]: PREVIEW_IMAGES });
-      setViewerHobbies(["fashion", "photography", "hiking"]);
+      setViewerHobbies(["fashion", "photography", "hiking", "makeup"]);
       setLoaded(true);
       return;
     }
@@ -184,6 +167,12 @@ const Feed = () => {
     }));
   }, [users, images]);
 
+  // Reset progress when the front card identity changes.
+  const frontKey = userCards[0]?.key;
+  useEffect(() => {
+    setScrollProgress(0);
+  }, [frontKey]);
+
   return (
     <div className="feed">
       <MatchOverlay
@@ -196,51 +185,20 @@ const Feed = () => {
         onChat={handleMatchChat}
         onClose={closeMatchScreen}
       />
+      <FeedSettingsSheet
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+      />
       {(isAuthenticated || previewMode) && (
         <>
           {!previewMode ? (
             <Onboarding open={open} handleClose={handleClose} />
           ) : null}
 
-          {loaded && Object.keys(users).length > 0 && !previewMode ? (
-            <ClickAwayListener onClickAway={handleTooltipClose}>
-              <div>
-                <LightTooltip
-                  placement="left-start"
-                  title={
-                    <React.Fragment>
-                      {window.innerWidth > 900 &&
-                        "Click the ← arrow on your keyboard to decline, and → to match. Use the ↑ and ↓ arrows to toggle through pictures."}
-                      {window.innerWidth <= 900 &&
-                        "Swipe left to decline, and swipe right to match."}
-                    </React.Fragment>
-                  }
-                  onClose={handleTooltipClose}
-                  open={openTooltip}
-                  disableFocusListener
-                  disableHoverListener
-                  disableTouchListener
-                  slotProps={{
-                    popper: {
-                      modifiers: [
-                        {
-                          name: "offset",
-                          options: {
-                            offset:
-                              window.innerWidth <= 900 ? [0, -14] : [0, 0],
-                          },
-                        },
-                      ],
-                    },
-                  }}
-                >
-                  <Button className="helpTooltip" onClick={handleTooltipOpen}>
-                    <HelpOutlineOutlinedIcon fontSize="large" />
-                  </Button>
-                </LightTooltip>
-              </div>
-            </ClickAwayListener>
-          ) : null}
+          <FeedChrome
+            progress={scrollProgress}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
 
           <FeedStack
             items={userCards}
@@ -265,6 +223,9 @@ const Feed = () => {
                 isFront={meta.isFront}
                 stackRotateOffset={meta.stackRotateOffset}
                 viewerHobbies={viewerHobbies}
+                onScrollProgress={
+                  meta.isFront ? handleScrollProgress : undefined
+                }
               />
             )}
           />

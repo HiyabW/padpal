@@ -1,5 +1,6 @@
 import {
   ageFromBirthday,
+  hobbyChipLabel,
   lifestyleTagsFromUser,
   sharedHobbyTags,
 } from './tagLabels';
@@ -26,6 +27,11 @@ describe('home feed tag helpers (KAN-9)', () => {
     expect(
       sharedHobbyTags(['Fashion', 'Makeup', 'Cooking'], ['fashion', 'Hiking'])
     ).toEqual(['Fashion']);
+  });
+
+  test('formats shared hobby chips with emoji', () => {
+    expect(hobbyChipLabel('Fashion')).toBe('👗 fashion');
+    expect(hobbyChipLabel('photography')).toBe('📷 photography');
   });
 
   test('parses birthday strings into age', () => {
