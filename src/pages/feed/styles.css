@@ -34,7 +34,7 @@
     .icon {
       width: 3.5rem;
       height: 3.5rem;
-      fill: #3a74e5 !important;
+      fill: var(--pp-color-accent) !important;
     }
   }
 

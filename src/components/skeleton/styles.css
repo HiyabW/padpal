@@ -188,18 +188,13 @@
   width: min(85vw, 56rem);
   min-height: min(80vh, 42rem);
   margin-top: 5rem;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--pp-color-bg-elevated);
   border-radius: 1rem;
   padding: 2rem;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-}
-
-.pp-skeleton-edit .pp-skeleton {
-  --pp-skeleton-base: #e4e4e7;
-  --pp-skeleton-highlight: #f4f4f5;
 }
 
 .pp-skeleton-edit__photos {
@@ -243,7 +238,7 @@
 .pp-skeleton-signin {
   width: 100%;
   max-width: 28rem;
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--pp-color-bg-elevated);
   border-radius: 1rem;
   padding: 2rem;
   box-sizing: border-box;
@@ -252,11 +247,6 @@
   gap: 1.25rem;
   margin-left: auto;
   margin-right: auto;
-}
-
-.pp-skeleton-signin .pp-skeleton {
-  --pp-skeleton-base: #e4e4e7;
-  --pp-skeleton-highlight: #f4f4f5;
 }
 
 .pp-skeleton-signin__header {

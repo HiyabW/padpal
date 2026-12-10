@@ -49,15 +49,24 @@ html {
   background-color: var(--pp-color-bg-app);
 }
 
+html,
+body,
+#root {
+  background-color: var(--pp-color-bg-app) !important;
+  color: var(--pp-color-text-primary);
+}
+
 body {
   font-family: var(--theme-secondary-font-family) !important;
   height: var(--pp-viewport-height);
   overflow: hidden;
-  background-color: var(--pp-color-bg-app);
+  /* Beat Bootstrap's default white body during chunk paint. */
+  background-color: var(--pp-color-bg-app) !important;
 
   #root {
     height: 100%;
     overflow: hidden;
+    background-color: var(--pp-color-bg-app) !important;
   }
 }
 
