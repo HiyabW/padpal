@@ -22,23 +22,32 @@ import type {
   MatchPreview,
 } from "../../types/feed";
 
-/** Dev-only fixture for `/feed?preview=1` visual QA against KAN-9 screenshots. */
+/** Dev-only fixture for `/feed?preview=1` visual QA against KAN-64 mockups. */
 const PREVIEW_USER: FeedUser = {
   email: "preview@padpal.local",
   _id: "preview-user",
-  name: "Alex",
+  name: "Heyab",
   age: "2000-06-15",
   gender: "Woman",
-  bio: "Looking for a roommate who’s down to explore the city and keep things tidy.",
+  bio: "hi everyone! i've lived in la my whole life but hoping to be friends with my roomie so we can explore the city together :-)",
   cleanlinessPreferences: "Very Important",
   smokerPreferences: "Don't care",
   guestPreferences: "Very Often",
   petPreferences: "No",
-  hobbies: ["fashion", "photography", "cooking", "makeup"],
+  hobbies: ["fashion", "photography", "film", "makeup"],
   newHere: true,
   points: 1300,
+  createdAt: new Date().toISOString(),
   instagram: "https://instagram.com/",
   twitter: "https://x.com/",
+  tiktok: "https://www.tiktok.com/@",
+  prompts: [
+    {
+      emoji: "🌶️",
+      prompt: "My biggest hear me out...",
+      answer: "peppa pig and i will not be explaining any further ✋.",
+    },
+  ],
 };
 
 const PREVIEW_IMAGES = [
@@ -50,8 +59,8 @@ const PREVIEW_IMAGES = [
 const Feed = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const previewMode =
-    process.env.NODE_ENV === "development" && searchParams.get("preview") === "1";
+  // `?preview=1` is intentional for mockup QA on Vercel previews as well as local.
+  const previewMode = searchParams.get("preview") === "1";
   const { loading, isAuthenticated } = useAuth();
   const [loaded, setLoaded] = React.useState(false);
   const [feedError, setFeedError] = React.useState<string | null>(null);

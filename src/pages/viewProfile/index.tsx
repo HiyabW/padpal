@@ -58,9 +58,7 @@ const ViewProfile = () => {
   const [users, setUsers] = React.useState<FeedUsersMap>({});
   const [loadError, setLoadError] = React.useState(false);
 
-  const previewMode =
-    process.env.NODE_ENV === 'development' &&
-    searchParams.get('preview') === '1';
+  const previewMode = searchParams.get('preview') === '1';
   const previewAsOther = searchParams.get('as') === 'other';
 
   const idParam = searchParams.get('id');

@@ -5,10 +5,13 @@ import { useAuth } from '../../../../context/AuthContext';
 import { appNavigate } from '../../../../navigation';
 import { normalizeFeedImages } from '../../../../utils/feedImages';
 import type { FeedImageEntry, FeedUser } from '../../../../types/feed';
+import SocialIcon, { type SocialKind } from './SocialIcon';
 import {
   ageFromBirthday,
   hobbyChipLabel,
+  isAccountNewHere,
   lifestyleTagsFromUser,
+  normalizePrompts,
   sharedHobbyTags,
 } from './tagLabels';
 import './styles.css';
@@ -22,7 +25,20 @@ export type UserCardContentProps = {
   viewerHobbies?: string[];
 };
 
-type SocialLink = { key: string; href: string; label: string; mark: string };
+type SocialLink = {
+  key: SocialKind;
+  href: string;
+  label: string;
+};
+
+function toSocialHref(raw: string, kind: SocialKind): string {
+  const value = raw.trim();
+  if (/^https?:\/\//i.test(value)) return value;
+  const handle = value.replace(/^@/, '');
+  if (kind === 'ig') return `https://instagram.com/${handle}`;
+  if (kind === 'x') return `https://x.com/${handle}`;
+  return `https://www.tiktok.com/@${handle}`;
+}
 
 function socialLinksFromUser(user: FeedUser): SocialLink[] {
   const links: SocialLink[] = [];
@@ -30,17 +46,20 @@ function socialLinksFromUser(user: FeedUser): SocialLink[] {
   const x = user.twitter ?? user.x ?? user.twitterUrl;
   const tiktok = user.tiktok ?? user.tiktokUrl;
   if (typeof ig === 'string' && ig.trim()) {
-    links.push({ key: 'ig', href: ig.trim(), label: 'Instagram', mark: 'IG' });
+    links.push({
+      key: 'ig',
+      href: toSocialHref(ig, 'ig'),
+      label: 'Instagram',
+    });
   }
   if (typeof x === 'string' && x.trim()) {
-    links.push({ key: 'x', href: x.trim(), label: 'X', mark: '𝕏' });
+    links.push({ key: 'x', href: toSocialHref(x, 'x'), label: 'X' });
   }
   if (typeof tiktok === 'string' && tiktok.trim()) {
     links.push({
       key: 'tiktok',
-      href: tiktok.trim(),
+      href: toSocialHref(tiktok, 'tiktok'),
       label: 'TikTok',
-      mark: 'TT',
     });
   }
   return links;
@@ -55,15 +74,9 @@ function readPoints(user: FeedUser): number | null {
   return null;
 }
 
-function isNewHere(user: FeedUser): boolean {
-  if (user.newHere === true || user.isNew === true) return true;
-  if (typeof user.badge === 'string' && /new here/i.test(user.badge)) return true;
-  return false;
-}
-
 /**
- * Home-feed / profile card body for KAN-9 screenshots.
- * Real feed fields only — badges/points/socials render when present on the user.
+ * Home-feed / profile card body matching the KAN-64 mockups:
+ * hero overlays → About Me → photos interleaved with prompts.
  */
 function UserCardContent({
   user,
@@ -87,6 +100,7 @@ function UserCardContent({
   const rest = safeImages.slice(1);
   const age = ageFromBirthday(user.age);
   const tags = useMemo(() => lifestyleTagsFromUser(user), [user]);
+  const prompts = useMemo(() => normalizePrompts(user.prompts), [user.prompts]);
   // Shared interests are a feed-only cue (“you + this candidate”), never own/other profile.
   const onFeed = feedOrViewProfile === 'feed';
   const commonHobbies = useMemo(
@@ -95,7 +109,7 @@ function UserCardContent({
   );
   const socials = useMemo(() => socialLinksFromUser(user), [user]);
   const points = readPoints(user);
-  const showNewHere = isNewHere(user);
+  const showNewHere = isAccountNewHere(user);
   const isOwnProfile = Boolean(
     currentUserId && String(user._id) === String(currentUserId)
   );
@@ -137,16 +151,54 @@ function UserCardContent({
     }
   };
 
+  const interleaved = useMemo(() => {
+    const blocks: Array<
+      | { type: 'photo'; entry: FeedImageEntry; key: string }
+      | { type: 'prompt'; prompt: (typeof prompts)[number]; key: string }
+    > = [];
+    const promptQueue = [...prompts];
+    rest.forEach((entry, index) => {
+      if (index > 0) {
+        const nextPrompt = promptQueue.shift();
+        if (nextPrompt) {
+          blocks.push({
+            type: 'prompt',
+            prompt: nextPrompt,
+            key: `prompt-${index}-${nextPrompt.prompt}`,
+          });
+        }
+      }
+      blocks.push({
+        type: 'photo',
+        entry,
+        key: `photo-${entry.image}-${index}`,
+      });
+    });
+    // First prompt sits between photo 2 and 3 in the mockup; if only one extra
+    // photo, still show prompts after the first follow-up image.
+    if (rest.length === 1) {
+      const nextPrompt = promptQueue.shift();
+      if (nextPrompt) {
+        blocks.push({
+          type: 'prompt',
+          prompt: nextPrompt,
+          key: `prompt-after-1-${nextPrompt.prompt}`,
+        });
+      }
+    }
+    promptQueue.forEach((prompt, index) => {
+      blocks.push({
+        type: 'prompt',
+        prompt,
+        key: `prompt-tail-${index}-${prompt.prompt}`,
+      });
+    });
+    return blocks;
+  }, [rest, prompts]);
+
   return (
     <div className="pp-user-card">
-      <div
-        className={[
-          'pp-user-card__hero',
-          hasCommon && 'pp-user-card__hero--with-common',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      >
+      <div className="pp-user-card__hero">
         <div className="pp-user-card__hero-media">
           {hero?.image ? (
             <img
@@ -187,7 +239,7 @@ function UserCardContent({
                 </h2>
                 {points != null ? (
                   <p className="pp-user-card__points" aria-label={`${points} points`}>
-                    <span aria-hidden>🐝</span> {points}
+                    <span aria-hidden>🦋</span> {points}
                   </p>
                 ) : null}
               </div>
@@ -203,29 +255,29 @@ function UserCardContent({
                       aria-label={s.label}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {s.mark}
+                      <SocialIcon kind={s.key} />
                     </a>
                   ))}
                 </div>
               ) : null}
             </div>
+
+            {hasCommon ? (
+              <div className="pp-user-card__common">
+                <span className="pp-user-card__common-label">
+                  You guys both like:
+                </span>
+                <div className="pp-user-card__common-tags">
+                  {commonHobbies.map((hobby) => (
+                    <span key={hobby} className="pp-user-card__common-tag">
+                      {hobbyChipLabel(hobby)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
-
-        {hasCommon ? (
-          <div className="pp-user-card__common">
-            <span className="pp-user-card__common-label">
-              You guys both like:
-            </span>
-            <div className="pp-user-card__common-tags">
-              {commonHobbies.map((hobby) => (
-                <span key={hobby} className="pp-user-card__common-tag">
-                  {hobbyChipLabel(hobby)}
-                </span>
-              ))}
-            </div>
-          </div>
-        ) : null}
       </div>
 
       <section className="pp-user-card__section">
@@ -253,16 +305,31 @@ function UserCardContent({
         ) : null}
       </section>
 
-      {rest.map((entry, index) => (
-        <div key={`${entry.image}-${index}`} className="pp-user-card__photo">
-          <img
-            src={entry.image}
-            alt=""
-            draggable={false}
-            onError={() => markBroken(entry.image)}
-          />
-        </div>
-      ))}
+      {interleaved.map((block) => {
+        if (block.type === 'prompt') {
+          return (
+            <section key={block.key} className="pp-user-card__prompt">
+              <h3 className="pp-user-card__prompt-title">
+                {block.prompt.emoji ? (
+                  <span aria-hidden>{block.prompt.emoji} </span>
+                ) : null}
+                {block.prompt.prompt}
+              </h3>
+              <p className="pp-user-card__prompt-answer">{block.prompt.answer}</p>
+            </section>
+          );
+        }
+        return (
+          <div key={block.key} className="pp-user-card__photo">
+            <img
+              src={block.entry.image}
+              alt=""
+              draggable={false}
+              onError={() => markBroken(block.entry.image)}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }
