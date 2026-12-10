@@ -7,7 +7,7 @@
   overflow: hidden;
 
   .matchedScreen {
-    background-color: #68ed76;
+    background-color: var(--color-success);
     display: flex;
     justify-content: center;
     text-align: center;
@@ -57,7 +57,7 @@
 
       .openChat {
         background-color: white;
-        color: #68ed76;
+        color: var(--color-success);
         box-shadow: none;
         width: 40%;
         min-height: 3rem;
@@ -91,7 +91,7 @@
     .icon {
       width: 3.5rem;
       height: 3.5rem;
-      fill: #3a74e5 !important;
+      fill: var(--color-brand) !important;
     }
   }
 

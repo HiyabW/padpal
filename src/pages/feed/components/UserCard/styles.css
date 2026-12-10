@@ -52,7 +52,7 @@
     line-height: 1.25;
     display: inline;
     font-family: var(--font-brand);
-    background: linear-gradient(to bottom, #3b72ff, #060d3c);
+    background: linear-gradient(to bottom, var(--color-brand), var(--color-bg-inverse));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
@@ -171,7 +171,7 @@
   font-size: var(--text-sm);
   font-weight: 600;
   font-family: var(--font-ui);
-  color: #5c5f6a;
+  color: var(--color-text-secondary);
 }
 
 .pp-user-card-prompt__answer {
@@ -179,5 +179,5 @@
   font-size: var(--text-md);
   line-height: 1.35;
   font-family: var(--font-ui);
-  color: #12141c;
+  color: var(--color-text-primary);
 }

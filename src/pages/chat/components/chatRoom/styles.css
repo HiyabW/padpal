@@ -30,7 +30,7 @@
     overflow: scroll;
 
     .message {
-      background-color: #485869;
+      background-color: var(--theme-dark-background-color-2);
       color: var(--theme-dark-mode-primary-text);
       margin-bottom: 0.8rem;
       border-radius: 1rem;
@@ -52,7 +52,7 @@
     }
 
     .outgoing {
-      background-color: #1967b4;
+      background-color: var(--color-brand);
       margin-left: auto;
     }
 

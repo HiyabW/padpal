@@ -272,7 +272,7 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
           <Box
             className={`outgoing`}
             sx={{
-              backgroundColor: "#485869",
+              backgroundColor: "var(--theme-dark-background-color-2)",
               marginBottom: "0.8rem",
               borderRadius: "1rem",
               paddingTop: "0.7rem",
@@ -347,21 +347,21 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
             sx={{
               // Root class for the input field
               "& .MuiOutlinedInput-root": {
-                color: "#abb5c4",
+                color: "var(--color-text-on-dark)",
                 fontFamily: "var(--font-ui)",
                 fontSize: "var(--text-md)",
                 fontWeight: 600,
-                backgroundColor: "#111a21",
+                backgroundColor: "var(--color-bg-inverse)",
                 borderRadius: "1rem",
                 // Class for the border around the input field
                 "& .MuiOutlinedInput-notchedOutline": {
-                  borderColor: "#485261",
+                  borderColor: "var(--color-border)",
                   borderWidth: "1px",
                 },
               },
               // Class for the label of the input field
               "& .MuiInputLabel-outlined": {
-                color: "#abb5c4",
+                color: "var(--color-text-on-dark)",
                 fontFamily: "var(--font-ui)",
                 fontWeight: 600,
               },
@@ -371,9 +371,9 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
                 endAdornment: (
                   <InputAdornment position="end">
                     <IconButton
-                      aria-label="toggle password visibility"
+                      aria-label="Send message"
                       onClick={sendMessage}
-                      sx={{ zIndex: 5, backgroundColor: "#1967b4" }}
+                      sx={{ zIndex: 5, backgroundColor: "var(--color-brand)" }}
                     >
                       <SendIcon />
                     </IconButton>

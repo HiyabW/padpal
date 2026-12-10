@@ -138,7 +138,7 @@
   .pageTopBar .navBarSettingsButton {
     width: var(--hit-target) !important;
     height: var(--hit-target) !important;
-    color: #12141c !important;
+    color: var(--color-text-primary) !important;
     margin-right: -0.35rem;
   }
 }
