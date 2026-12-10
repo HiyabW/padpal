@@ -1,17 +1,41 @@
-/** Client-side resize + JPEG compress before profile photo upload (KAN-64). */
+/** Client-side resize + JPEG compress before profile photo upload (KAN-64 / KAN-85). */
 
 export type CompressImageOptions = {
   /** Longest edge in CSS pixels. */
   maxEdge?: number;
   /** JPEG quality 0–1. */
   quality?: number;
+  /** Always re-encode to JPEG (required for HEIC and other non-uploadable types). */
+  forceJpeg?: boolean;
 };
 
 const DEFAULT_MAX_EDGE = 1600;
 const DEFAULT_QUALITY = 0.82;
 
-function loadImageBitmap(file: File): Promise<ImageBitmap> {
-  return createImageBitmap(file);
+function loadHtmlImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Image decode failed'));
+    img.src = url;
+  });
+}
+
+async function decodeToBitmap(file: File): Promise<ImageBitmap | HTMLImageElement> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(file);
+    } catch {
+      // Fall through — iOS HEIC sometimes needs an <img> decode path.
+    }
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    return await loadHtmlImage(objectUrl);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 function canvasToJpegBlob(
@@ -35,7 +59,8 @@ function canvasToJpegBlob(
 
 /**
  * Downscale and re-encode as JPEG so feed heroes stay light to decode.
- * Returns the original file when compression would not help or is unavailable.
+ * Returns the original file when compression would not help or is unavailable,
+ * unless `forceJpeg` is set (HEIC must never be returned unchanged).
  */
 export async function compressImageFile(
   file: File,
@@ -43,21 +68,28 @@ export async function compressImageFile(
 ): Promise<File> {
   const maxEdge = options.maxEdge ?? DEFAULT_MAX_EDGE;
   const quality = options.quality ?? DEFAULT_QUALITY;
+  const forceJpeg = Boolean(options.forceJpeg);
 
-  if (typeof createImageBitmap !== 'function') {
+  if (typeof createImageBitmap !== 'function' && typeof Image === 'undefined') {
     return file;
   }
 
-  let bitmap: ImageBitmap;
+  let source: ImageBitmap | HTMLImageElement;
   try {
-    bitmap = await loadImageBitmap(file);
+    source = await decodeToBitmap(file);
   } catch {
     return file;
   }
 
-  const { width, height } = bitmap;
+  const width =
+    'naturalWidth' in source ? source.naturalWidth || source.width : source.width;
+  const height =
+    'naturalHeight' in source
+      ? source.naturalHeight || source.height
+      : source.height;
+
   if (!width || !height) {
-    bitmap.close();
+    if ('close' in source) source.close();
     return file;
   }
 
@@ -67,11 +99,12 @@ export async function compressImageFile(
 
   // Skip work when already small JPEG and under the edge limit.
   if (
+    !forceJpeg &&
     scale === 1 &&
     file.type === 'image/jpeg' &&
     file.size <= 450_000
   ) {
-    bitmap.close();
+    if ('close' in source) source.close();
     return file;
   }
 
@@ -80,12 +113,12 @@ export async function compressImageFile(
   canvas.height = targetH;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    bitmap.close();
+    if ('close' in source) source.close();
     return file;
   }
 
-  ctx.drawImage(bitmap, 0, 0, targetW, targetH);
-  bitmap.close();
+  ctx.drawImage(source, 0, 0, targetW, targetH);
+  if ('close' in source) source.close();
 
   let blob: Blob;
   try {
@@ -94,7 +127,12 @@ export async function compressImageFile(
     return file;
   }
 
-  if (blob.size >= file.size && file.type === 'image/jpeg' && scale === 1) {
+  if (
+    !forceJpeg &&
+    blob.size >= file.size &&
+    file.type === 'image/jpeg' &&
+    scale === 1
+  ) {
     return file;
   }
 
