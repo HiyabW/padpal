@@ -28,7 +28,7 @@ const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3007';
 const config = smp.wrap({
     entry: ['./src/index.js'],
     resolve: {
-        extensions: ['.jsx', '.js', '.tsx']
+        extensions: ['.tsx', '.ts', '.jsx', '.js']
     },
     output: {
         path: path.resolve(__dirname, 'dist'),
@@ -98,24 +98,18 @@ const config = smp.wrap({
             // Add your rules for custom modules here
             // Learn more about loaders from https://webpack.js.org/loaders/
             {
-                test: /\.js$/, // Apply to all .js files
-                exclude: /node_modules/, // Exclude node_modules
+                test: /\.[jt]sx?$/,
+                exclude: /node_modules/,
                 use: {
                     loader: 'babel-loader',
                     options: {
-                        presets: ['@babel/preset-env', '@babel/preset-react']
-                    }
-                }
-            },
-            {
-                test: /\.jsx$/, // Apply to all .js files
-                exclude: /node_modules/, // Exclude node_modules
-                use: {
-                    loader: 'babel-loader',
-                    options: {
-                        presets: ['@babel/preset-env', '@babel/preset-react']
-                    }
-                }
+                        presets: [
+                            '@babel/preset-env',
+                            ['@babel/preset-react', { runtime: 'automatic' }],
+                            '@babel/preset-typescript',
+                        ],
+                    },
+                },
             }
         ],
     },
