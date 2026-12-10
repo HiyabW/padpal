@@ -73,6 +73,7 @@
   width: 100%;
   aspect-ratio: 4 / 5;
   overflow: hidden;
+  border-radius: 0;
   background: #111;
 }
 
@@ -210,10 +211,10 @@
 }
 
 .pp-user-card__photo {
-  width: calc(100% - (var(--pp-space-5) * 2));
-  margin: 0 auto;
+  width: 100%;
+  margin: 0;
   overflow: hidden;
-  border-radius: var(--pp-radius-md);
+  border-radius: 0;
   background: #111;
 }
 
