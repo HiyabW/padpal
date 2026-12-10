@@ -17,7 +17,7 @@
 
 .pp-btn--primary {
   background-color: var(--pp-color-accent);
-  color: var(--pp-color-text-on-surface);
+  color: var(--pp-color-text-on-accent);
 }
 
 .pp-btn--primary:hover:not(:disabled) {

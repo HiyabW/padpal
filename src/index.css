@@ -46,23 +46,23 @@
 }
 
 html {
-  height: 100%;
-  height: 100dvh;
-  min-height: 100dvh;
+  height: var(--pp-viewport-height);
+  max-height: var(--pp-viewport-height);
+  overflow: hidden;
   background-color: var(--theme-background-color-dark);
 }
 
 body {
   font-family: var(--theme-secondary-font-family) !important;
-  height: 100%;
-  height: 100dvh;
-  min-height: 100dvh;
+  height: var(--pp-viewport-height);
+  max-height: var(--pp-viewport-height);
+  overflow: hidden;
   background-color: var(--theme-background-color-dark);
 
   #root {
     height: 100%;
-    height: 100dvh;
-    min-height: 100dvh;
+    max-height: 100%;
+    overflow: hidden;
   }
 }
 

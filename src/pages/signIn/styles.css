@@ -1,9 +1,10 @@
 .pp-sign-in {
   position: relative;
-  min-height: 100dvh;
+  height: var(--pp-viewport-height);
+  max-height: var(--pp-viewport-height);
   background: var(--pp-color-bg-app);
   color: var(--pp-color-text-primary);
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 .pp-sign-in--loading {
@@ -15,14 +16,14 @@
   flex-direction: column;
   width: 100%;
   max-width: 430px;
-  min-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   margin: 0 auto;
   overflow: hidden;
 }
 
 @media (min-width: 900px) {
   .pp-sign-in__shell {
-    /* Keep collage bleed inside the phone column on desktop */
     overflow: hidden;
     border-radius: 0;
   }
