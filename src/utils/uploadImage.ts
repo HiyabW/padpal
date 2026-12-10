@@ -1,5 +1,6 @@
 import { apiFetch } from '../api/client';
 import type { PresignUploadResponse } from '../api/types';
+import { compressImageFile } from './compressImage';
 
 const ALLOWED_CONTENT_TYPES = new Set([
   'image/jpeg',
@@ -16,9 +17,15 @@ export async function uploadProfileImage(file: File): Promise<string> {
     throw new Error('Please upload a JPEG, PNG, or WebP image');
   }
 
+  const uploadFile = await compressImageFile(file);
+
+  const contentType = ALLOWED_CONTENT_TYPES.has(uploadFile.type)
+    ? uploadFile.type
+    : 'image/jpeg';
+
   const presignResponse = await apiFetch('/images/presignUpload', {
     method: 'POST',
-    body: JSON.stringify({ contentType: file.type }),
+    body: JSON.stringify({ contentType }),
   });
 
   const { uploadUrl, imageUrl } = (await presignResponse.json()) as PresignUploadResponse;
@@ -33,9 +40,9 @@ export async function uploadProfileImage(file: File): Promise<string> {
   try {
     uploadResponse = await fetch(uploadUrl, {
       method: 'PUT',
-      body: file,
+      body: uploadFile,
       headers: {
-        'Content-Type': file.type,
+        'Content-Type': contentType,
       },
     });
   } catch {

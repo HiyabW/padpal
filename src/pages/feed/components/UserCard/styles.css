@@ -76,21 +76,26 @@
 .pp-user-card__hero {
   position: relative;
   width: 100%;
-  overflow: visible;
+  overflow: hidden;
   border-radius: 0;
   background: transparent;
 }
 
+/* Fixed frame so every card’s hero + overlays land in the same box. */
 .pp-user-card__hero-media {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
+  height: auto;
   overflow: hidden;
   border-radius: 0;
   background: #111;
+  flex-shrink: 0;
 }
 
 .pp-user-card__hero-fallback {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   background:
@@ -99,10 +104,13 @@
 }
 
 .pp-user-card__hero-img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   user-select: none;
   -webkit-user-drag: none;
 }
@@ -151,12 +159,15 @@
   position: absolute;
   left: var(--pp-space-4);
   right: var(--pp-space-4);
-  bottom: var(--pp-space-4);
+  bottom: var(--pp-space-3);
   z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--pp-space-2);
+  /* Keep “You guys both like” fully inside the photo frame. */
+  max-height: calc(100% - var(--pp-space-8));
+  overflow: hidden;
 }
 
 .pp-user-card__badge {
@@ -446,18 +457,24 @@
 }
 
 .pp-user-card__photo {
+  position: relative;
   width: 100%;
   margin: 0;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   border-radius: 0;
   background: #111;
+  flex-shrink: 0;
 }
 
 .pp-user-card__photo img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  aspect-ratio: 1;
+  height: 100%;
   object-fit: cover;
+  object-position: center;
   user-select: none;
   -webkit-user-drag: none;
 }
