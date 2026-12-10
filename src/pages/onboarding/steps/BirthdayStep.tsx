@@ -31,6 +31,19 @@ function BirthdayStep({ value, onChange }: BirthdayStepProps) {
           type="date"
           max={maxDate}
           value={value ? toISODate(value) : ''}
+          onClick={(event) => {
+            // Desktop Chrome only opens the calendar from the icon; showPicker
+            // from this same user tap opens it for the whole pill. iOS may
+            // throw — the native tap still opens the wheel picker.
+            const input = event.currentTarget;
+            try {
+              if (typeof input.showPicker === 'function') {
+                input.showPicker();
+              }
+            } catch {
+              /* ignore */
+            }
+          }}
           onChange={(event) => {
             const next = event.target.value ? parseISODate(event.target.value) : null;
             onChange(next);
