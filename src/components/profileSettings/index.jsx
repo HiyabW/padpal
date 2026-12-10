@@ -184,7 +184,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
     setPanel("menu");
   };
 
-  const openPanel = (next) => {
+  const openPanel = async (next) => {
     resetTransient();
     if (next === "email") setEmail(user?.email || "");
     if (next === "profile") setBio(user?.bio || "");
