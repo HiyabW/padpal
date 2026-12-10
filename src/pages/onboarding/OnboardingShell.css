@@ -99,6 +99,10 @@
 }
 
 .pp-onboarding__content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   margin-top: clamp(var(--pp-space-5), 4vh, var(--pp-space-8));
 }
