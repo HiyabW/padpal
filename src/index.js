@@ -6,7 +6,6 @@ import { BrowserRouter } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import theme from './theme';
-import 'bootstrap/dist/css/bootstrap.min.css';
 import './index.css';
 
 console.log("ROOT: ", document.getElementById('root'))

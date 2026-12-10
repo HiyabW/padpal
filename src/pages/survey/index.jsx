@@ -14,12 +14,13 @@ import SurveyOptionsText from "./components/surveyOptionsText";
 import SurveyOptionsSelect from "./components/surveyOptionsSelect";
 import SurveyOptionsSlider from "./components/surveyOptionsSlider";
 import SurveyOptionsDatePicker from "./components/surveyOptionsDatePicker";
-import LinearProgress from "@mui/joy/LinearProgress";
+import LinearProgress from "@mui/material/LinearProgress";
 import Alert from "@mui/material/Alert";
 import MuiCard from "@mui/material/Card";
 import styled from "@mui/material/styles/styled";
 import MuiDivider from "@mui/material/Divider";
-import Typography from "@mui/joy/Typography";
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import SurveyHelp from "./components/surveyHelp";
@@ -334,7 +335,7 @@ const Survey = () => {
                 >
                   <Grid size={8}>
                     <h2>Let us get to know you.</h2>
-                    <p className="mt-3">
+                    <p className="pp-mt-3">
                       Take this short quiz to help us understand who you are and
                       what you're looking for in a roommate.
                     </p>
@@ -366,35 +367,31 @@ const Survey = () => {
           )}
           {index > -1 && progress < 100 && (
             <>
-              <div>
+              <Box sx={{ position: "relative", width: "70%", transform: "translateX(21.5%)" }}>
                 <LinearProgress
-                  determinate
-                  variant="outlined"
-                  size="sm"
-                  color="neutral"
-                  thickness={24}
+                  variant="determinate"
                   value={Number(progress)}
                   sx={{
-                    "--LinearProgress-radius": "20px",
-                    "--LinearProgress-thickness": "24px",
-                    "border-color": "#2e2e2e",
-                    width: "70%",
-                    transform: "translateX(21.5%);",
+                    height: 24,
+                    borderRadius: "20px",
+                    border: "1px solid #2e2e2e",
+                  }}
+                />
+                <Typography
+                  variant="caption"
+                  sx={{
+                    position: "absolute",
+                    left: "50%",
+                    top: "50%",
+                    transform: "translate(-50%, -50%)",
+                    fontWeight: 700,
+                    color: progress > 50 ? "lightgray" : "inherit",
+                    zIndex: 2000,
                   }}
                 >
-                  <Typography
-                    level="body-xs"
-                    color="common.white"
-                    sx={{
-                      fontWeight: "xl",
-                      color: progress > 50 ? "lightgray" : "difference",
-                      zIndex: 2000,
-                    }}
-                  >
-                    {`${Math.round(Number(progress))}%`}
-                  </Typography>
-                </LinearProgress>
-              </div>
+                  {`${Math.round(Number(progress))}%`}
+                </Typography>
+              </Box>
               <motion.div
                 key={question?.id}
                 className="Survey"
@@ -430,10 +427,10 @@ const Survey = () => {
                             <Alert severity="error">{error}</Alert>
                           </div>
                         )}
-                        <h1 className="mb-3">Q{index + 1}</h1>
+                        <h1 className="pp-mb-3">Q{index + 1}</h1>
                         <h2>{question?.text}</h2>
                         {question?.subtext && (
-                          <p className="mt-3">{question?.subtext}</p>
+                          <p className="pp-mt-3">{question?.subtext}</p>
                         )}
                         <Divider />
                       </div>

@@ -89,6 +89,20 @@
   color: var(--color-brand);
 }
 
+/* Bootstrap utility replacements (KAN-75) */
+.pp-p-4 {
+  padding: var(--space-6);
+}
+.pp-mt-3 {
+  margin-top: var(--space-4);
+}
+.pp-mb-3 {
+  margin-bottom: var(--space-4);
+}
+.pp-text-center {
+  text-align: center;
+}
+
 * {
   box-sizing: border-box;
   padding: 0;

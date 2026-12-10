@@ -6,8 +6,11 @@ import styled from "@mui/material/styles/styled";
 import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
 import IconButton from "@mui/material/IconButton";
 import CancelIcon from "@mui/icons-material/Cancel";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
 import Camera from "./components/Camera";
-import Modal from "react-bootstrap/Modal";
 
 function MyVerticallyCenteredModal(props) {
   function saveRealTimePhoto() {
@@ -16,23 +19,22 @@ function MyVerticallyCenteredModal(props) {
   }
 
   return (
-    <Modal
-      {...props}
-      size="lg"
+    <Dialog
+      open={props.show}
+      onClose={props.onHide}
+      maxWidth="md"
+      fullWidth
       aria-labelledby="contained-modal-title-vcenter"
-      centered
     >
-      <Modal.Header closeButton>
-        <Modal.Title id="contained-modal-title-vcenter">
-          Say cheese!
-        </Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
+      <DialogTitle id="contained-modal-title-vcenter">
+        Say cheese!
+      </DialogTitle>
+      <DialogContent>
         <p>Make sure you take a clear photo of youself in a well lit room</p>
         <br></br>
         <Camera url={props.url} setUrl={props.setUrl} />
-      </Modal.Body>
-      <Modal.Footer>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button
           variant="contained"
           disableElevation
@@ -40,8 +42,8 @@ function MyVerticallyCenteredModal(props) {
         >
           Save
         </Button>
-      </Modal.Footer>
-    </Modal>
+      </DialogActions>
+    </Dialog>
   );
 }
 

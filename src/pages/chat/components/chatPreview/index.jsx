@@ -1,6 +1,6 @@
 import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
 import React from "react";
-import Stack from "react-bootstrap/Stack";
 import "./styles.css";
 import Grid from "@mui/material/Grid2";
 
@@ -14,7 +14,7 @@ const ChatPreview = ({userId, user, selectedUser, justSent, setSelectedUser, set
       <Stack direction="column">
         <Grid container spacing={4}>
           <Grid size={3}>
-            <img src={user?.Pfp} />
+            <img src={user?.Pfp} alt="" />
           </Grid>
           <Grid size={9}>
             <Stack direction="column">

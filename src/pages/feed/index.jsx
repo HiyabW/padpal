@@ -297,14 +297,14 @@ const Feed = () => {
           })}
 
           {Object.keys(users).length === 0 && loaded && (
-            <Box className="p-4">
+            <Box className="pp-p-4">
               <h1>no more candidates, come back later!</h1>
             </Box>
           )}
         </>
       )}
       {!isLoggedIn && (
-        <div className="p-4 centeredDiv">
+        <div className="pp-p-4 centeredDiv">
           Session expired, please log back in.
         </div>
       )}
