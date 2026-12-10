@@ -6,6 +6,10 @@
   overflow: hidden;
 }
 
+.pp-onboarding.pp-viewport-lock {
+  overflow: hidden;
+}
+
 .pp-onboarding__shell {
   position: relative;
   display: flex;

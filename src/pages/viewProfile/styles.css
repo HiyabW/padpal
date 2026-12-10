@@ -1,0 +1,44 @@
+.pp-view-profile {
+  width: 100%;
+  max-width: var(--pp-layout-max-card);
+  margin: 0 auto;
+  padding: var(--pp-space-4) var(--pp-space-4) var(--pp-space-6);
+  box-sizing: border-box;
+  background: var(--pp-color-bg-app);
+  color: var(--pp-color-text-primary);
+}
+
+.pp-view-profile .userFeedCardDiv {
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+}
+
+.pp-view-profile .userFeedCardClip,
+.pp-view-profile .userFeedCardScroll {
+  flex: none;
+  min-height: 0;
+  height: auto;
+  overflow: visible;
+}
+
+.pp-view-profile .userFeedCardDiv .pp-swipe-card {
+  flex: none;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.pp-view-profile .viewProfile {
+  margin: 0 !important;
+}
+
+.pp-view-profile__status {
+  margin: var(--pp-space-12) var(--pp-space-5);
+  text-align: center;
+  color: var(--pp-color-text-muted);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-base);
+}

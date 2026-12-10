@@ -27,7 +27,7 @@ function OnboardingShell({
   children,
 }: OnboardingShellProps) {
   return (
-    <div className="pp-onboarding">
+    <div className="pp-onboarding pp-viewport-lock">
       <div className="pp-onboarding__shell">
         <header className="pp-onboarding__header">
           <button

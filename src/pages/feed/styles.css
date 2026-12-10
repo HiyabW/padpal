@@ -7,9 +7,9 @@
   max-height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  /* Clear BottomNavBar; AppShell has no top header — keep a slim top inset. */
   padding-top: calc(var(--pp-space-4) + var(--pp-safe-top));
-  padding-bottom: var(--pp-layout-nav-clearance);
+  /* AppShell already clears the bottom nav; keep a small inset only. */
+  padding-bottom: var(--pp-space-2);
   box-sizing: border-box;
   background: var(--pp-color-bg-app);
 
@@ -34,10 +34,9 @@
     .icon {
       width: 3.5rem;
       height: 3.5rem;
-      fill: #3a74e5 !important;
+      fill: var(--pp-color-accent) !important;
     }
   }
-
 
   @media screen and (max-width: 768px) {
     align-items: stretch;
@@ -48,6 +47,5 @@
       top: 2%!important;
       right: 2%!important;
     }
-
   }
 }

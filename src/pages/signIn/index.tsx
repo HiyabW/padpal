@@ -119,7 +119,9 @@ function SignIn() {
   }
 
   return (
-    <div className={`pp-sign-in${isLoading ? ' pp-sign-in--loading' : ''}`}>
+    <div
+      className={`pp-sign-in pp-viewport-lock${isLoading ? ' pp-sign-in--loading' : ''}`}
+    >
       <div className="pp-sign-in__shell">
         {phase === 'landing' ? (
           <LandingHero onSignUp={openSignUp} onLogIn={openLogIn} />

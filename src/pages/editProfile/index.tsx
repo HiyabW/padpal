@@ -37,15 +37,11 @@ const EditProfile = () => {
     width: "100%",
     height: "auto",
     padding: theme.spacing(6),
-    backgroundImage: "linear-gradient(#f2f4fc, #c1c4d1)",
+    backgroundColor: "var(--pp-color-bg-elevated)",
+    color: "var(--pp-color-text-primary)",
     gap: theme.spacing(2),
     margin: "auto",
-    boxShadow:
-      "hsla(220, 30%, 5%, 0.05) 0px 5px 15px 0px, hsla(220, 25%, 10%, 0.05) 0px 15px 35px -5px",
-    ...theme.applyStyles("dark", {
-      boxShadow:
-        "hsla(220, 30%, 5%, 0.5) 0px 5px 15px 0px, hsla(220, 25%, 10%, 0.08) 0px 15px 35px -5px",
-    }),
+    boxShadow: "none",
   }));
 
   const updateUser = () => {
@@ -172,8 +168,11 @@ const EditProfile = () => {
 
   return (
     <div
-      className="editProfile gradient-background"
-      style={{ height: `${isLoading ? "100%" : ""}` }}
+      className="editProfile"
+      style={{
+        height: `${isLoading ? "100%" : ""}`,
+        background: "var(--pp-color-bg-app)",
+      }}
     >
       {isAuthenticated && user && images && !isLoading && (
         <Card className="userFeedCardDiv">

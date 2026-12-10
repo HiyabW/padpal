@@ -8,10 +8,8 @@
   h1 {
     font-size: 4rem;
     line-height: 5rem;
-    font-family: var(--theme-primary-font-family);
-    background: linear-gradient(to bottom, #3b72ff, #060d3c);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    font-family: var(--pp-font-body);
+    color: var(--pp-color-text-primary);
   }
   h2 {
     font-size: 1.5rem;

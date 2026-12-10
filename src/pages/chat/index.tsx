@@ -201,7 +201,7 @@ const Chat = () => {
   const messages = data?.messages;
 
   return (
-    <div className="Chat gradient-background2">
+    <div className="Chat">
     <Grid container className="Chat Chatdiv">
       {!isLoaded && isAuthenticated && <ChatSkeleton />}
 
