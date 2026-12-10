@@ -112,25 +112,14 @@ const SurveyOptionsPictures = ({
         )}
         {imageValue && !isUploading && (
           <>
-            <IconButton
-              component="label"
-              role={undefined}
-              variant="contained"
-              tabIndex={-1}
-              className="surveyImageCancel"
-            >
+            <IconButton tabIndex={-1} className="surveyImageCancel">
               <CancelIcon fontSize="large" onClick={(e) => cancel(e, imageNumber)} />
             </IconButton>
             <img src={imageValue} className="surveyImage" alt="" />
           </>
         )}
         {!imageValue && !isUploading && (
-          <IconButton
-            component="label"
-            role={undefined}
-            variant="contained"
-            tabIndex={-1}
-          >
+          <IconButton component="label" tabIndex={-1}>
             <AddCircleOutlineIcon className="addImageIcon" fontSize="large" />
             <VisuallyHiddenInput
               type="file"

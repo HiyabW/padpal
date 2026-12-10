@@ -54,6 +54,17 @@ const SurveyFacialVerification = ({
   identificationPhoto,
   setIdentificationPhoto,
   setCurrSelectedAnswer,
+  currSelectedAnswer: _currSelectedAnswer,
+}: {
+  question: any;
+  currSelectedElement: any;
+  setCurrSelectedElement: any;
+  realTimePhoto: any;
+  setRealTimePhoto: any;
+  identificationPhoto: any;
+  setIdentificationPhoto: any;
+  setCurrSelectedAnswer: any;
+  currSelectedAnswer?: any;
 }) => {
   const [modalShow, setModalShow] = React.useState(false);
   const [url, setUrl] = useState(null);
@@ -123,13 +134,7 @@ const SurveyFacialVerification = ({
         >
           {realTimePhoto && (
             <>
-              <IconButton
-                component="label"
-                role={undefined}
-                variant="contained"
-                tabIndex={-1}
-                className="surveyImageCancel"
-              >
+              <IconButton tabIndex={-1} className="surveyImageCancel">
                 <CancelIcon fontSize="large" onClick={(e) => cancel(e, 1)} />
               </IconButton>
               <img src={realTimePhoto} className="surveyImage" />
@@ -137,13 +142,7 @@ const SurveyFacialVerification = ({
           )}
           {!realTimePhoto && (
             <>
-              <IconButton
-                component="label"
-                role={undefined}
-                variant="contained"
-                tabIndex={-1}
-                onClick={() => setModalShow(true)}
-              >
+              <IconButton tabIndex={-1} onClick={() => setModalShow(true)}>
                 <AddCircleOutlineIcon className="addImageIcon" fontSize="large" />
               </IconButton>
             </>
@@ -159,33 +158,22 @@ const SurveyFacialVerification = ({
         >
           {identificationPhoto && (
             <>
-              <IconButton
-                component="label"
-                role={undefined}
-                variant="contained"
-                tabIndex={-1}
-                className="surveyImageCancel"
-              >
+              <IconButton tabIndex={-1} className="surveyImageCancel">
                 <CancelIcon fontSize="large" onClick={(e) => cancel(e, 2)} />
               </IconButton>
               <img src={identificationPhoto} className="surveyImage" />
             </>
           )}
           {!identificationPhoto && (
-            <><IconButton
-              component="label"
-              role={undefined}
-              variant="contained"
-              tabIndex={-1}
-            >
+            <IconButton component="label" tabIndex={-1}>
               <AddCircleOutlineIcon className="addImageIcon" fontSize="large" />
               <VisuallyHiddenInput
                 accept="image/png, image/gif, image/jpeg"
                 type="file"
                 onChange={(e) => updateAnswer(e, 2)}
-                label={question.placeholder}
-                className="picturesSurvey" />
-            </IconButton></>
+                className="picturesSurvey"
+              />
+            </IconButton>
           )}
         </Grid>
       </Grid>

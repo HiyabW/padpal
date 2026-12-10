@@ -18,6 +18,7 @@ import SurveyOptionsSlider from "./components/surveyOptionsSlider";
 import SurveyOptionsDatePicker from "./components/surveyOptionsDatePicker";
 import LinearProgress from "@mui/joy/LinearProgress";
 import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import MuiCard from "@mui/material/Card";
 import styled from "@mui/material/styles/styled";
 import MuiDivider from "@mui/material/Divider";
@@ -280,7 +281,7 @@ const Survey = () => {
       })
         .then((response) => response.json())
         .then(async function (data) {
-          Cookies.set("needsOnboarding", true);
+          Cookies.set("needsOnboarding", "true");
           await addImages();
           console.log(data);
         })
@@ -328,8 +329,8 @@ const Survey = () => {
             >
               <Card
                 className="surveyIntroCard"
-                height={"100%"}
                 sx={{
+                  height: "100%",
                   display: "flex",
                   justifyContent: "center",
                   alignItems: "center",
@@ -397,7 +398,6 @@ const Survey = () => {
                 >
                   <Typography
                     level="body-xs"
-                    color="common.white"
                     sx={{
                       fontWeight: "xl",
                       color: progress > 50 ? "lightgray" : "difference",
@@ -439,9 +439,9 @@ const Survey = () => {
                     <div className="survey">
                       <div className="surveySection">
                         {error && (
-                          <div sx={{ width: "50%" }}>
+                          <Box sx={{ width: "50%" }}>
                             <Alert severity="error">{error}</Alert>
-                          </div>
+                          </Box>
                         )}
                         <h1 className="mb-3">Q{index + 1}</h1>
                         <h2>{question?.text}</h2>
@@ -574,7 +574,7 @@ const Survey = () => {
                 alignItems: "center",
               }}
             >
-              <div sx={{ height: "100%" }}>
+              <Box sx={{ height: "100%" }}>
                 <CircularProgress
                   size="10rem"
                   style={{ color: "white", marginBottom: "2rem" }}
@@ -583,7 +583,7 @@ const Survey = () => {
                   }}
                 />
                 {/* <h1 className="loadingText">Saving user data...</h1> */}
-              </div>
+              </Box>
             </motion.div>
           )}
         </>
