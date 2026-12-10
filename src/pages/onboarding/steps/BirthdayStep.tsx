@@ -1,4 +1,4 @@
-import React, { useId, useRef } from 'react';
+import React, { useId } from 'react';
 import { ageFromBirthday, formatBirthdayDisplay } from '../steps';
 import './steps.css';
 
@@ -7,42 +7,37 @@ export type BirthdayStepProps = {
   onChange: (value: Date | null) => void;
 };
 
+/**
+ * Birthday control for slim onboarding.
+ *
+ * iOS Safari ignores programmatic `showPicker()` / `.click()` on a 1×1,
+ * `pointer-events: none` date input. The native input must receive the real
+ * tap, so it is stretched over the styled pill (opacity 0) instead.
+ */
 function BirthdayStep({ value, onChange }: BirthdayStepProps) {
   const inputId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
   const age = value ? ageFromBirthday(value) : null;
   const maxDate = eighteenYearsAgoISO();
 
   return (
     <div className="pp-onboarding-step">
-      <button
-        type="button"
-        className="pp-onboarding-date"
-        onClick={() => {
-          const input = inputRef.current;
-          if (!input) return;
-          try {
-            input.showPicker();
-          } catch {
-            input.click();
-          }
-        }}
-      >
-        {value ? formatBirthdayDisplay(value) : 'MM / DD / YYYY'}
-      </button>
-      <input
-        ref={inputRef}
-        id={inputId}
-        className="pp-onboarding-date__native"
-        type="date"
-        max={maxDate}
-        value={value ? toISODate(value) : ''}
-        onChange={(event) => {
-          const next = event.target.value ? parseISODate(event.target.value) : null;
-          onChange(next);
-        }}
-        aria-label="Birthday"
-      />
+      <label className="pp-onboarding-date" htmlFor={inputId}>
+        <span className="pp-onboarding-date__text">
+          {value ? formatBirthdayDisplay(value) : 'MM / DD / YYYY'}
+        </span>
+        <input
+          id={inputId}
+          className="pp-onboarding-date__native"
+          type="date"
+          max={maxDate}
+          value={value ? toISODate(value) : ''}
+          onChange={(event) => {
+            const next = event.target.value ? parseISODate(event.target.value) : null;
+            onChange(next);
+          }}
+          aria-label="Birthday"
+        />
+      </label>
       {age != null && age >= 18 ? (
         <p className="pp-onboarding-step__hint">You&apos;re {age} years old! 🎂</p>
       ) : null}
