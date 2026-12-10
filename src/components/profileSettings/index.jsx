@@ -7,7 +7,7 @@ import DialogActions from "@mui/material/DialogActions";
 import IconButton from "@mui/material/IconButton";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
-import CloseIcon from "@mui/icons-material/Close";
+import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
@@ -16,7 +16,6 @@ import PhotoCameraOutlinedIcon from "@mui/icons-material/PhotoCameraOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import PrivacyTipOutlinedIcon from "@mui/icons-material/PrivacyTipOutlined";
-import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import Cookies from "js-cookie";
 import { apiFetch } from "../../utils/apiFetch";
@@ -36,6 +35,59 @@ function logout() {
   Cookies.remove("id");
   Cookies.remove("isLoggedIn");
   window.location = "/";
+}
+
+const PANEL_TITLES = {
+  menu: "Settings and activity",
+  email: "Change email",
+  verify: "Verify identity",
+  profile: "Edit bio & details",
+  password: "Change password",
+  notifications: "Notifications",
+  privacy: "Privacy & safety",
+};
+
+function SettingsRow({
+  label,
+  sublabel,
+  icon,
+  alert,
+  onClick,
+  showChevron = true,
+  danger = false,
+  signOut = false,
+}) {
+  return (
+    <button
+      type="button"
+      className={`pp-settings-row${danger ? " pp-settings-row--danger" : ""}${
+        signOut ? " pp-settings-row--signout" : ""
+      }`}
+      onClick={onClick}
+    >
+      <span className="pp-settings-row__leading">
+        {icon && <span className="pp-settings-row__icon">{icon}</span>}
+        <span className="pp-settings-row__copy">
+          <span className="pp-settings-row__label">
+            {alert && (
+              <ErrorOutlineIcon
+                className="pp-settings-row__alert"
+                fontSize="small"
+                aria-label="Action needed"
+              />
+            )}
+            {label}
+          </span>
+          {sublabel && (
+            <span className="pp-settings-row__sublabel">{sublabel}</span>
+          )}
+        </span>
+      </span>
+      {showChevron && (
+        <ChevronRightIcon className="pp-settings-row__chevron" fontSize="small" />
+      )}
+    </button>
+  );
 }
 
 const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
@@ -70,6 +122,15 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
     onClose();
   };
 
+  const handleHeaderBack = () => {
+    if (panel === "menu") {
+      handleClose();
+      return;
+    }
+    resetTransient();
+    setPanel("menu");
+  };
+
   const openPanel = (next) => {
     resetTransient();
     if (next === "email") setEmail(user?.email || "");
@@ -90,7 +151,10 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       if (!response.ok) {
         throw new Error(data.message || data.error || "Could not change email.");
       }
-      setStatus({ type: "success", message: data.message || "Check your inbox to confirm the new email." });
+      setStatus({
+        type: "success",
+        message: data.message || "Check your inbox to confirm the new email.",
+      });
       onUserUpdated?.({ ...user, email: email.trim() });
     } catch (err) {
       setStatus({
@@ -122,9 +186,14 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.message || data.error || "Could not change password.");
+        throw new Error(
+          data.message || data.error || "Could not change password."
+        );
       }
-      setStatus({ type: "success", message: data.message || "Password updated." });
+      setStatus({
+        type: "success",
+        message: data.message || "Password updated.",
+      });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -151,7 +220,9 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.message || data.error || "Could not save profile.");
+        throw new Error(
+          data.message || data.error || "Could not save profile."
+        );
       }
       setStatus({ type: "success", message: "Profile updated." });
       onUserUpdated?.({ ...user, bio: bio.trim() });
@@ -175,7 +246,9 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.message || data.error || "Could not delete account.");
+        throw new Error(
+          data.message || data.error || "Could not delete account."
+        );
       }
       logout();
     } catch (err) {
@@ -190,60 +263,6 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
     }
   }
 
-  const menuRows = [
-    {
-      id: "email",
-      label: "Change email",
-      icon: <EmailOutlinedIcon fontSize="small" />,
-      onClick: () => openPanel("email"),
-    },
-    {
-      id: "verify",
-      label: "Complete your profile",
-      sublabel: "Verify your identity with Face ID",
-      icon: <VerifiedUserOutlinedIcon fontSize="small" />,
-      alert: identityIncomplete,
-      onClick: () => openPanel("verify"),
-    },
-    {
-      id: "profile",
-      label: "Edit bio & details",
-      icon: <PhotoCameraOutlinedIcon fontSize="small" />,
-      onClick: () => openPanel("profile"),
-    },
-    {
-      id: "password",
-      label: "Change password",
-      icon: <LockOutlinedIcon fontSize="small" />,
-      onClick: () => openPanel("password"),
-    },
-    {
-      id: "notifications",
-      label: "Notifications",
-      icon: <NotificationsNoneOutlinedIcon fontSize="small" />,
-      onClick: () => openPanel("notifications"),
-    },
-    {
-      id: "privacy",
-      label: "Privacy & safety",
-      icon: <PrivacyTipOutlinedIcon fontSize="small" />,
-      onClick: () => openPanel("privacy"),
-    },
-    {
-      id: "logout",
-      label: "Log out",
-      icon: <LogoutOutlinedIcon fontSize="small" />,
-      onClick: logout,
-    },
-    {
-      id: "delete",
-      label: "Delete account",
-      icon: <DeleteOutlineIcon fontSize="small" />,
-      danger: true,
-      onClick: () => setDeleteOpen(true),
-    },
-  ];
-
   return (
     <>
       <Drawer
@@ -252,75 +271,99 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
         onClose={handleClose}
         PaperProps={{ className: "pp-settings-sheet" }}
       >
-        <div className="pp-settings-sheet__grab" aria-hidden="true" />
-        <div className="pp-settings-sheet__header">
-          <h2>
-            {panel === "menu" && "Settings"}
-            {panel === "email" && "Change email"}
-            {panel === "verify" && "Verify identity"}
-            {panel === "profile" && "Edit bio & details"}
-            {panel === "password" && "Change password"}
-            {panel === "notifications" && "Notifications"}
-            {panel === "privacy" && "Privacy & safety"}
-          </h2>
-          <div className="pp-settings-sheet__header-actions">
-            {panel !== "menu" && (
-              <Button
-                className="pp-settings-back"
-                onClick={() => {
-                  resetTransient();
-                  setPanel("menu");
-                }}
-              >
-                Back
-              </Button>
-            )}
-            <IconButton aria-label="Close settings" onClick={handleClose}>
-              <CloseIcon />
-            </IconButton>
-          </div>
-        </div>
+        <header className="pp-settings-sheet__header">
+          <IconButton
+            className="pp-settings-back-btn"
+            aria-label={panel === "menu" ? "Close settings" : "Back"}
+            onClick={handleHeaderBack}
+            size="small"
+          >
+            <ArrowBackIosNewIcon fontSize="inherit" />
+          </IconButton>
+          <h2>{PANEL_TITLES[panel] || "Settings"}</h2>
+          <span className="pp-settings-sheet__header-spacer" aria-hidden="true" />
+        </header>
 
         {panel === "menu" && (
-          <ul className="pp-settings-list">
-            {menuRows.map((row) => (
-              <li key={row.id}>
-                <button
-                  type="button"
-                  className={`pp-settings-row${row.danger ? " pp-settings-row--danger" : ""}`}
-                  onClick={row.onClick}
-                >
-                  <span className="pp-settings-row__leading">
-                    {row.alert && (
-                      <ErrorOutlineIcon
-                        className="pp-settings-row__alert"
-                        fontSize="small"
-                        aria-label="Action needed"
-                      />
-                    )}
-                    <span className="pp-settings-row__icon">{row.icon}</span>
-                    <span className="pp-settings-row__copy">
-                      <span className="pp-settings-row__label">{row.label}</span>
-                      {row.sublabel && (
-                        <span className="pp-settings-row__sublabel">
-                          {row.sublabel}
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                  {!row.danger && row.id !== "logout" && (
-                    <ChevronRightIcon fontSize="small" />
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className="pp-settings-scroll">
+            <section className="pp-settings-section">
+              <h3 className="pp-settings-section__title">Your account</h3>
+              <div className="pp-settings-section__list">
+                <SettingsRow
+                  label="Change email"
+                  sublabel={
+                    user?.email
+                      ? `Password, email, and account info · ${user.email}`
+                      : "Password, email, and account info"
+                  }
+                  icon={<EmailOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel("email")}
+                />
+                <SettingsRow
+                  label="Complete your profile"
+                  sublabel="Verify your identity with Face ID"
+                  icon={<VerifiedUserOutlinedIcon fontSize="small" />}
+                  alert={identityIncomplete}
+                  onClick={() => openPanel("verify")}
+                />
+                <SettingsRow
+                  label="Change password"
+                  icon={<LockOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel("password")}
+                />
+                <SettingsRow
+                  label="Edit bio & details"
+                  icon={<PhotoCameraOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel("profile")}
+                />
+              </div>
+            </section>
+
+            <section className="pp-settings-section">
+              <h3 className="pp-settings-section__title">How you use PadPal</h3>
+              <div className="pp-settings-section__list">
+                <SettingsRow
+                  label="Notifications"
+                  icon={<NotificationsNoneOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel("notifications")}
+                />
+                <SettingsRow
+                  label="Privacy & safety"
+                  icon={<PrivacyTipOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel("privacy")}
+                />
+              </div>
+            </section>
+
+            <section className="pp-settings-section">
+              <h3 className="pp-settings-section__title">Account actions</h3>
+              <div className="pp-settings-section__list">
+                <SettingsRow
+                  label="Delete account"
+                  icon={<DeleteOutlineIcon fontSize="small" />}
+                  danger
+                  showChevron={false}
+                  onClick={() => setDeleteOpen(true)}
+                />
+              </div>
+            </section>
+
+            <div className="pp-settings-signout">
+              <SettingsRow
+                label="Sign out"
+                signOut
+                showChevron={false}
+                onClick={logout}
+              />
+            </div>
+          </div>
         )}
 
         {panel === "email" && (
           <form className="pp-settings-panel" onSubmit={submitChangeEmail}>
             <p className="pp-settings-panel__hint">
-              We’ll send a confirmation link to your new address before it goes live.
+              We’ll send a confirmation link to your new address before it goes
+              live.
             </p>
             <TextField
               label="New email"
@@ -341,7 +384,9 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
               margin="normal"
             />
             {status && (
-              <p className={`pp-settings-status pp-settings-status--${status.type}`}>
+              <p
+                className={`pp-settings-status pp-settings-status--${status.type}`}
+              >
                 {status.message}
               </p>
             )}
@@ -360,8 +405,8 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
         {panel === "verify" && (
           <div className="pp-settings-panel">
             <p className="pp-settings-panel__hint">
-              Face ID verification keeps PadPal safer for everyone. Take a live selfie
-              and upload a photo ID when prompted. Backend status wiring: KAN-62.
+              Face ID verification keeps PadPal safer for everyone. Take a live
+              selfie and upload a photo ID when prompted.
             </p>
             {identityIncomplete ? (
               <div className="pp-settings-verify-banner">
@@ -383,19 +428,14 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
             >
               Start Face ID verification
             </Button>
-            {status && (
-              <p className={`pp-settings-status pp-settings-status--${status.type}`}>
-                {status.message}
-              </p>
-            )}
           </div>
         )}
 
         {panel === "profile" && (
           <form className="pp-settings-panel" onSubmit={submitBio}>
             <p className="pp-settings-panel__hint">
-              Update the bio others see on your card. Roommate preferences and photos
-              will expand here as account APIs land (KAN-61).
+              Update the bio others see on your card. Roommate preferences and
+              photos will expand here as account APIs land (KAN-61).
             </p>
             <TextField
               label="Bio"
@@ -407,7 +447,9 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
               margin="normal"
             />
             {status && (
-              <p className={`pp-settings-status pp-settings-status--${status.type}`}>
+              <p
+                className={`pp-settings-status pp-settings-status--${status.type}`}
+              >
                 {status.message}
               </p>
             )}
@@ -453,7 +495,9 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
               margin="normal"
             />
             {status && (
-              <p className={`pp-settings-status pp-settings-status--${status.type}`}>
+              <p
+                className={`pp-settings-status pp-settings-status--${status.type}`}
+              >
                 {status.message}
               </p>
             )}
@@ -472,8 +516,9 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
         {panel === "notifications" && (
           <div className="pp-settings-panel">
             <p className="pp-settings-panel__hint">
-              Choose when PadPal pings you about matches and messages. Notification
-              preferences will connect once push (KAN-47) and account settings APIs are live.
+              Choose when PadPal pings you about matches and messages.
+              Notification preferences will connect once push (KAN-47) and
+              account settings APIs are live.
             </p>
           </div>
         )}
@@ -481,8 +526,8 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
         {panel === "privacy" && (
           <div className="pp-settings-panel">
             <p className="pp-settings-panel__hint">
-              Control who can find you and how your photos are used. Privacy toggles
-              will land with the account settings API (KAN-61).
+              Control who can find you and how your photos are used. Privacy
+              toggles will land with the account settings API (KAN-61).
             </p>
           </div>
         )}
@@ -491,8 +536,8 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       <Dialog open={deleteOpen} onClose={() => !busy && setDeleteOpen(false)}>
         <DialogTitle>Delete account?</DialogTitle>
         <DialogContent>
-          This permanently removes your PadPal profile, matches, and chats. This can’t
-          be undone.
+          This permanently removes your PadPal profile, matches, and chats. This
+          can’t be undone.
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteOpen(false)} disabled={busy}>
