@@ -249,19 +249,26 @@ const UserCard = ({
 
   return (<>
     <motion.div
-      className={`userFeedCardDiv hover:cursor-grab active:cursor-grabbing ${feedOrViewProfile!=="feed" ? "viewProfile" : ""}`}
-      drag={feedOrViewProfile === "feed" ? "x" : ""}
+      className={`userFeedCardDiv ${
+        feedOrViewProfile === "feed"
+          ? "hover:cursor-grab active:cursor-grabbing"
+          : "viewProfile"
+      }`}
+      drag={feedOrViewProfile === "feed" ? "x" : false}
       style={{
-        x,
-        opacity,
-        rotate,
-        boxShadow: isFront ? "0px 10px 30px" : undefined,
+        x: feedOrViewProfile === "feed" ? x : 0,
+        opacity: feedOrViewProfile === "feed" ? opacity : 1,
+        rotate: feedOrViewProfile === "feed" ? rotate : 0,
+        boxShadow:
+          feedOrViewProfile === "feed" && isFront
+            ? "0px 10px 30px"
+            : undefined,
       }}
       transition="0.125s transform"
       animate={{
-        scale: isFront ? 1 : 0.95,
+        scale: feedOrViewProfile === "feed" ? (isFront ? 1 : 0.95) : 1,
       }}
-      onDragEnd={handleDragEnd}
+      onDragEnd={feedOrViewProfile === "feed" ? handleDragEnd : undefined}
       dragConstraints={{ left: 0, right: 0 }}
     >
 
