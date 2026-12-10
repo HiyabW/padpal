@@ -145,11 +145,14 @@
 
 .pp-onboarding-map {
   position: relative;
-  width: 100%;
+  /* Cap size on short desktop heights so Locate + next FAB stay on-screen. */
+  width: min(100%, 48dvh, 390px);
   aspect-ratio: 1;
+  margin-inline: auto;
   overflow: hidden;
   border-radius: var(--pp-radius-xl);
   background: var(--pp-color-bg-input);
+  flex-shrink: 0;
 }
 
 .pp-onboarding-map__static {

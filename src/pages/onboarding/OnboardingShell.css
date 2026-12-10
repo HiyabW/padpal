@@ -71,7 +71,9 @@
   flex: 1;
   min-height: 0;
   align-items: center;
-  padding-top: clamp(48px, 10vh, 88px);
+  padding-top: clamp(24px, 6vh, 88px);
+  /* Clear the absolute next FAB when content scrolls. */
+  padding-bottom: calc(56px + var(--pp-space-5));
   text-align: center;
   overflow-x: hidden;
   overflow-y: auto;
@@ -98,7 +100,7 @@
 
 .pp-onboarding__content {
   width: 100%;
-  margin-top: var(--pp-space-8);
+  margin-top: clamp(var(--pp-space-5), 4vh, var(--pp-space-8));
 }
 
 .pp-onboarding__next {
