@@ -24,6 +24,28 @@ function bindSocketEvents(): void {
   }
 }
 
+function createSocket(): Socket {
+  const shared = {
+    withCredentials: true,
+    transports: ['websocket', 'polling'] as ('websocket' | 'polling')[],
+    reconnection: true,
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 30000,
+    randomizationFactor: 0.5,
+  };
+
+  // Relative baseURL (e.g. "/api") is same-origin via the Vercel proxy.
+  // socket.io treats a string starting with "/" as a namespace, so use `path` instead.
+  if (baseURL.startsWith('/')) {
+    return io({
+      ...shared,
+      path: `${baseURL}/socket.io`,
+    });
+  }
+
+  return io(baseURL, shared);
+}
+
 export function ensureChatSocketConnected(): Socket {
   if (socket) {
     if (!socket.connected && !isConnecting) {
@@ -35,14 +57,7 @@ export function ensureChatSocketConnected(): Socket {
   }
 
   isConnecting = true;
-  socket = io(baseURL, {
-    withCredentials: true,
-    transports: ['websocket', 'polling'],
-    reconnection: true,
-    reconnectionDelay: 1000,
-    reconnectionDelayMax: 30000,
-    randomizationFactor: 0.5,
-  });
+  socket = createSocket();
 
   socket.on('connect', () => {
     isConnecting = false;
