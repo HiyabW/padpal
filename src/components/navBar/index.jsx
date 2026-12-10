@@ -42,17 +42,16 @@ const NavBar = () => {
   const chatOrFeedButton = location.pathname === "/chat" ? "feed" : "chat";
   const profileId = searchParams.get("id");
   const ownId = Cookies.get("id");
+  const isProfilePage = location.pathname === "/viewProfile";
   const isOwnProfile =
-    location.pathname === "/viewProfile" &&
-    Boolean(ownId) &&
-    profileId === ownId;
+    isProfilePage && Boolean(ownId) && profileId === ownId;
   const isFeed = location.pathname === "/feed";
 
   const [profileUser, setProfileUser] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
-    if (!isOwnProfile) {
+    if (!isProfilePage || !profileId || profileId === "undefined") {
       setProfileUser(null);
       return;
     }
@@ -60,7 +59,7 @@ const NavBar = () => {
     let cancelled = false;
     apiFetch("/feed/getUser", {
       method: "POST",
-      body: JSON.stringify({}),
+      body: JSON.stringify(isOwnProfile ? {} : { id: profileId }),
     })
       .then((response) => response.json())
       .then((data) => {
@@ -73,7 +72,7 @@ const NavBar = () => {
     return () => {
       cancelled = true;
     };
-  }, [isOwnProfile, location.pathname, profileId]);
+  }, [isProfilePage, isOwnProfile, location.pathname, profileId]);
 
   const username = useMemo(
     () => getDisplayUsername(profileUser),
@@ -83,19 +82,19 @@ const NavBar = () => {
   return (
     <>
       <Box
-        className={`navBar${isOwnProfile ? " navBar--profile" : ""}${
+        className={`navBar${isProfilePage ? " navBar--profile" : ""}${
           isFeed ? " navBar--feed" : ""
         }`}
       >
         <h1
           className={
-            isOwnProfile
+            isProfilePage
               ? "navBarTitle navBarTitle--username"
               : "navBarTitle navBarTitle--brand"
           }
-          onClick={isOwnProfile ? undefined : redirectToFeed}
+          onClick={isProfilePage ? undefined : redirectToFeed}
         >
-          {isOwnProfile ? username || "…" : <i>PadPal</i>}
+          {isProfilePage ? username || "…" : <i>PadPal</i>}
         </h1>
         <Box className="navBarOptions">
           {chatOrFeedButton === "chat" && (
@@ -148,20 +147,20 @@ const NavBar = () => {
       </Box>
 
       {/* Mobile-only top strip: dock lives at the bottom on small screens */}
-      {(isFeed || isOwnProfile) && (
+      {(isFeed || isProfilePage) && (
         <Box
           className={`pageTopBar${
-            isOwnProfile ? " pageTopBar--profile" : " pageTopBar--feed"
+            isProfilePage ? " pageTopBar--profile" : " pageTopBar--feed"
           }`}
         >
           <h1
             className={
-              isOwnProfile
+              isProfilePage
                 ? "navBarTitle navBarTitle--username"
                 : "navBarTitle navBarTitle--brand"
             }
           >
-            {isOwnProfile ? username || "…" : <i>PadPal</i>}
+            {isProfilePage ? username || "…" : <i>PadPal</i>}
           </h1>
           {isOwnProfile && (
             <IconButton
