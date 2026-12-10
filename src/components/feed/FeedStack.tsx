@@ -43,7 +43,7 @@ function FeedStack<T = unknown>({
   const rootClass = ['pp-feed-stack', className].filter(Boolean).join(' ');
 
   if (isLoading) {
-    return loadingSlot ?? null;
+    return <>{loadingSlot}</>;
   }
 
   if (isEmpty) {

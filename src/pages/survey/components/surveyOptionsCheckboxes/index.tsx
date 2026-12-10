@@ -2,6 +2,7 @@ import * as React from "react";
 import FormGroup from "@mui/material/FormGroup";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Checkbox from "@mui/material/Checkbox";
+import { stringsFromAnswer } from "../../../../types/survey";
 import type { SurveyQuestionControlProps } from "../../../../types/surveyComponents";
 import "./styles.css";
 
@@ -10,9 +11,7 @@ const SurveyOptionsCheckboxes = ({
   currSelectedAnswer,
   setCurrSelectedAnswer,
 }: SurveyQuestionControlProps) => {
-  const selectedValues = Array.isArray(currSelectedAnswer)
-    ? currSelectedAnswer.filter((item): item is string => typeof item === "string")
-    : [];
+  const selectedValues = stringsFromAnswer(currSelectedAnswer);
 
   const selected = (e: React.ChangeEvent<HTMLInputElement>) => {
     console.log("before: ", selectedValues);
