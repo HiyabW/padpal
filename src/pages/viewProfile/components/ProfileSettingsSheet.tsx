@@ -7,6 +7,7 @@ import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
+import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
@@ -37,6 +38,7 @@ type Panel =
   | 'password'
   | 'profile'
   | 'prompts'
+  | 'socials'
   | 'notifications'
   | 'privacy';
 
@@ -47,9 +49,30 @@ const PANEL_TITLES: Record<Panel, string> = {
   password: 'Change password',
   profile: 'Edit bio & details',
   prompts: 'Fun questions',
+  socials: 'Social links',
   notifications: 'Notifications',
   privacy: 'Privacy & safety',
 };
+
+type SocialNetwork = 'instagram' | 'twitter' | 'tiktok';
+
+function normalizeSocialInput(value: string, network: SocialNetwork): string {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const handle = raw.replace(/^@/, '');
+  if (network === 'instagram') return `https://instagram.com/${handle}`;
+  if (network === 'twitter') return `https://x.com/${handle}`;
+  return `https://tiktok.com/@${handle}`;
+}
+
+function socialSublabel(user: FeedUser | null): string {
+  const linked = (['instagram', 'twitter', 'tiktok'] as const).filter((key) =>
+    Boolean(String(user?.[key] || '').trim())
+  );
+  if (!linked.length) return 'Instagram, X, and TikTok';
+  return `${linked.length} linked`;
+}
 
 function isIdentityIncomplete(user: FeedUser | null): boolean {
   if (!user) return true;
@@ -96,6 +119,10 @@ function promptsSublabel(user: FeedUser | null): string {
     : 0;
   if (!count) return 'Answer prepicked funny prompts';
   return `${count} answered`;
+}
+
+function displaySocialValue(value: unknown): string {
+  return String(value || '');
 }
 
 type RowProps = {
@@ -177,6 +204,9 @@ function ProfileSettingsSheet({
   );
   const [promptAnswers, setPromptAnswers] = useState<Record<string, string>>({});
   const [catalogLoading, setCatalogLoading] = useState(false);
+  const [instagram, setInstagram] = useState(displaySocialValue(user?.instagram));
+  const [twitter, setTwitter] = useState(displaySocialValue(user?.twitter));
+  const [tiktok, setTiktok] = useState(displaySocialValue(user?.tiktok));
   const [status, setStatus] = useState<{ type: 'error' | 'success'; message: string } | null>(
     null
   );
@@ -237,6 +267,11 @@ function ProfileSettingsSheet({
     if (next === 'profile') setBio(String(user?.bio || ''));
     if (next === 'prompts') {
       setPromptAnswers(answersFromUserPrompts(promptCatalog, user?.prompts));
+    }
+    if (next === 'socials') {
+      setInstagram(displaySocialValue(user?.instagram));
+      setTwitter(displaySocialValue(user?.twitter));
+      setTiktok(displaySocialValue(user?.tiktok));
     }
     setPanel(next);
   };
@@ -385,6 +420,42 @@ function ProfileSettingsSheet({
     }
   }
 
+  async function submitSocials(event: React.FormEvent) {
+    event.preventDefault();
+    const next = {
+      instagram: normalizeSocialInput(instagram, 'instagram'),
+      twitter: normalizeSocialInput(twitter, 'twitter'),
+      tiktok: normalizeSocialInput(tiktok, 'tiktok'),
+    };
+    setBusy(true);
+    setStatus(null);
+    try {
+      const response = await apiFetch('/auth/survey', {
+        method: 'POST',
+        body: JSON.stringify(next),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.message || data.error || 'Could not save social links.');
+      }
+      setInstagram(next.instagram);
+      setTwitter(next.twitter);
+      setTiktok(next.tiktok);
+      setStatus({ type: 'success', message: 'Social links updated.' });
+      if (user) onUserUpdated?.({ ...user, ...next });
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(
+          err,
+          'Social links need the profile socials API (KAN-65).'
+        ),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submitDeleteAccount() {
     setBusy(true);
     setStatus(null);
@@ -477,6 +548,12 @@ function ProfileSettingsSheet({
                   sublabel={promptsSublabel(user)}
                   icon={<ChatBubbleOutlineRoundedIcon fontSize="small" />}
                   onClick={() => openPanel('prompts')}
+                />
+                <SettingsRow
+                  label="Social links"
+                  sublabel={socialSublabel(user)}
+                  icon={<LinkOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel('socials')}
                 />
               </div>
             </section>
@@ -701,6 +778,65 @@ function ProfileSettingsSheet({
               disabled={busy || catalogLoading}
             >
               {busy ? 'Saving…' : 'Save answers'}
+            </button>
+          </form>
+        ) : null}
+
+        {panel === 'socials' ? (
+          <form className="pp-profile-settings__panel" onSubmit={submitSocials}>
+            <p className="pp-profile-settings__hint">
+              Link Instagram, X, or TikTok so icons show on your feed card and
+              profile. Leave a field blank to clear it.
+            </p>
+            <label className="pp-profile-settings__field">
+              <span>Instagram</span>
+              <input
+                type="text"
+                value={instagram}
+                placeholder="@handle or URL"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={(e) => setInstagram(e.target.value)}
+              />
+            </label>
+            <label className="pp-profile-settings__field">
+              <span>X (Twitter)</span>
+              <input
+                type="text"
+                value={twitter}
+                placeholder="@handle or URL"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={(e) => setTwitter(e.target.value)}
+              />
+            </label>
+            <label className="pp-profile-settings__field">
+              <span>TikTok</span>
+              <input
+                type="text"
+                value={tiktok}
+                placeholder="@handle or URL"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={(e) => setTiktok(e.target.value)}
+              />
+            </label>
+            {status ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              className="pp-profile-settings__submit"
+              disabled={busy}
+            >
+              {busy ? 'Saving…' : 'Save social links'}
             </button>
           </form>
         ) : null}
