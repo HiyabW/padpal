@@ -174,6 +174,7 @@ export function createdAtFromObjectId(id: unknown): Date | null {
 /** True when the account is under 30 days old (or explicitly flagged). */
 export function isAccountNewHere(
   user: {
+    joinedAt?: unknown;
     createdAt?: unknown;
     _id?: unknown;
     newHere?: unknown;
@@ -185,7 +186,9 @@ export function isAccountNewHere(
   if (user.newHere === true || user.isNew === true) return true;
   if (typeof user.badge === 'string' && /new here/i.test(user.badge)) return true;
   const created =
-    dateFromUnknown(user.createdAt) ?? createdAtFromObjectId(user._id);
+    dateFromUnknown(user.joinedAt) ??
+    dateFromUnknown(user.createdAt) ??
+    createdAtFromObjectId(user._id);
   if (!created) return false;
   return nowMs - created.getTime() < NEW_HERE_MS;
 }
