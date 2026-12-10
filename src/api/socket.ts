@@ -1,14 +1,15 @@
-import { io } from 'socket.io-client';
+import { io, type Socket } from 'socket.io-client';
 import { baseURL } from './client';
+import type { ChatSocketHandlers } from './types';
 
-let socket = null;
+let socket: Socket | null = null;
 let isConnecting = false;
-let handlers = {
+let handlers: ChatSocketHandlers = {
   onNewMessage: null,
   onMatchCreated: null,
 };
 
-function bindSocketEvents() {
+function bindSocketEvents(): void {
   if (!socket) return;
 
   socket.off('new_message');
@@ -23,7 +24,7 @@ function bindSocketEvents() {
   }
 }
 
-export function ensureChatSocketConnected() {
+export function ensureChatSocketConnected(): Socket {
   if (socket) {
     if (!socket.connected && !isConnecting) {
       isConnecting = true;
@@ -59,13 +60,16 @@ export function ensureChatSocketConnected() {
   return socket;
 }
 
-export function setChatSocketHandlers({ onNewMessage, onMatchCreated } = {}) {
+export function setChatSocketHandlers({
+  onNewMessage,
+  onMatchCreated,
+}: ChatSocketHandlers = {}): void {
   handlers.onNewMessage = onNewMessage || null;
   handlers.onMatchCreated = onMatchCreated || null;
   bindSocketEvents();
 }
 
-export function clearChatSocketHandlers() {
+export function clearChatSocketHandlers(): void {
   handlers.onNewMessage = null;
   handlers.onMatchCreated = null;
 
@@ -75,14 +79,14 @@ export function clearChatSocketHandlers() {
   }
 }
 
-export function updateChatSocketAuth() {
+export function updateChatSocketAuth(): void {
   if (!socket) return;
   if (!socket.connected && !isConnecting) {
     socket.connect();
   }
 }
 
-export function destroyChatSocket() {
+export function destroyChatSocket(): void {
   clearChatSocketHandlers();
 
   if (socket) {
@@ -93,6 +97,6 @@ export function destroyChatSocket() {
   isConnecting = false;
 }
 
-export function getChatSocket() {
+export function getChatSocket(): Socket | null {
   return socket;
 }

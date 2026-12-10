@@ -1,5 +1,6 @@
 import { updateChatSocketAuth } from './socket';
 import { appNavigate } from '../navigation';
+import type { ApiErrorBody, ApiFetchOptions } from './types';
 
 export const baseURL =
   typeof process !== 'undefined' && process.env?.REACT_APP_API_URL
@@ -9,7 +10,25 @@ export const baseURL =
 const AUTH_PATHS_NO_REFRESH = ['/auth/login', '/auth/register', '/auth/refreshToken'];
 
 export class ApiError extends Error {
-  constructor(message, { status, statusText, body, path } = {}) {
+  status?: number;
+  statusText?: string;
+  body: ApiErrorBody | null;
+  path?: string;
+
+  constructor(
+    message: string,
+    {
+      status,
+      statusText,
+      body = null,
+      path,
+    }: {
+      status?: number;
+      statusText?: string;
+      body?: ApiErrorBody | null;
+      path?: string;
+    } = {}
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -19,24 +38,24 @@ export class ApiError extends Error {
   }
 }
 
-function normalizePath(path) {
+function normalizePath(path: string): string {
   const withLeadingSlash = path.startsWith('/') ? path : `/${path}`;
   return withLeadingSlash.split('?')[0];
 }
 
-function isPublicAuthPath(path) {
+function isPublicAuthPath(path: string): boolean {
   return AUTH_PATHS_NO_REFRESH.includes(normalizePath(path));
 }
 
-async function parseErrorBody(response) {
+async function parseErrorBody(response: Response): Promise<ApiErrorBody | null> {
   try {
-    return await response.json();
+    return (await response.json()) as ApiErrorBody;
   } catch {
     return null;
   }
 }
 
-async function throwIfNotOk(response, path) {
+async function throwIfNotOk(response: Response, path: string): Promise<Response> {
   if (response.ok || isPublicAuthPath(path)) {
     return response;
   }
@@ -55,7 +74,7 @@ async function throwIfNotOk(response, path) {
   });
 }
 
-async function refreshAccessToken() {
+async function refreshAccessToken(): Promise<boolean> {
   try {
     const res = await fetch(`${baseURL}/auth/refreshToken`, {
       method: 'POST',
@@ -69,9 +88,9 @@ async function refreshAccessToken() {
   }
 }
 
-export async function apiFetch(path, options = {}) {
+export async function apiFetch(path: string, options: ApiFetchOptions = {}): Promise<Response> {
   const normalizedPath = normalizePath(path);
-  const headers = {
+  const headers: HeadersInit = {
     'Content-Type': 'application/json',
     ...options.headers,
   };
