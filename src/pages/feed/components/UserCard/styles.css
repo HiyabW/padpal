@@ -47,14 +47,6 @@
   float: right;
   padding: 3rem;
 
-  .editProfileButton {
-    color: var(--theme-dark-mode-primary-text) !important;
-    background-color: var(--theme-dark-background-color) !important;
-    margin-top: 0.5rem;
-    height: fit-content;
-  }
-
-
   h2 {
     font-size: 4rem;
     line-height: 5rem;
@@ -118,10 +110,10 @@
     height: fit-content;
     width: 95%;
     margin-bottom: 2rem;
-    margin-top: 4rem;
+    margin-top: 5.5rem;
   }
   .viewProfile {
-    margin-top: 1rem!important;
+    margin-top: 5.5rem!important;
     margin-bottom: 3.5rem;
   }
 

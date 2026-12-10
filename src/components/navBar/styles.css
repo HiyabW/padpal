@@ -10,7 +10,6 @@
   padding-right: 2.2rem;
   transform: translateX(13%);
   color: var(--theme-light-mode-primary-text);
-  ;
   font-size: 1.3rem;
   z-index: 500;
   background-color: #f2f4fca7;
@@ -19,18 +18,29 @@
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 
-  h1 {
+  .navBarTitle {
+    margin-bottom: 0;
+    line-height: 1.2;
+  }
+
+  .navBarTitle--brand {
     font-size: 1.7rem;
     font-family: var(--theme-primary-font-family);
-    margin-bottom: 0;
 
     &:hover {
       cursor: pointer;
     }
   }
 
-  h2 {
-    margin-left: 0.3rem;
+  .navBarTitle--username {
+    font-size: 1.15rem;
+    font-weight: 600;
+    font-family: var(--theme-secondary-font-family);
+    letter-spacing: 0.01em;
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .navBarOptions {
@@ -41,18 +51,85 @@
       cursor: pointer;
     }
   }
+
+  .navBarSettingsButton {
+    margin-left: 0.75rem;
+    color: inherit !important;
+  }
+}
+
+.pageTopBar {
+  display: none;
 }
 
 @media screen and (max-width: 768px) {
   .navBar {
-    bottom: 0!important;
+    bottom: 0 !important;
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
     border-top-left-radius: 0.5rem;
     border-top-right-radius: 0.5rem;
-    top:auto;
+    top: auto;
     width: 90%;
     transform: translateX(5.5%);
-    background-color:var(--theme-feed-background-color)!important;
+    background-color: var(--theme-feed-background-color) !important;
+
+    /* Brand/username live in the mobile pageTopBar */
+    .navBarTitle {
+      display: none;
+    }
+
+    /* Settings gear is in the top strip on profile */
+    &.navBar--profile .navBarSettingsButton {
+      display: none;
+    }
+
+    .navBarOptions {
+      width: 100%;
+      justify-content: space-evenly;
+    }
+
+    .navBarOptions > * {
+      margin-left: 0 !important;
+    }
+  }
+
+  .pageTopBar {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.65rem 1rem;
+    background-color: #f2f4fca7;
+    border-bottom-left-radius: 0.5rem;
+    border-bottom-right-radius: 0.5rem;
+    backdrop-filter: blur(8px);
+  }
+
+  .pageTopBar .navBarTitle--brand {
+    font-size: 1.55rem;
+    font-family: var(--theme-primary-font-family);
+    margin: 0;
+  }
+
+  .pageTopBar .navBarTitle--username {
+    font-size: 1.05rem;
+    font-weight: 600;
+    font-family: var(--theme-secondary-font-family);
+    margin: 0;
+    max-width: 70%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pageTopBar .navBarSettingsButton {
+    color: #12141c !important;
+    margin-right: -0.35rem;
   }
 }
