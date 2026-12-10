@@ -319,7 +319,7 @@
 }
 
 .pp-user-card__section {
-  padding: var(--pp-space-5) var(--pp-space-5) var(--pp-space-4);
+  padding: 1.75rem 1.75rem var(--pp-space-6);
 }
 
 .pp-user-card__section-head {
@@ -327,16 +327,17 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--pp-space-3);
-  margin-bottom: var(--pp-space-2);
+  margin-bottom: var(--pp-space-5);
 }
 
 .pp-user-card__section-title {
   margin: 0;
   font-family: var(--pp-font-body);
-  font-size: var(--pp-text-sm);
-  font-weight: var(--pp-font-bold);
+  font-size: var(--pp-text-xs);
+  font-weight: var(--pp-font-semibold);
   color: #111;
   letter-spacing: 0.01em;
+  line-height: 1.2;
 }
 
 .pp-user-card__edit {
@@ -352,28 +353,29 @@
 }
 
 .pp-user-card__bio {
-  margin: 0 0 var(--pp-space-4);
+  margin: 0 0 var(--pp-space-5);
   color: #111;
   font-family: var(--pp-font-body);
-  font-size: clamp(1.15rem, 4.6vw, 1.4rem);
+  font-size: clamp(1.2rem, 5vw, 1.5rem);
   font-weight: var(--pp-font-bold);
-  line-height: 1.35;
+  line-height: 1.4;
   letter-spacing: -0.01em;
 }
 
 .pp-user-card__prompt {
-  padding: var(--pp-space-5) var(--pp-space-5) var(--pp-space-4);
+  padding: 1.75rem 1.75rem var(--pp-space-6);
   background: var(--pp-color-bg-surface);
 }
 
 .pp-user-card__prompt-title {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.35rem;
-  margin: 0 0 var(--pp-space-2);
+  margin: 0 0 var(--pp-space-5);
   color: #6b7280;
   font-family: var(--pp-font-body);
-  font-size: var(--pp-text-sm);
+  font-size: var(--pp-text-xs);
   font-weight: var(--pp-font-semibold);
   line-height: 1.2;
 }
@@ -391,9 +393,9 @@
   margin: 0;
   color: #111;
   font-family: var(--pp-font-body);
-  font-size: clamp(1.15rem, 4.6vw, 1.4rem);
+  font-size: clamp(1.2rem, 5vw, 1.5rem);
   font-weight: var(--pp-font-bold);
-  line-height: 1.35;
+  line-height: 1.4;
   letter-spacing: -0.01em;
 }
 
@@ -401,6 +403,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--pp-space-2);
+  margin-top: var(--pp-space-1);
 }
 
 .pp-user-card__tag {
