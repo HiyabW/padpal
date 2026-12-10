@@ -5,11 +5,13 @@
   --pp-color-bg-app: #000000;
   --pp-color-bg-surface: #ffffff;
   --pp-color-bg-elevated: rgba(255, 255, 255, 0.08);
-  --pp-color-accent: #dfff00;
-  --pp-color-accent-muted: #c8e600;
+  /* iOS system blue (UIColor.systemBlue) */
+  --pp-color-accent: #007aff;
+  --pp-color-accent-muted: #0a84ff;
   --pp-color-success: #68ed76;
   --pp-color-text-primary: #ffffff;
   --pp-color-text-on-surface: #000000;
+  --pp-color-text-on-accent: #ffffff;
   --pp-color-text-muted: #6b7280;
   --pp-color-text-subtle: rgba(255, 255, 255, 0.7);
   --pp-color-border: rgba(0, 0, 0, 0.08);
