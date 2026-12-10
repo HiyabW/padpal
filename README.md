@@ -70,4 +70,14 @@ npm run serve
 
 to run the application.
 
+### Typecheck and tests
+
+```bash
+npm run typecheck
+npm test          # interactive watch mode
+npm run test:ci   # non-watch CI run with coverage (exits non-zero on failure)
+```
+
+CI on `padpal-v2` runs `typecheck` and `test:ci` via GitHub Actions.
+
 For iOS and Android builds, see [Capacitor iOS and Android setup](https://padpal.atlassian.net/wiki/spaces/SD/pages/458754/Capacitor+iOS+and+Android+setup). Project docs live in [Confluence](https://padpal.atlassian.net/wiki/spaces/SD/pages/524332/Engineering).

@@ -50,7 +50,8 @@
     "cap:copy": "npx cap copy",
     "cap:ios": "npx cap open ios",
     "cap:android": "npx cap open android",
-    "cap:run:ios": "npm run cap:sync && npx cap run ios"
+    "cap:run:ios": "npm run cap:sync && npx cap run ios",
+    "test:ci": "CI=true react-scripts test --watchAll=false --coverage --coverageReporters=text --coverageReporters=lcov"
   },
   "eslintConfig": {
     "extends": [
@@ -94,5 +95,24 @@
     "webpack-cli": "^5.1.4",
     "webpack-dev-server": "^5.1.0"
   },
-  "description": "My webpack project"
+  "description": "My webpack project",
+  "jest": {
+    "collectCoverageFrom": [
+      "src/api/**/*.{ts,tsx}",
+      "src/utils/uploadImage.ts",
+      "src/components/nav/**/*.{ts,tsx}",
+      "src/components/feed/**/*.{ts,tsx}",
+      "src/context/**/*.{ts,tsx}",
+      "!src/**/*.test.{ts,tsx}",
+      "!src/setupTests.ts"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 0,
+        "branches": 0,
+        "functions": 0,
+        "lines": 0
+      }
+    }
+  }
 }

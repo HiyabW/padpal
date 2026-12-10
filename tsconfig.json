@@ -27,13 +27,9 @@
   ],
   "exclude": [
     "node_modules",
-    // Legacy Jest harness (JS) until KAN-54 migrates tests to TypeScript.
     "dist",
     "android",
     "ios",
-    "build",
-    "src/App.test.js",
-    "src/setupTests.js",
-    "src/pages/survey/questions.test.js"
+    "build"
   ]
 }
