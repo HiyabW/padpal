@@ -173,6 +173,14 @@ const Survey = () => {
       formData.append("file", addedUserAnswers["pictures"]);
 
       // POST new user into db!
+      const signupPromptAnswer = String(
+        addedUserAnswers["signupPrompt"] || ""
+      ).trim();
+      if (!signupPromptAnswer) {
+        alert("Please answer the required fun question before finishing.");
+        return;
+      }
+
       apiFetch("/auth/survey", {
         method: "POST",
         body: JSON.stringify({
@@ -190,6 +198,14 @@ const Survey = () => {
           bio: `${addedUserAnswers["bio"]}`,
           expectedMoveOut: addedUserAnswers["expectedMoveOut"],
           hobbies: addedUserAnswers["hobbies"],
+          prompts: [
+            {
+              id: "hear-me-out",
+              emoji: "🌶️",
+              prompt: "My biggest hear me out...",
+              answer: signupPromptAnswer,
+            },
+          ],
         }),
       })
         .then((response) => response.json())

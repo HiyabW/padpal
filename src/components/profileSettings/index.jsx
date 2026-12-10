@@ -17,6 +17,7 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import PrivacyTipOutlinedIcon from "@mui/icons-material/PrivacyTipOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import QuizOutlinedIcon from "@mui/icons-material/QuizOutlined";
 import Cookies from "js-cookie";
 import { apiFetch } from "../../utils/apiFetch";
 import "./styles.css";
@@ -42,10 +43,20 @@ const PANEL_TITLES = {
   email: "Change email",
   verify: "Verify identity",
   profile: "Edit bio & details",
+  prompts: "Fun questions",
   password: "Change password",
   notifications: "Notifications",
   privacy: "Privacy & safety",
 };
+
+function promptsById(prompts) {
+  const map = {};
+  (prompts || []).forEach((entry) => {
+    const key = entry?.id || entry?.prompt;
+    if (key) map[key] = entry;
+  });
+  return map;
+}
 
 function SettingsRow({
   label,
@@ -98,6 +109,8 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [bio, setBio] = useState(user?.bio || "");
+  const [promptCatalog, setPromptCatalog] = useState([]);
+  const [promptDrafts, setPromptDrafts] = useState({});
   const [status, setStatus] = useState(null);
   const [busy, setBusy] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -131,10 +144,44 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
     setPanel("menu");
   };
 
-  const openPanel = (next) => {
+  const openPanel = async (next) => {
     resetTransient();
     if (next === "email") setEmail(user?.email || "");
     if (next === "profile") setBio(user?.bio || "");
+    if (next === "prompts") {
+      const existing = promptsById(user?.prompts);
+      const drafts = {};
+      Object.keys(existing).forEach((key) => {
+        drafts[key] = existing[key]?.answer || "";
+      });
+      setPromptDrafts(drafts);
+      setPanel(next);
+      try {
+        const response = await apiFetch("/auth/prompt-catalog");
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && Array.isArray(data.prompts)) {
+          setPromptCatalog(data.prompts);
+          const nextDrafts = { ...drafts };
+          data.prompts.forEach((item) => {
+            const key = item.id || item.prompt;
+            if (nextDrafts[key] === undefined) {
+              nextDrafts[key] = existing[key]?.answer || "";
+            }
+          });
+          setPromptDrafts(nextDrafts);
+        }
+      } catch (_) {
+        // Catalog endpoint lands with KAN-66; keep any existing answers editable.
+        if (!Object.keys(existing).length) {
+          setStatus({
+            type: "error",
+            message:
+              "Prompt catalog isn’t available yet. Backend ticket: KAN-66.",
+          });
+        }
+      }
+      return;
+    }
     setPanel(next);
   };
 
@@ -236,6 +283,73 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
     }
   }
 
+  async function submitPrompts(event) {
+    event.preventDefault();
+    setBusy(true);
+    setStatus(null);
+    const catalog =
+      promptCatalog.length > 0
+        ? promptCatalog
+        : (user?.prompts || []).map((entry) => ({
+            id: entry.id,
+            emoji: entry.emoji,
+            prompt: entry.prompt,
+            required: entry.id === "hear-me-out",
+          }));
+
+    const prompts = catalog
+      .map((item) => {
+        const key = item.id || item.prompt;
+        const answer = String(promptDrafts[key] || "").trim();
+        if (!answer) return null;
+        return {
+          id: item.id,
+          emoji: item.emoji,
+          prompt: item.prompt,
+          answer,
+        };
+      })
+      .filter(Boolean);
+
+    const required = catalog.find((item) => item.required);
+    if (
+      required &&
+      !prompts.some(
+        (entry) =>
+          entry.id === required.id || entry.prompt === required.prompt
+      )
+    ) {
+      setBusy(false);
+      setStatus({
+        type: "error",
+        message: `Answer the required prompt: ${required.prompt}`,
+      });
+      return;
+    }
+
+    try {
+      const response = await apiFetch("/auth/survey", {
+        method: "POST",
+        body: JSON.stringify({ prompts }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(
+          data.message || data.error?.message || data.error || "Could not save prompts."
+        );
+      }
+      setStatus({ type: "success", message: "Fun questions updated." });
+      onUserUpdated?.({ ...user, prompts });
+    } catch (err) {
+      setStatus({
+        type: "error",
+        message: err.message || "Could not save fun questions.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submitDeleteAccount() {
     setBusy(true);
     setStatus(null);
@@ -315,6 +429,16 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
                   label="Edit bio & details"
                   icon={<PhotoCameraOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel("profile")}
+                />
+                <SettingsRow
+                  label="Fun questions"
+                  sublabel={
+                    Array.isArray(user?.prompts) && user.prompts.length
+                      ? `${user.prompts.length} answered`
+                      : "Prepicked prompts for your profile"
+                  }
+                  icon={<QuizOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel("prompts")}
                 />
               </div>
             </section>
@@ -461,6 +585,57 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
               className="pp-settings-submit"
             >
               {busy ? "Saving…" : "Save bio"}
+            </Button>
+          </form>
+        )}
+
+        {panel === "prompts" && (
+          <form className="pp-settings-panel" onSubmit={submitPrompts}>
+            <p className="pp-settings-panel__hint">
+              Answer prepicked funny prompts. The signup question is required;
+              the rest are optional and show on your feed card.
+            </p>
+            {(promptCatalog.length
+              ? promptCatalog
+              : user?.prompts || []
+            ).map((item) => {
+              const key = item.id || item.prompt;
+              return (
+                <TextField
+                  key={key}
+                  label={`${item.emoji ? `${item.emoji} ` : ""}${item.prompt}${
+                    item.required ? " *" : ""
+                  }`}
+                  value={promptDrafts[key] || ""}
+                  onChange={(e) =>
+                    setPromptDrafts((prev) => ({
+                      ...prev,
+                      [key]: e.target.value,
+                    }))
+                  }
+                  fullWidth
+                  multiline
+                  minRows={2}
+                  margin="normal"
+                  required={Boolean(item.required)}
+                />
+              );
+            })}
+            {status && (
+              <p
+                className={`pp-settings-status pp-settings-status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            )}
+            <Button
+              type="submit"
+              variant="contained"
+              disableElevation
+              disabled={busy || (!promptCatalog.length && !(user?.prompts || []).length)}
+              className="pp-settings-submit"
+            >
+              {busy ? "Saving…" : "Save answers"}
             </Button>
           </form>
         )}

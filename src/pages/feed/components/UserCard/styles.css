@@ -155,3 +155,24 @@
     height: 3rem;
   }
 }
+
+.pp-user-card-prompts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.pp-user-card-prompt__title {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #5c5f6a;
+}
+
+.pp-user-card-prompt__answer {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  color: #12141c;
+}
