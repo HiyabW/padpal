@@ -26,8 +26,8 @@
   }
 
   .navBarTitle--brand {
-    font-size: 1.7rem;
-    font-family: var(--theme-primary-font-family);
+    font-size: var(--text-xl);
+    font-family: var(--font-brand);
 
     &:hover {
       cursor: pointer;
@@ -35,9 +35,9 @@
   }
 
   .navBarTitle--username {
-    font-size: 1.15rem;
+    font-size: var(--text-lg);
     font-weight: 600;
-    font-family: var(--theme-secondary-font-family);
+    font-family: var(--font-ui);
     letter-spacing: 0.01em;
     max-width: 55%;
     overflow: hidden;
@@ -119,15 +119,15 @@
   }
 
   .pageTopBar .navBarTitle--brand {
-    font-size: 1.55rem;
-    font-family: var(--theme-primary-font-family);
+    font-size: var(--text-xl);
+    font-family: var(--font-brand);
     margin: 0;
   }
 
   .pageTopBar .navBarTitle--username {
-    font-size: 1.05rem;
+    font-size: var(--text-md);
     font-weight: 600;
-    font-family: var(--theme-secondary-font-family);
+    font-family: var(--font-ui);
     margin: 0;
     max-width: 70%;
     overflow: hidden;

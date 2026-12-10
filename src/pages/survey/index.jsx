@@ -39,7 +39,7 @@ const Card = styled(MuiCard)(({ theme }) => ({
   alignSelf: "center",
   maxWidth: "70%",
   minHeight: "20rem",
-  padding: "6vw",
+  padding: "var(--space-7)",
   gap: theme.spacing(2),
   margin: "auto",
   boxShadow:

@@ -348,8 +348,9 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
               // Root class for the input field
               "& .MuiOutlinedInput-root": {
                 color: "#abb5c4",
-                fontFamily: "Arial",
-                fontWeight: "bold",
+                fontFamily: "var(--font-ui)",
+                fontSize: "var(--text-md)",
+                fontWeight: 600,
                 backgroundColor: "#111a21",
                 borderRadius: "1rem",
                 // Class for the border around the input field
@@ -361,7 +362,8 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
               // Class for the label of the input field
               "& .MuiInputLabel-outlined": {
                 color: "#abb5c4",
-                fontWeight: "bold",
+                fontFamily: "var(--font-ui)",
+                fontWeight: 600,
               },
             }}
             slotProps={{
