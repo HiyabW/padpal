@@ -2,10 +2,8 @@ import { updateChatSocketAuth } from './socket';
 import { appNavigate } from '../navigation';
 import type { ApiErrorBody, ApiFetchOptions } from './types';
 
-export const baseURL =
-  typeof process !== 'undefined' && process.env?.REACT_APP_API_URL
-    ? process.env.REACT_APP_API_URL
-    : 'http://localhost:3007';
+// DefinePlugin inlines this at build time; a `typeof process` guard always failed in browsers.
+export const baseURL = process.env.REACT_APP_API_URL || 'http://localhost:3007';
 
 const AUTH_PATHS_NO_REFRESH = ['/auth/login', '/auth/register', '/auth/refreshToken'];
 
