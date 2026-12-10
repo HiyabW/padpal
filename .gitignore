@@ -36,3 +36,4 @@ android/build/
 android/.idea/
 *.keystore
 !debug.keystore
+.tmp-mockups/
