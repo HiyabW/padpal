@@ -14,7 +14,7 @@ import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import { ChatSkeleton } from '../../components/skeleton';
 import type { ChatMessage, ChatThread, ChatsResponse } from '../../types/chat';
 import { PREVIEW_CHATS } from './previewData';
-import { sortThreads } from './threadHelpers';
+import { isNewMatchThread, sortThreads } from './threadHelpers';
 
 const CHAT_MESSAGE_LIMIT = 25;
 
@@ -214,6 +214,10 @@ const Chat = () => {
     () => (messages ? sortThreads(Object.entries(messages)) : []),
     [messages]
   );
+  const newMatchThreads = useMemo(
+    () => threads.filter(([, thread]) => isNewMatchThread(thread)),
+    [threads]
+  );
 
   useEffect(() => {
     deepLinkAppliedRef.current = false;
@@ -262,12 +266,12 @@ const Chat = () => {
                 aria-label="Back"
                 onClick={() => navigate('/feed')}
               >
-                <ArrowBackIosNewIcon sx={{ fontSize: 28 }} />
+                <ArrowBackIosNewIcon sx={{ fontSize: 'var(--pp-icon-lg)' }} />
               </button>
               <h1 className="Chat__title">Matches</h1>
             </header>
 
-            <MatchesStrip threads={threads} onSelect={openThread} />
+            <MatchesStrip threads={newMatchThreads} onSelect={openThread} />
 
             <div className="Chat__conversations">
               {threads.length === 0 ? (
@@ -295,27 +299,18 @@ const Chat = () => {
             aria-label="Chat room"
           >
             {selectedThread ? (
-              <>
-                <button
-                  type="button"
-                  className="Chat__roomBack"
-                  aria-label="Back to matches"
-                  onClick={() => setCurrViewMobile('ChatPreview')}
-                >
-                  <ArrowBackIosNewIcon fontSize="small" />
-                </button>
-                <ChatRoom
-                  user={selectedThread}
-                  justSent={justSent}
-                  setJustSent={setJustSent}
-                  onMessageSent={previewMode ? undefined : handleOutgoingMessage}
-                  onOlderMessagesLoaded={
-                    previewMode ? undefined : handleOlderMessagesLoaded
-                  }
-                  messageLimit={CHAT_MESSAGE_LIMIT}
-                  previewMode={previewMode}
-                />
-              </>
+              <ChatRoom
+                user={selectedThread}
+                justSent={justSent}
+                setJustSent={setJustSent}
+                onBack={() => setCurrViewMobile('ChatPreview')}
+                onMessageSent={previewMode ? undefined : handleOutgoingMessage}
+                onOlderMessagesLoaded={
+                  previewMode ? undefined : handleOlderMessagesLoaded
+                }
+                messageLimit={CHAT_MESSAGE_LIMIT}
+                previewMode={previewMode}
+              />
             ) : (
               <p className="Chat__empty Chat__empty--room">Select a chat</p>
             )}

@@ -34,3 +34,36 @@ export function sortThreads(
     (a, b) => getLatestTimestamp(b[1]) - getLatestTimestamp(a[1])
   );
 }
+
+/** Match with no usable message yet — belongs in the new-matches strip, not as a duplicate inbox row signal. */
+export function isNewMatchThread(thread: ChatThread): boolean {
+  return !getLatestPreview(thread).trim();
+}
+
+export function formatThreadTime(thread: ChatThread, nowMs = Date.now()): string {
+  const ms = getLatestTimestamp(thread);
+  if (!ms) return '';
+
+  const date = new Date(ms);
+  const startOfToday = new Date(nowMs);
+  startOfToday.setHours(0, 0, 0, 0);
+  const startOfYesterday = new Date(startOfToday);
+  startOfYesterday.setDate(startOfYesterday.getDate() - 1);
+
+  if (ms >= startOfToday.getTime()) {
+    return date.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+  }
+
+  if (ms >= startOfYesterday.getTime()) {
+    return 'Yesterday';
+  }
+
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+}
