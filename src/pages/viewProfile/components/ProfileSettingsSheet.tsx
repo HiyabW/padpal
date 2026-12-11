@@ -1015,8 +1015,8 @@ function ProfileSettingsSheet({
       <button
         type="button"
         className="pp-profile-settings__backdrop"
-        aria-label={isEditor ? 'Back to settings' : 'Close settings'}
-        onClick={isEditor ? handleBack : handleClose}
+        aria-label="Close settings"
+        onClick={handleClose}
       />
       <div
         key={isEditor ? `editor-${panel}` : 'menu'}
