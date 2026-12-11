@@ -120,6 +120,23 @@
   padding-bottom: calc(var(--pp-space-6) + var(--pp-safe-bottom));
 }
 
+.pp-profile-settings__search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: var(--pp-space-3) var(--pp-space-5) var(--pp-space-2);
+  background: var(--pp-color-bg-app);
+}
+
+.pp-profile-settings__empty {
+  margin: var(--pp-space-6) var(--pp-space-5);
+  text-align: center;
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  line-height: 1.4;
+  color: var(--pp-color-text-muted);
+}
+
 .pp-profile-settings__section {
   margin-top: var(--pp-space-4);
 }
