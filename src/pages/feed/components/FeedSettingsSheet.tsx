@@ -40,7 +40,7 @@ const PREFERENCE_ROWS: Array<{
   },
   {
     id: 'city',
-    label: 'City',
+    label: 'Neighborhood',
     subtitle: 'Where you want to live',
   },
   {
@@ -58,7 +58,7 @@ const PREFERENCE_ROWS: Array<{
 const PANEL_TITLES: Record<PanelId, string> = {
   menu: 'Filters',
   gender: 'Gender',
-  city: 'City',
+  city: 'Neighborhood',
   move: 'Move-in date',
   age: 'Age range',
 };
@@ -79,6 +79,7 @@ function FeedSettingsSheet({
   const [entered, setEntered] = useState(false);
   const [genderPreferences, setGenderPreferences] = useState<string[]>([]);
   const [city, setCity] = useState<string[]>([]);
+  const [neighborhoodId, setNeighborhoodId] = useState('');
   const [moveDate, setMoveDate] = useState('');
   const [agePreferences, setAgePreferences] = useState<SliderRangeAnswer>({
     ...DEFAULT_AGE_PREFS,
@@ -116,6 +117,9 @@ function FeedSettingsSheet({
     setError('');
     setGenderPreferences(readStringList(userRecord?.genderPreferences));
     setCity(readStringList(userRecord?.city));
+    setNeighborhoodId(
+      typeof userRecord?.neighborhoodId === 'string' ? userRecord.neighborhoodId : ''
+    );
     setMoveDate(readMoveDateInput(userRecord?.expectedMoveOut));
     setAgePreferences(readAgePreferences(userRecord?.agePreferences));
   }, [open, panel, userRecord]);
@@ -177,11 +181,14 @@ function FeedSettingsSheet({
     }
 
     if (panel === 'city') {
-      if (city.length === 0 || !city[0]?.trim()) {
-        setError('Choose a city.');
+      if (!neighborhoodId) {
+        setError('Choose a neighborhood in Los Angeles or New York.');
         return;
       }
-      void savePayload({ city });
+      void savePayload({
+        neighborhoodId,
+        city: city.length ? city : ['Los Angeles'],
+      });
       return;
     }
 
@@ -328,7 +335,13 @@ function FeedSettingsSheet({
                 />
               ) : null}
               {panel === 'city' ? (
-                <CityStep value={city} onChange={setCity} />
+                <CityStep
+                  neighborhoodId={neighborhoodId}
+                  onChange={(neighborhood) => {
+                    setNeighborhoodId(neighborhood?.id || '');
+                    setCity(neighborhood ? [neighborhood.city] : []);
+                  }}
+                />
               ) : null}
               {panel === 'move' ? (
                 <label className="pp-feed-settings__dateField">

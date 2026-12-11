@@ -18,6 +18,7 @@ export type OnboardingAnswers = {
   age: Date | null;
   agePreferences: SliderRangeAnswer;
   city: string[];
+  neighborhoodId: string;
   budget: SliderRangeAnswer;
   gender: string;
   genderPreferences: string[];
@@ -58,6 +59,7 @@ export type SlimSurveyPayload = {
   age: string;
   agePreferences: number[];
   city: string[];
+  neighborhoodId?: string;
   budget: SliderRangeAnswer;
   gender: string;
   genderPreferences: string[];

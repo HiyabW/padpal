@@ -22,6 +22,7 @@ export function buildSlimSurveyPayload(answers: OnboardingAnswers): SlimSurveyPa
     age: String(ageFromBirthday(answers.age)),
     agePreferences: [answers.agePreferences.min, answers.agePreferences.max],
     city: answers.city,
+    ...(answers.neighborhoodId ? { neighborhoodId: answers.neighborhoodId } : {}),
     budget: answers.budget,
     gender: answers.gender,
     genderPreferences: answers.genderPreferences,

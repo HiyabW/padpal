@@ -67,6 +67,9 @@ export function summarizePreference(
   }
 
   if (id === 'city') {
+    if (typeof user.neighborhood === 'string' && user.neighborhood.trim()) {
+      return user.neighborhood.trim();
+    }
     const list = readStringList(user.city);
     return list[0] || 'Not set';
   }
