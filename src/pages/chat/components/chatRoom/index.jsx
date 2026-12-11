@@ -272,7 +272,7 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
           <Box
             className={`outgoing`}
             sx={{
-              backgroundColor: "var(--theme-dark-background-color-2)",
+              backgroundColor: "var(--color-bg-inverse)",
               marginBottom: "0.8rem",
               borderRadius: "1rem",
               paddingTop: "0.7rem",

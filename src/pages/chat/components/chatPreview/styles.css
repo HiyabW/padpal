@@ -16,7 +16,7 @@
     margin-top: 0.5rem;
     display: flex;
     justify-content: space-between;
-    color: var(--theme-dark-mode-primary-text);
+    color: var(--color-text-on-dark);
 
     h1 {
       font-weight: bold;
@@ -34,12 +34,12 @@
     font-size: var(--text-md);
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--theme-dark-mode-secondary-text);
+    color: color-mix(in srgb, var(--color-text-on-dark) 64%, transparent);
   }
 
   &:hover {
     overflow: hidden;
-    background-color: rgb(50, 60, 72);
+    background-color: color-mix(in srgb, var(--color-text-on-dark) 14%, var(--color-bg-inverse));
     cursor: pointer;
   }
 

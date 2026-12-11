@@ -11,10 +11,10 @@
   padding-left: 2.2rem;
   padding-right: 2.2rem;
   transform: translateX(13%);
-  color: var(--theme-light-mode-primary-text);
+  color: var(--color-text-primary);
   font-size: 1.3rem;
   z-index: 500;
-  background-color: #f2f4fca7;
+  background-color: var(--color-bg-elevated);
   border-bottom-left-radius: 0.5rem;
   border-bottom-right-radius: 0.5rem;
   border-top-left-radius: 0;
@@ -81,7 +81,7 @@
     top: auto;
     width: 90%;
     transform: translateX(5.5%);
-    background-color: var(--theme-feed-background-color) !important;
+    background-color: var(--color-bg-elevated);
     min-height: var(--nav-height);
 
     /* Brand/username live in the mobile pageTopBar */
@@ -112,7 +112,7 @@
     justify-content: space-between;
     min-height: var(--nav-height);
     padding: 0.65rem 1rem;
-    background-color: #f2f4fca7;
+    background-color: var(--color-bg-elevated);
     border-bottom-left-radius: 0.5rem;
     border-bottom-right-radius: 0.5rem;
     backdrop-filter: blur(8px);

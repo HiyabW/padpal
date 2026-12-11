@@ -77,7 +77,13 @@ export default function Onboarding({ open, handleClose }) {
               }}
             >
               <motion.div
-                animate={{ y: 40, backgroundColor: ["#FF0000", "#292929"] }}
+                animate={{
+                  y: 40,
+                  backgroundColor: [
+                    theme.palette.error.main,
+                    theme.palette.inverse.main,
+                  ],
+                }}
                 initial={{ y: 0, borderRadius: "1rem" }}
                 transition={{
                   type: "spring",
@@ -92,7 +98,13 @@ export default function Onboarding({ open, handleClose }) {
               </motion.div>
               <motion.div
                 style={{ marginLeft: "5vw" }}
-                animate={{ y: 40, backgroundColor: ["#00ff00", "#292929"] }}
+                animate={{
+                  y: 40,
+                  backgroundColor: [
+                    theme.palette.success.main,
+                    theme.palette.inverse.main,
+                  ],
+                }}
                 initial={{ y: 0, borderRadius: "1rem" }}
                 transition={{
                   type: "spring",
@@ -117,7 +129,13 @@ export default function Onboarding({ open, handleClose }) {
             >
               <motion.div
                 style={{ width: "10vw" }}
-                animate={{ y: 40, backgroundColor: ["#D3D3D3", "#292929"] }}
+                animate={{
+                  y: 40,
+                  backgroundColor: [
+                    theme.palette.inverse.contrastText,
+                    theme.palette.inverse.main,
+                  ],
+                }}
                 initial={{ y: 0, borderRadius: "1rem" }}
                 transition={{
                   type: "spring",
@@ -132,7 +150,13 @@ export default function Onboarding({ open, handleClose }) {
               </motion.div>
               <motion.div
                 style={{ width: "10vw", marginTop: "4vh", marginBottom: "2vw" }}
-                animate={{ y: 50, backgroundColor: ["#D3D3D3", "#292929"] }}
+                animate={{
+                  y: 50,
+                  backgroundColor: [
+                    theme.palette.inverse.contrastText,
+                    theme.palette.inverse.main,
+                  ],
+                }}
                 initial={{ y: 10, borderRadius: "1rem" }}
                 transition={{
                   type: "spring",

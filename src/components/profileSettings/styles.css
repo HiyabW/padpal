@@ -26,7 +26,7 @@
   text-align: center;
   font-size: 1.05rem;
   font-weight: 650;
-  font-family: var(--theme-secondary-font-family);
+  font-family: var(--font-ui);
   line-height: 1.2;
 }
 
@@ -58,13 +58,13 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-text-secondary);
-  font-family: var(--theme-secondary-font-family);
+  font-family: var(--font-ui);
 }
 
 .pp-settings-section__list {
   background: var(--color-bg-elevated);
-  border-top: 1px solid rgba(18, 20, 28, 0.06);
-  border-bottom: 1px solid rgba(18, 20, 28, 0.06);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .pp-settings-row {
@@ -74,13 +74,13 @@
   justify-content: space-between;
   gap: 0.75rem;
   border: 0;
-  border-bottom: 1px solid rgba(18, 20, 28, 0.06);
+  border-bottom: 1px solid var(--color-border);
   background: transparent;
   border-radius: 0;
   padding: 0.85rem 1.1rem;
   text-align: left;
   cursor: pointer;
-  font-family: var(--theme-secondary-font-family);
+  font-family: var(--font-ui);
   color: inherit;
 }
 
@@ -89,7 +89,7 @@
 }
 
 .pp-settings-row:active {
-  background: rgba(18, 20, 28, 0.04);
+  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
 }
 
 .pp-settings-row--danger {
@@ -155,15 +155,15 @@
 }
 
 .pp-settings-row__chevron {
-  color: #c7c7c7;
+  color: var(--color-text-secondary);
   flex-shrink: 0;
 }
 
 .pp-settings-signout {
   margin-top: 1.25rem;
   background: var(--color-bg-elevated);
-  border-top: 1px solid rgba(18, 20, 28, 0.06);
-  border-bottom: 1px solid rgba(18, 20, 28, 0.06);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .pp-settings-panel {
@@ -173,10 +173,10 @@
 
 .pp-settings-panel__hint {
   margin: 0 0 0.35rem;
-  color: #5b657a;
+  color: var(--color-text-secondary);
   font-size: 0.95rem;
   line-height: 1.45;
-  font-family: var(--theme-secondary-font-family);
+  font-family: var(--font-ui);
 }
 
 .pp-settings-submit {
@@ -205,8 +205,8 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  background: #eaf1ff;
-  color: #1d3f8f;
+  background: color-mix(in srgb, var(--color-brand) 16%, var(--color-bg-elevated));
+  color: var(--color-brand);
   border-radius: 0.85rem;
   padding: 0.85rem 0.95rem;
   margin: 0.85rem 0 1rem;
@@ -214,7 +214,7 @@
 }
 
 .pp-settings-verify-banner--ok {
-  background: #e8f6ee;
+  background: color-mix(in srgb, var(--color-success) 16%, var(--color-bg-elevated));
   color: var(--color-success);
 }
 
@@ -242,7 +242,7 @@
   height: 3.5rem;
   object-fit: cover;
   border-radius: 0.55rem;
-  background: #ececec;
+  background: color-mix(in srgb, var(--color-text-primary) 8%, var(--color-bg-elevated));
 }
 
 .pp-settings-photo-meta {
@@ -252,7 +252,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   font-size: 0.92rem;
-  font-family: var(--theme-secondary-font-family);
+  font-family: var(--font-ui);
 }
 
 .pp-settings-photo-actions {

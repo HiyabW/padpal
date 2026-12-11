@@ -1,6 +1,6 @@
 .keyIcon {
     font-size: 10vw!important;
     border-radius: 1rem;
-    color: white;
+    color: var(--color-text-on-dark);
     background-color: transparent;
 }

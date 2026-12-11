@@ -1,7 +1,7 @@
 /* Base shimmer block — grey placeholder with a moving gradient sweep */
 .pp-skeleton {
-  --pp-skeleton-base: rgba(255, 255, 255, 0.18);
-  --pp-skeleton-highlight: rgba(255, 255, 255, 0.45);
+  --pp-skeleton-base: color-mix(in srgb, var(--color-text-on-dark) 18%, transparent);
+  --pp-skeleton-highlight: color-mix(in srgb, var(--color-text-on-dark) 45%, transparent);
   position: relative;
   display: block;
   overflow: hidden;
@@ -71,11 +71,11 @@
   width: min(85vw, 56rem);
   height: min(80vh, 40rem);
   margin-top: 5rem;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--color-bg-elevated) 88%, transparent);
   border-radius: 1rem;
   overflow: hidden;
   display: flex;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 8px 32px color-mix(in srgb, var(--color-bg-inverse) 20%, transparent);
 }
 
 .pp-skeleton-feed-card__media {
@@ -133,7 +133,7 @@
 }
 
 .pp-skeleton-chat__panel {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--color-bg-inverse) 72%, transparent);
   border-radius: 1rem;
   padding: 1rem;
   box-sizing: border-box;
@@ -187,7 +187,7 @@
 .pp-skeleton-signin {
   width: 100%;
   max-width: 28rem;
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--color-bg-elevated);
   border-radius: 1rem;
   padding: 2rem;
   box-sizing: border-box;
@@ -198,9 +198,11 @@
   margin-right: auto;
 }
 
-.pp-skeleton-signin .pp-skeleton {
-  --pp-skeleton-base: #e4e4e7;
-  --pp-skeleton-highlight: #f4f4f5;
+.pp-skeleton-signin .pp-skeleton,
+.pp-skeleton-feed-card .pp-skeleton,
+.pp-skeleton-survey .pp-skeleton {
+  --pp-skeleton-base: color-mix(in srgb, var(--color-text-primary) 10%, var(--color-bg-elevated));
+  --pp-skeleton-highlight: color-mix(in srgb, var(--color-text-primary) 4%, var(--color-bg-elevated));
 }
 
 .pp-skeleton-signin__header {
@@ -220,7 +222,7 @@
 /* Survey save / centered card */
 .pp-skeleton-survey {
   width: min(90vw, 32rem);
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--color-bg-elevated) 88%, transparent);
   border-radius: 1rem;
   padding: 2rem;
   box-sizing: border-box;

@@ -3,7 +3,7 @@
     /* font-size: 20vw; */
     font-size: 15vw;
     line-height: 13vw;
-    font-family: var(--theme-primary-font-family);
-    color: var(--theme-dark-mode-primary-text);
+    font-family: var(--font-brand);
+    color: var(--color-text-on-dark);
   }
 }

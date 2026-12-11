@@ -375,7 +375,7 @@ const Survey = () => {
                   sx={{
                     height: 24,
                     borderRadius: "20px",
-                    border: "1px solid #2e2e2e",
+                    border: "1px solid var(--color-text-primary)",
                   }}
                 />
                 <Typography
@@ -386,7 +386,7 @@ const Survey = () => {
                     top: "50%",
                     transform: "translate(-50%, -50%)",
                     fontWeight: 700,
-                    color: progress > 50 ? "lightgray" : "inherit",
+                    color: progress > 50 ? "var(--color-text-on-dark)" : "inherit",
                     zIndex: 2000,
                   }}
                 >

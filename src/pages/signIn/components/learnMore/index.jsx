@@ -47,7 +47,7 @@ export default function LearnMore({ open, handleClose }) {
           run into any!), feel free to email me at{" "}
           <a
             href="mailto:heyabw@gmail.com"
-            style={{ color: "#5081c7", textDecoration: "underline" }}
+            style={{ color: "var(--color-brand)", textDecoration: "underline" }}
           >
             heyabw@gmail.com
           </a>

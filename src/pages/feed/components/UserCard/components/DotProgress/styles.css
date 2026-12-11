@@ -10,11 +10,11 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background-color: lightgray;
+    background-color: color-mix(in srgb, var(--color-text-on-dark) 55%, transparent);
     margin-left: 0.5rem;
     margin-right: 0.5rem;
   }
   
   .dot.active {
-    background-color: white;
+    background-color: var(--color-text-on-dark);
   }

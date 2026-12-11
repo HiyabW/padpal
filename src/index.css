@@ -48,21 +48,6 @@
   --color-danger: #ed4956;
   --color-success: #1b7f4a;
   --color-border: rgba(18, 20, 28, 0.08);
-
-  /* —— Legacy aliases (compatibility) —— */
-  --theme-feed-background-color: #d9ddea !important;
-  --theme-background-color-dark: var(--color-bg-inverse);
-  --theme-primary-color: var(--color-brand);
-  --theme-secondary-color: #38383857;
-  --theme-dark-mode-primary-text: var(--color-text-on-dark);
-  --theme-dark-mode-secondary-text: #e2e4eea4;
-  --theme-dark-background-color: #090f13db;
-  --theme-dark-background-color-2: #15212adb;
-  --theme-primary-font-family: var(--font-brand);
-  --theme-secondary-font-family: var(--font-ui);
-  --theme-light-mode-primary-text: var(--color-text-primary);
-  --bs-primary: var(--color-brand);
-  --standard-padding: 7vw;
 }
 
 @media screen and (min-width: 768px) {
@@ -78,7 +63,7 @@
   align-items: center;
   display: flex;
   font-size: 1.5rem;
-  color: white;
+  color: var(--color-text-primary);
 }
 
 .blue {

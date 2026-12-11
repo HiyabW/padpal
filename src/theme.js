@@ -23,6 +23,10 @@ const theme = createTheme({
       default: "#FAFAFA",
       paper: "#FFFFFF",
     },
+    inverse: {
+      main: "#090A11",
+      contrastText: "#DEE0EC",
+    },
     text: {
       primary: "#12141C",
       secondary: "#8E8E8E",

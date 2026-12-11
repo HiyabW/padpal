@@ -30,8 +30,8 @@
     overflow: scroll;
 
     .message {
-      background-color: var(--theme-dark-background-color-2);
-      color: var(--theme-dark-mode-primary-text);
+      background-color: var(--color-bg-inverse);
+      color: var(--color-text-on-dark);
       margin-bottom: 0.8rem;
       border-radius: 1rem;
       padding-top: 0.7rem;
@@ -61,7 +61,7 @@
       margin-top: 1rem;
       margin-bottom: 1rem;
       text-align: center;
-      color: #65788d;
+      color: color-mix(in srgb, var(--color-text-on-dark) 70%, transparent);
     }
 
     .messageInputBox {
@@ -70,7 +70,7 @@
       bottom: 2.3rem;
 
       .messageInput {
-        color: var(--theme-dark-mode-primary-text) !important;
+        color: var(--color-text-on-dark) !important;
         width: 100%;
       }
     }

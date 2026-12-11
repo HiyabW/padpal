@@ -12,11 +12,10 @@
   grid-column: 1;
   width: 85vw;
   height: 80vh;
-  background-color: white;
-  border: 0.2px solid black;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
   border-radius: 1rem;
   overflow: hidden;
-  background: var(--theme-feed-background-color);
   margin-top: 7rem;
 }
 
@@ -31,7 +30,7 @@
 
 .mobilePictureCaroselButtons {
   display: none !important;
-  background-color: white !important;
+  background-color: var(--color-bg-elevated) !important;
 }
 
 .userFeedImageDiv {
@@ -105,8 +104,8 @@
 
 .userFeedInfoDiv::-webkit-scrollbar-thumb {
   border-radius: 8px;
-  border: 2px solid rgb(226, 228, 239);
-  background-color: rgba(0, 0, 0, 0.5);
+  border: 2px solid var(--color-bg-elevated);
+  background-color: color-mix(in srgb, var(--color-text-primary) 45%, transparent);
 }
 
 @media screen and (max-width: 768px) {

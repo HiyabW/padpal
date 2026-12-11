@@ -81,7 +81,7 @@
 
     h1 {
       font-size: var(--text-xl);
-      color: var(--theme-secondary-color);
+      color: var(--color-text-secondary);
       font-weight: 600;
       font-family: var(--font-ui);
     }

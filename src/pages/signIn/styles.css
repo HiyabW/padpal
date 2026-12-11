@@ -44,53 +44,41 @@
   h3 {
     font-size: 3vw;
     line-height: 5vw;
-    font-family: var(--theme-primary-font-family);
+    font-family: var(--font-brand);
   }
 
   h5 {
     font-size: 1rem;
-    font-family: var(--theme-secondary-font-family);
+    font-family: var(--font-ui);
   }
 
   .welcome {
     font-size: 11vw;
     line-height: 13vw;
-    font-family: var(--theme-primary-font-family);
-    color: var(--theme-dark-mode-primary-text);
+    font-family: var(--font-brand);
+    color: var(--color-text-on-dark);
   }
   .welcomeText {
     font-size: 2vw;
-    font-family: var(--theme-secondary-font-family);
-    color: var(--theme-dark-mode-primary-text);
+    font-family: var(--font-ui);
+    color: var(--color-text-on-dark);
     margin-bottom: 2vw;
   }
 
   .learnMoreButton {
-    background-color: var(--theme-dark-mode-primary-text);
-    color: var(--theme-background-color-dark);
+    background-color: var(--color-text-on-dark);
+    color: var(--color-bg-inverse);
   }
 }
 
-.signIn {
-  display: block;
-  position: relative;
-  min-height: 100%;
-  /* justify-content: center;
-  align-items: center; */
-  width: 100%;
-  background: linear-gradient(300deg, #0f0f14, #1d4d7c, #477bb0);
-  background-size: 180% 180%;
-  animation: gradient-animation 5s ease infinite;
-}
-
 .signInTitle {
-  font-family: var(--theme-primary-font-family);
+  font-family: var(--font-brand);
   font-size: 3vw;
   margin-bottom: 0.5vw;
 }
 
 .formElements {
-  font-family: var(--theme-secondary-font-family);
+  font-family: var(--font-ui);
 }
 
 @media screen and (max-width: 900px) {
