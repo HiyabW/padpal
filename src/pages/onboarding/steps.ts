@@ -31,6 +31,12 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     subtitle: "You won't be able to change this.",
   },
   {
+    id: 'moveIn',
+    kind: 'moveIn',
+    title: 'When do you want to move in?',
+    subtitle: 'Pick a preferred date and how flexible you can be.',
+  },
+  {
     id: 'agePreferences',
     kind: 'agePreferences',
     title: 'What age should your roommate be?',
@@ -61,16 +67,11 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     subtitle: 'Set a rent range in USD.',
   },
   {
-    id: 'moveIn',
-    kind: 'moveIn',
-    title: 'When do you want to move in?',
-    subtitle: 'Pick a preferred date and how flexible you can be.',
-  },
-  {
     id: 'photos',
     kind: 'photos',
     title: 'Add a few photos',
-    subtitle: 'At least one photo — up to three. These show on your feed card.',
+    subtitle:
+      'At least one photo — select up to three at once. These show on your feed card.',
   },
   {
     id: 'funPrompt',
