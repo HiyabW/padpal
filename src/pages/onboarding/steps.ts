@@ -52,7 +52,7 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     id: 'city',
     kind: 'city',
     title: 'Where do you want to move to?',
-    subtitle: 'Search or move the map. PadPal is in Los Angeles and New York.',
+    subtitle: 'Type a place, move the map, or use your location.',
   },
   {
     id: 'budget',
