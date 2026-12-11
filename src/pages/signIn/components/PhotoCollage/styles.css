@@ -17,6 +17,79 @@
   overflow: hidden;
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55);
   background: #1a1a1a;
+  animation: pp-bubble-drift-0 11s ease-in-out infinite;
+}
+
+.pp-sign-in-collage__bubble--1 {
+  animation-name: pp-bubble-drift-1;
+  animation-duration: 8.4s;
+  animation-delay: -2.1s;
+}
+
+.pp-sign-in-collage__bubble--2 {
+  animation-name: pp-bubble-drift-2;
+  animation-duration: 12.6s;
+  animation-delay: -4.4s;
+}
+
+.pp-sign-in-collage__bubble--3 {
+  animation-name: pp-bubble-drift-3;
+  animation-duration: 7.6s;
+  animation-delay: -1.3s;
+}
+
+.pp-sign-in-collage__bubble--4 {
+  animation-name: pp-bubble-drift-4;
+  animation-duration: 9.8s;
+  animation-delay: -6.2s;
+}
+
+.pp-sign-in-collage__bubble--5 {
+  animation-name: pp-bubble-drift-5;
+  animation-duration: 10.7s;
+  animation-delay: -3.5s;
+}
+
+@keyframes pp-bubble-drift-0 {
+  50% {
+    transform: translate3d(0, -8px, 0) scale(1.02);
+  }
+}
+
+@keyframes pp-bubble-drift-1 {
+  50% {
+    transform: translate3d(-7px, 6px, 0) scale(1.015);
+  }
+}
+
+@keyframes pp-bubble-drift-2 {
+  50% {
+    transform: translate3d(5px, -10px, 0);
+  }
+}
+
+@keyframes pp-bubble-drift-3 {
+  50% {
+    transform: translate3d(8px, 5px, 0) scale(1.03);
+  }
+}
+
+@keyframes pp-bubble-drift-4 {
+  50% {
+    transform: translate3d(-6px, -5px, 0);
+  }
+}
+
+@keyframes pp-bubble-drift-5 {
+  50% {
+    transform: translate3d(4px, 9px, 0) scale(1.012);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-sign-in-collage__bubble {
+    animation: none;
+  }
 }
 
 .pp-sign-in-collage__img {

@@ -12,6 +12,7 @@ import './AppShell.css';
 function AppShell() {
   const location = useLocation();
   const pathnameRef = useRef(location.pathname);
+  const mainRef = useRef<HTMLElement>(null);
   const [showChatBadge, setShowChatBadge] = useState(false);
 
   useEffect(() => {
@@ -19,6 +20,15 @@ function AppShell() {
     if (location.pathname === '/chat') {
       setShowChatBadge(false);
     }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    main.classList.remove('pp-app-shell__main--enter');
+    void main.offsetWidth;
+    main.classList.add('pp-app-shell__main--enter');
   }, [location.pathname]);
 
   useEffect(() => {
@@ -37,7 +47,7 @@ function AppShell() {
 
   return (
     <div className="pp-app-shell">
-      <main className="pp-app-shell__main">
+      <main ref={mainRef} className="pp-app-shell__main">
         <Outlet />
       </main>
       <BottomNavBar showChatBadge={showChatBadge} />
