@@ -1,4 +1,5 @@
 import {
+  filterVerifiedUsers,
   formatMoveInCardLabel,
   moveDateToPayload,
   readAgePreferences,
@@ -29,6 +30,20 @@ describe('feedPreferenceHelpers', () => {
   it('formats move-in for the user card as abbreviated month + day', () => {
     expect(formatMoveInCardLabel('2027-01-12T00:00:00.000Z')).toBe('Jan 12');
     expect(formatMoveInCardLabel(null)).toBeNull();
+  });
+
+  it('keeps only verified people when the feed toggle is on', () => {
+    const users = {
+      a: { isVerified: true },
+      b: { isVerified: false },
+      c: {},
+      d: { isVerified: true },
+    };
+    expect(filterVerifiedUsers(users, false)).toBe(users);
+    expect(filterVerifiedUsers(users, true)).toEqual({
+      a: { isVerified: true },
+      d: { isVerified: true },
+    });
   });
 
   it('summarizes preference rows', () => {

@@ -152,7 +152,10 @@
 @media (prefers-reduced-motion: reduce) {
   .pp-feed-settings__backdrop,
   .pp-feed-settings__sheet,
-  .pp-feed-settings__pane {
+  .pp-feed-settings__pane,
+  .pp-feed-settings__verified,
+  .pp-feed-settings__verified .pp-feed-settings__verifiedIcon,
+  .pp-feed-settings__verified .pp-feed-settings__rowMeta {
     transition: none;
     animation: none;
   }
@@ -207,6 +210,49 @@
 
 .pp-feed-settings__row:active {
   background: rgba(255, 255, 255, 0.06);
+}
+
+.pp-feed-settings__verified {
+  min-height: 2.75rem;
+  transition:
+    background-color 0.22s ease,
+    color 0.22s ease;
+}
+
+.pp-feed-settings__verifiedLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pp-feed-settings__verified .pp-feed-settings__verifiedIcon {
+  color: var(--pp-color-accent);
+  transition: color 0.22s ease;
+}
+
+.pp-feed-settings__verified .pp-feed-settings__rowMeta {
+  transition: color 0.22s ease;
+}
+
+.pp-feed-settings__verified.is-on {
+  background: color-mix(
+    in srgb,
+    var(--pp-color-accent) 24%,
+    var(--pp-color-bg-surface)
+  );
+  color: var(--pp-color-text-on-surface);
+}
+
+.pp-feed-settings__verified.is-on .pp-feed-settings__rowMeta {
+  color: rgba(0, 0, 0, 0.62);
+}
+
+.pp-feed-settings__verified.is-on:active {
+  background: color-mix(
+    in srgb,
+    var(--pp-color-accent) 34%,
+    var(--pp-color-bg-surface)
+  );
 }
 
 .pp-feed-settings__row:focus-visible {
