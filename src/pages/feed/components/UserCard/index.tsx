@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { animate, motion } from "framer-motion";
 import { apiFetch } from "../../../../api/client";
 import {
   ActionBar,
@@ -8,6 +8,7 @@ import {
   useSwipeGesture,
 } from "../../../../components/swipe";
 import UserCardContent from "./UserCardContent";
+import { FeedCoachHand, type FeedCoachPhase } from "../FeedSwipeCoach";
 import "./styles.css";
 import type { FeedImageEntry, FeedUser, FeedUsersMap, MatchPreview } from "../../../../types/feed";
 
@@ -23,6 +24,9 @@ type UserCardProps = {
   viewerHobbies?: string[];
   /** Reports 0–100 scroll progress for the front card (KAN-9 chrome bar). */
   onScrollProgress?: (percent: number) => void;
+  /** First-run preview drag. Moves the card without committing a match. */
+  coachActive?: boolean;
+  onCoachPhase?: (phase: FeedCoachPhase) => void;
 };
 
 const UserCard = ({
@@ -36,10 +40,20 @@ const UserCard = ({
   feedOrViewProfile = "feed",
   viewerHobbies = [],
   onScrollProgress,
+  coachActive = false,
+  onCoachPhase,
 }: UserCardProps) => {
   const isViewProfile = feedOrViewProfile === "view profile";
   const isFront = isViewProfile ? true : Boolean(isFrontProp);
-  const enabled = feedOrViewProfile === "feed";
+  const coaching = coachActive && isFront && !isViewProfile;
+  const enabled = feedOrViewProfile === "feed" && !coaching;
+  const [coachPhase, setCoachPhase] = useState<FeedCoachPhase>("right");
+  const onCoachPhaseRef = useRef(onCoachPhase);
+  onCoachPhaseRef.current = onCoachPhase;
+  const publishCoachPhase = useCallback((phase: FeedCoachPhase) => {
+    setCoachPhase(phase);
+    onCoachPhaseRef.current?.(phase);
+  }, []);
   const stackRotateOffset = isViewProfile ? 0 : stackRotateOffsetProp;
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -79,11 +93,69 @@ const UserCard = ({
 
   const gesture = useSwipeGesture({
     enabled,
-    isActive: isFront,
+    isActive: isFront && !coaching,
     onSwipeLeft: () => handleSwipe(false),
     onSwipeRight: () => handleSwipe(true),
     stackRotateOffset,
   });
+
+  useEffect(() => {
+    if (!coaching) return undefined;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      publishCoachPhase("right");
+      gesture.x.set(0);
+      return undefined;
+    }
+
+    let stopped = false;
+    let running: { stop: () => void } | undefined;
+    let wake = () => {};
+
+    const sleep = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const id = window.setTimeout(resolve, ms);
+        wake = () => {
+          window.clearTimeout(id);
+          resolve();
+        };
+      });
+
+    const go = async (target: number, phase: FeedCoachPhase, duration: number) => {
+      if (stopped) return;
+      publishCoachPhase(phase);
+      const controls = animate(gesture.x, target, {
+        duration,
+        ease: [0.22, 1, 0.36, 1],
+      });
+      running = controls;
+      await controls;
+    };
+
+    const loop = async () => {
+      const travel = Math.min(140, gesture.threshold + 8);
+      while (!stopped) {
+        await go(travel, "right", 0.85);
+        await sleep(1050);
+        await go(0, "right", 0.5);
+        await sleep(200);
+        await go(-travel, "left", 0.85);
+        await sleep(1050);
+        await go(0, "left", 0.5);
+        await sleep(280);
+      }
+    };
+
+    void loop();
+
+    return () => {
+      stopped = true;
+      wake();
+      running?.stop();
+      gesture.x.set(0);
+    };
+  }, [coaching, gesture.threshold, gesture.x, publishCoachPhase]);
 
   useEffect(() => {
     if (!isFront || !onScrollProgress) return;
@@ -153,7 +225,7 @@ const UserCard = ({
 
   return (
     <>
-      <SwipeEdgeGlow gesture={gesture} active={enabled && isFront} />
+      <SwipeEdgeGlow gesture={gesture} active={feedOrViewProfile === "feed" && isFront} />
       <motion.div
         className={[
           "userFeedCardDiv",
@@ -190,6 +262,7 @@ const UserCard = ({
             </SwipeCard>
           </div>
         </div>
+        {coaching ? <FeedCoachHand phase={coachPhase} /> : null}
       </motion.div>
     </>
   );

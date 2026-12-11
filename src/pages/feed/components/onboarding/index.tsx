@@ -22,9 +22,10 @@ import "./styles.css";
 type OnboardingProps = {
   open: boolean;
   handleClose: () => void;
+  onAcknowledged?: () => void;
 };
 
-export default function Onboarding({ open, handleClose }: OnboardingProps) {
+export default function Onboarding({ open, handleClose, onAcknowledged }: OnboardingProps) {
   const theme = useTheme();
   const [activeStep, setActiveStep] = React.useState(0);
 
@@ -38,7 +39,8 @@ export default function Onboarding({ open, handleClose }: OnboardingProps) {
 
   const isOnboarded = () => {
     Cookies.remove("needsOnboarding");
-    handleClose();
+    if (onAcknowledged) onAcknowledged();
+    else handleClose();
     // apiFetch("/auth/onboarded", {
     //   method: "POST",
     //   headers: {

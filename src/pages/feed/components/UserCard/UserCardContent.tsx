@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
+import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded';
 import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded';
 import { normalizeFeedImages } from '../../../../utils/feedImages';
 import type { FeedImageEntry, FeedUser } from '../../../../types/feed';
@@ -251,9 +251,9 @@ function UserCardContent({
                 <h2 className="pp-user-card__name">
                   {nameLine}
                   {verified ? (
-                    <HowToRegRoundedIcon
+                    <VerifiedRoundedIcon
                       className="pp-user-card__name-icon"
-                      fontSize="small"
+                      sx={{ fontSize: 'var(--pp-icon-sm)' }}
                       titleAccess="Verified"
                     />
                   ) : null}
