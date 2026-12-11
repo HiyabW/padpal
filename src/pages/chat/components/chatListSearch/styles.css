@@ -57,7 +57,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--pp-radius-full);
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--pp-color-bg-input-hover);
   color: var(--pp-color-text-primary);
   cursor: pointer;
 }

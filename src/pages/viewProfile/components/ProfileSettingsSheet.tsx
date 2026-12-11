@@ -50,6 +50,7 @@ import {
   utcPayloadToLocalDate,
 } from '../../onboarding/steps/datePillHelpers';
 import { summarizePreference } from '../../feed/components/feedPreferenceHelpers';
+import ChatListSearch from '../../chat/components/chatListSearch';
 import IdentityVerifyFlow from './identity/IdentityVerifyFlow';
 import './ProfileSettingsSheet.css';
 
@@ -185,6 +186,15 @@ const PANEL_TITLES: Record<Panel, string> = {
 
 function lifestyleField(panel: Panel) {
   return LIFESTYLE_PREFS.find((field) => field.id === panel);
+}
+
+function settingsHit(
+  query: string,
+  ...parts: Array<string | false | null | undefined>
+) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  return parts.some((part) => String(part || '').toLowerCase().includes(needle));
 }
 
 function lifestyleValueOf(user: FeedUser | null, field: LifestyleField): string {
@@ -457,6 +467,7 @@ function ProfileSettingsSheet({
   const [menuInstant, setMenuInstant] = useState(coverOnFirstPaint);
   const [appearance, setAppearance] = useState(readStoredTheme);
   const [appearanceError, setAppearanceError] = useState('');
+  const [settingsQuery, setSettingsQuery] = useState('');
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const editorBackTimerRef = useRef<number | null>(null);
   const enterFrameRef = useRef<number | null>(null);
@@ -508,6 +519,7 @@ function ProfileSettingsSheet({
       setNewPassword('');
       setConfirmPassword('');
       setDeleteConfirm(false);
+      setSettingsQuery('');
       setConnectingProvider(null);
 
       const oauthStatus = new URLSearchParams(window.location.search).get('status');
@@ -588,6 +600,7 @@ function ProfileSettingsSheet({
       setNewPassword('');
       setConfirmPassword('');
       setDeleteConfirm(false);
+      setSettingsQuery('');
     }, SHEET_MOTION_MS);
     return () => window.clearTimeout(timer);
   }, [open, onClose, entrance, initialPanel]);
@@ -1141,6 +1154,122 @@ function ProfileSettingsSheet({
     }
   }
 
+  const emailSublabel = user?.email
+    ? `Password, email, and account info · ${String(user.email)}`
+    : 'Password, email, and account info';
+  const verifySublabel = identityIncomplete
+    ? 'Verify your identity with Stripe'
+    : 'Verified';
+  const neighborhoodSublabel =
+    typeof user?.neighborhood === 'string' && user.neighborhood
+      ? user.neighborhood
+      : 'Los Angeles or New York';
+  const photosSublabel = 'Add, remove, or reorder your pictures';
+  const promptsRowSublabel = promptsSublabel(user);
+  const moveInRowSublabel = moveInSublabel(user);
+  const socialsRowSublabel = socialSublabel(user);
+
+  const lifestyleRows = LIFESTYLE_PREFS.filter((field) =>
+    settingsHit(
+      settingsQuery,
+      'Match preferences',
+      field.label,
+      lifestyleValueOf(user, field.id) || 'Not set'
+    )
+  );
+  const showEmail = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Change email',
+    emailSublabel
+  );
+  const showVerify = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Complete your profile',
+    verifySublabel
+  );
+  const showPassword = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Change password'
+  );
+  const showProfile = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Edit bio & details'
+  );
+  const showPhotos = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Edit photos',
+    photosSublabel
+  );
+  const showPrompts = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Fun questions',
+    promptsRowSublabel
+  );
+  const showNeighborhood = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Neighborhood',
+    neighborhoodSublabel
+  );
+  const showMoveIn = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Move-in date',
+    moveInRowSublabel
+  );
+  const showSocials = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Social links',
+    socialsRowSublabel
+  );
+  const showAccount =
+    showEmail ||
+    showVerify ||
+    showPassword ||
+    showProfile ||
+    showPhotos ||
+    showPrompts ||
+    showNeighborhood ||
+    showMoveIn ||
+    showSocials;
+  const showDarkMode = settingsHit(
+    settingsQuery,
+    'How you use PadPal',
+    'Dark mode',
+    'light mode',
+    'theme'
+  );
+  const showNotifications = settingsHit(
+    settingsQuery,
+    'How you use PadPal',
+    'Notifications'
+  );
+  const showPrivacy = settingsHit(
+    settingsQuery,
+    'How you use PadPal',
+    'Privacy & safety'
+  );
+  const showUsage = showDarkMode || showNotifications || showPrivacy;
+  const showDelete = settingsHit(
+    settingsQuery,
+    'Account actions',
+    'Delete account'
+  );
+  const showSignOut = settingsHit(settingsQuery, 'Sign out');
+  const hasSettingsMatch =
+    lifestyleRows.length > 0 ||
+    showAccount ||
+    showUsage ||
+    showDelete ||
+    showSignOut;
+
   const isEditor = panel !== 'menu';
 
   return (
@@ -1188,13 +1317,22 @@ function ProfileSettingsSheet({
 
         {panel === 'menu' ? (
           <div className="pp-profile-settings__scroll">
+            <div className="pp-profile-settings__search">
+              <ChatListSearch
+                value={settingsQuery}
+                onChange={setSettingsQuery}
+                placeholder="Search"
+                label="Search settings"
+              />
+            </div>
+            {lifestyleRows.length ? (
             <section className="pp-profile-settings__section">
               <h3 className="pp-profile-settings__section-title">Match preferences</h3>
               <p className="pp-profile-settings__section-note">
                 These shape who you match with. Fill them in for a better fit.
               </p>
               <div className="pp-profile-settings__section-list">
-                {LIFESTYLE_PREFS.map((field) => {
+                {lifestyleRows.map((field) => {
                   const current = lifestyleValueOf(user, field.id);
                   return (
                     <SettingsRow
@@ -1209,83 +1347,94 @@ function ProfileSettingsSheet({
                 })}
               </div>
             </section>
+            ) : null}
 
+            {showAccount ? (
             <section className="pp-profile-settings__section">
               <h3 className="pp-profile-settings__section-title">Your account</h3>
               <div className="pp-profile-settings__section-list">
+                {showEmail ? (
                 <SettingsRow
                   label="Change email"
-                  sublabel={
-                    user?.email
-                      ? `Password, email, and account info · ${String(user.email)}`
-                      : 'Password, email, and account info'
-                  }
+                  sublabel={emailSublabel}
                   icon={<EmailOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('email')}
                 />
+                ) : null}
+                {showVerify ? (
                 <SettingsRow
                   label="Complete your profile"
-                  sublabel={
-                    identityIncomplete
-                      ? 'Verify your identity with Stripe'
-                      : 'Verified'
-                  }
+                  sublabel={verifySublabel}
                   icon={<VerifiedUserOutlinedIcon fontSize="small" />}
                   alert={identityIncomplete}
                   onClick={() => openPanel('verify')}
                 />
+                ) : null}
+                {showPassword ? (
                 <SettingsRow
                   label="Change password"
                   icon={<LockOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('password')}
                 />
+                ) : null}
+                {showProfile ? (
                 <SettingsRow
                   label="Edit bio & details"
                   icon={<PhotoCameraOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('profile')}
                 />
+                ) : null}
+                {showPhotos ? (
                 <SettingsRow
                   label="Edit photos"
-                  sublabel="Add, remove, or reorder your pictures"
+                  sublabel={photosSublabel}
                   icon={<CollectionsOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('photos')}
                 />
+                ) : null}
+                {showPrompts ? (
                 <SettingsRow
                   label="Fun questions"
-                  sublabel={promptsSublabel(user)}
+                  sublabel={promptsRowSublabel}
                   icon={<ChatBubbleOutlineRoundedIcon fontSize="small" />}
                   onClick={() => openPanel('prompts')}
                 />
+                ) : null}
+                {showNeighborhood ? (
                 <SettingsRow
                   label="Neighborhood"
-                  sublabel={
-                    typeof user?.neighborhood === 'string' && user.neighborhood
-                      ? user.neighborhood
-                      : 'Los Angeles or New York'
-                  }
+                  sublabel={neighborhoodSublabel}
                   icon={<LocationOnOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('neighborhood')}
                 />
+                ) : null}
+                {showMoveIn ? (
                 <SettingsRow
                   label="Move-in date"
-                  sublabel={moveInSublabel(user)}
+                  sublabel={moveInRowSublabel}
                   icon={<EventOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('moveIn')}
                 />
+                ) : null}
+                {showSocials ? (
                 <SettingsRow
                   label="Social links"
-                  sublabel={socialSublabel(user)}
+                  sublabel={socialsRowSublabel}
                   icon={<LinkOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('socials')}
                 />
+                ) : null}
               </div>
             </section>
+            ) : null}
 
+            {showUsage ? (
             <section className="pp-profile-settings__section">
               <h3 className="pp-profile-settings__section-title">
                 How you use PadPal
               </h3>
               <div className="pp-profile-settings__section-list">
+                {showDarkMode ? (
                 <label className="pp-profile-settings__row pp-profile-settings__row--switch">
                   <span className="pp-profile-settings__row-leading">
                     <span className="pp-profile-settings__row-icon">
@@ -1302,22 +1451,29 @@ function ProfileSettingsSheet({
                     inputProps={{ 'aria-label': 'Dark mode' }}
                   />
                 </label>
-                {appearanceError ? (
+                ) : null}
+                {showDarkMode && appearanceError ? (
                   <p className="pp-profile-settings__row-error">{appearanceError}</p>
                 ) : null}
+                {showNotifications ? (
                 <SettingsRow
                   label="Notifications"
                   icon={<NotificationsNoneOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('notifications')}
                 />
+                ) : null}
+                {showPrivacy ? (
                 <SettingsRow
                   label="Privacy & safety"
                   icon={<PrivacyTipOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('privacy')}
                 />
+                ) : null}
               </div>
             </section>
+            ) : null}
 
+            {showDelete ? (
             <section className="pp-profile-settings__section">
               <h3 className="pp-profile-settings__section-title">
                 Account actions
@@ -1335,7 +1491,9 @@ function ProfileSettingsSheet({
                 />
               </div>
             </section>
+            ) : null}
 
+            {showSignOut ? (
             <div className="pp-profile-settings__signout">
               <SettingsRow
                 label="Sign out"
@@ -1344,6 +1502,13 @@ function ProfileSettingsSheet({
                 onClick={signOut}
               />
             </div>
+            ) : null}
+
+            {settingsQuery.trim() && !hasSettingsMatch ? (
+              <p className="pp-profile-settings__empty" role="status">
+                {`No settings for “${settingsQuery.trim()}”.`}
+              </p>
+            ) : null}
 
             {deleteConfirm ? (
               <div className="pp-profile-settings__confirm">

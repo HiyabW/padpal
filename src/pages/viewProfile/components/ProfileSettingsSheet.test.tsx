@@ -184,4 +184,30 @@ describe('profile match preferences', () => {
       )
     );
   });
+
+  test('filters the settings list from the search field', () => {
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        onClose={() => undefined}
+        user={{ email: 'heyabw@gmail.com' }}
+      />
+    );
+
+    const search = screen.getByRole('searchbox', { name: 'Search settings' });
+    fireEvent.change(search, { target: { value: 'dark' } });
+
+    expect(screen.getByRole('checkbox', { name: 'Dark mode' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Cleanliness/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Change email/ })).toBeNull();
+
+    fireEvent.change(search, { target: { value: 'not a setting' } });
+    expect(screen.getByText('No settings for “not a setting”.')).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: 'Dark mode' })).toBeNull();
+
+    fireEvent.change(search, { target: { value: '' } });
+    expect(screen.getByRole('button', { name: /Cleanliness/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Change email/ })).toBeTruthy();
+  });
 });
