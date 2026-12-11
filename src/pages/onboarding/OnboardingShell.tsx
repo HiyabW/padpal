@@ -7,7 +7,6 @@ export type OnboardingShellProps = {
   subtitle: string;
   canGoBack: boolean;
   canContinue: boolean;
-  dense?: boolean;
   onBack: () => void;
   onNext: () => void;
   children: ReactNode;
@@ -23,7 +22,6 @@ function OnboardingShell({
   subtitle,
   canGoBack,
   canContinue,
-  dense = false,
   onBack,
   onNext,
   children,
@@ -55,7 +53,7 @@ function OnboardingShell({
           </div>
         </header>
 
-        <div className={`pp-onboarding__body${dense ? ' pp-onboarding__body--dense' : ''}`}>
+        <div className="pp-onboarding__body">
           <h1 className="pp-onboarding__title">{title}</h1>
           <p className="pp-onboarding__subtitle">{subtitle}</p>
           <div className="pp-onboarding__content">{children}</div>
