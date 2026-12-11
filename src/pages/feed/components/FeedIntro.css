@@ -1,0 +1,89 @@
+.pp-feed-intro {
+  position: fixed;
+  inset: 0;
+  z-index: var(--pp-z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    calc(var(--pp-safe-top) + var(--pp-space-6))
+    var(--pp-space-5)
+    calc(var(--pp-safe-bottom) + var(--pp-space-6));
+}
+
+.pp-feed-intro__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: var(--pp-color-bg-app);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--pp-motion-fade-duration) var(--pp-motion-fade-ease);
+}
+
+.pp-feed-intro.is-entered .pp-feed-intro__backdrop {
+  opacity: 0.62;
+}
+
+.pp-feed-intro__card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 22rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-4);
+  padding: var(--pp-space-6);
+  border-radius: var(--pp-radius-lg);
+  background: var(--pp-color-bg-input);
+  color: var(--pp-color-text-primary);
+  box-shadow: var(--pp-shadow-card);
+  font-family: var(--pp-font-body);
+  opacity: 0;
+  transition: opacity var(--pp-motion-fade-duration) var(--pp-motion-fade-ease);
+}
+
+.pp-feed-intro.is-entered .pp-feed-intro__card {
+  opacity: 1;
+}
+
+.pp-feed-intro__card:focus {
+  outline: none;
+}
+
+.pp-feed-intro__card:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 2px;
+}
+
+.pp-feed-intro__card h2 {
+  margin: 0;
+  font-size: var(--pp-text-xl);
+  font-weight: var(--pp-font-semibold);
+  line-height: var(--pp-leading-tight);
+}
+
+.pp-feed-intro__card p {
+  margin: 0;
+  color: var(--pp-color-text-subtle);
+  font-size: var(--pp-text-sm);
+  line-height: var(--pp-leading-relaxed);
+}
+
+.pp-feed-intro__card p + p {
+  margin-top: var(--pp-space-3);
+}
+
+.pp-feed-intro__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-feed-intro__backdrop,
+  .pp-feed-intro__card {
+    transition: none;
+  }
+}

@@ -14,6 +14,10 @@ import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineR
 import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import CleaningServicesOutlinedIcon from '@mui/icons-material/CleaningServicesOutlined';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import SmokeFreeOutlinedIcon from '@mui/icons-material/SmokeFreeOutlined';
+import PetsOutlinedIcon from '@mui/icons-material/PetsOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
@@ -28,7 +32,7 @@ import {
 } from '../../../api/prompts';
 import { checkUsernameAvailable } from '../../../api/username';
 import { Skeleton } from '../../../components/skeleton';
-import { PrimaryButton } from '../../../components/ui';
+import { PrimaryButton, SelectionPill } from '../../../components/ui';
 import { ROUTES, appNavigate } from '../../../navigation';
 import { uploadProfileImage } from '../../../utils/uploadImage';
 import { normalizeFeedImages } from '../../../utils/feedImages';
@@ -86,6 +90,42 @@ export type ProfileSettingsSheetProps = {
   onImagesUpdated?: (images: FeedImageEntry[]) => void;
 };
 
+const LIFESTYLE_PREFS = [
+  {
+    id: 'cleanlinessPreferences',
+    label: 'Cleanliness',
+    hint: 'How important is cleanliness to you?',
+    options: ['Very Important', 'Somewhat Important', 'Not Important'],
+  },
+  {
+    id: 'guestPreferences',
+    label: 'Guests',
+    hint: 'How often do you have guests?',
+    options: ['Very Often', 'Sometimes', 'Never'],
+  },
+  {
+    id: 'smokerPreferences',
+    label: 'Smoking',
+    hint: 'Are you, or are you willing to live with, a smoker?',
+    options: ['Yes', 'No', "Don't care"],
+  },
+  {
+    id: 'petPreferences',
+    label: 'Pets',
+    hint: 'Do you have a pet, or would you like to live with pets?',
+    options: ['Yes', 'No', "Don't care"],
+  },
+] as const;
+
+type LifestyleField = (typeof LIFESTYLE_PREFS)[number]['id'];
+
+const LIFESTYLE_ICONS: Record<LifestyleField, React.ReactNode> = {
+  cleanlinessPreferences: <CleaningServicesOutlinedIcon fontSize="small" />,
+  guestPreferences: <GroupsOutlinedIcon fontSize="small" />,
+  smokerPreferences: <SmokeFreeOutlinedIcon fontSize="small" />,
+  petPreferences: <PetsOutlinedIcon fontSize="small" />,
+};
+
 type Panel =
   | 'menu'
   | 'email'
@@ -98,7 +138,8 @@ type Panel =
   | 'neighborhood'
   | 'moveIn'
   | 'notifications'
-  | 'privacy';
+  | 'privacy'
+  | LifestyleField;
 
 const PANEL_TITLES: Record<Panel, string> = {
   menu: 'Settings and activity',
@@ -113,7 +154,20 @@ const PANEL_TITLES: Record<Panel, string> = {
   moveIn: 'Move-in date',
   notifications: 'Notifications',
   privacy: 'Privacy & safety',
+  cleanlinessPreferences: 'Cleanliness',
+  guestPreferences: 'Guests',
+  smokerPreferences: 'Smoking',
+  petPreferences: 'Pets',
 };
+
+function lifestyleField(panel: Panel) {
+  return LIFESTYLE_PREFS.find((field) => field.id === panel);
+}
+
+function lifestyleValueOf(user: FeedUser | null, field: LifestyleField): string {
+  const value = user?.[field];
+  return typeof value === 'string' ? value.trim() : '';
+}
 
 type EditablePhoto = FeedImageEntry & {
   _id?: string;
@@ -346,6 +400,7 @@ function ProfileSettingsSheet({
   );
   const [twitter, setTwitter] = useState(displaySocialValue(user?.twitter));
   const [tiktok, setTiktok] = useState(displaySocialValue(user?.tiktok));
+  const [lifestyleValue, setLifestyleValue] = useState('');
   const [photos, setPhotos] = useState<EditablePhoto[]>([]);
   const [photosLoading, setPhotosLoading] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -587,6 +642,10 @@ function ProfileSettingsSheet({
       setMoveFlexibility(
         normalizeFlexibilityMonths(user?.moveInFlexibilityMonths)
       );
+    }
+    const lifestyle = lifestyleField(next);
+    if (lifestyle) {
+      setLifestyleValue(lifestyleValueOf(user, lifestyle.id));
     }
     beginEditor(next);
   };
@@ -985,6 +1044,28 @@ function ProfileSettingsSheet({
 
         {panel === 'menu' ? (
           <div className="pp-profile-settings__scroll">
+            <section className="pp-profile-settings__section">
+              <h3 className="pp-profile-settings__section-title">Match preferences</h3>
+              <p className="pp-profile-settings__section-note">
+                These shape who you match with. Fill them in for a better fit.
+              </p>
+              <div className="pp-profile-settings__section-list">
+                {LIFESTYLE_PREFS.map((field) => {
+                  const current = lifestyleValueOf(user, field.id);
+                  return (
+                    <SettingsRow
+                      key={field.id}
+                      label={field.label}
+                      sublabel={current || 'Not set'}
+                      icon={LIFESTYLE_ICONS[field.id]}
+                      alert={!current}
+                      onClick={() => openPanel(field.id)}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+
             <section className="pp-profile-settings__section">
               <h3 className="pp-profile-settings__section-title">Your account</h3>
               <div className="pp-profile-settings__section-list">
@@ -1531,6 +1612,83 @@ function ProfileSettingsSheet({
               </p>
             ) : null}
             <SettingsPrimaryButton busy={busy}>Save move-in date</SettingsPrimaryButton>
+          </form>
+        ) : null}
+
+        {lifestyleField(panel) ? (
+          <form
+            className="pp-profile-settings__panel"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const field = lifestyleField(panel);
+              if (!field) return;
+              if (!field.options.some((option) => option === lifestyleValue)) {
+                setStatus({
+                  type: 'error',
+                  message: 'Choose an option.',
+                });
+                return;
+              }
+              void (async () => {
+                setBusy(true);
+                setStatus(null);
+                try {
+                  const data = await patchProfile(
+                    { [field.id]: lifestyleValue },
+                    `Could not save your ${field.label.toLowerCase()} preference.`
+                  );
+                  const updatedUser = mergeUserUpdate(user, {
+                    ...(data.user || {}),
+                    [field.id]: lifestyleValue,
+                  });
+                  onUserUpdated?.(updatedUser);
+                  setStatus({
+                    type: 'success',
+                    message: `${field.label} updated.`,
+                  });
+                } catch (err) {
+                  setStatus({
+                    type: 'error',
+                    message: apiErrorMessage(
+                      err,
+                      `Could not save your ${field.label.toLowerCase()} preference.`
+                    ),
+                  });
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }}
+          >
+            <p className="pp-profile-settings__hint">{lifestyleField(panel)?.hint}</p>
+            <div
+              className="pp-profile-settings__choices"
+              role="group"
+              aria-label={lifestyleField(panel)?.label}
+            >
+              {lifestyleField(panel)?.options.map((option) => (
+                <SelectionPill
+                  key={option}
+                  selected={lifestyleValue === option}
+                  onClick={() => {
+                    setStatus(null);
+                    setLifestyleValue(option);
+                  }}
+                >
+                  {option}
+                </SelectionPill>
+              ))}
+            </div>
+            {status ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+            <SettingsPrimaryButton busy={busy}>
+              {`Save ${lifestyleField(panel)?.label.toLowerCase()}`}
+            </SettingsPrimaryButton>
           </form>
         ) : null}
 

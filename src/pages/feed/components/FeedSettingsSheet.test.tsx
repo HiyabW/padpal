@@ -4,7 +4,6 @@ import FeedSettingsSheet from './FeedSettingsSheet';
 
 jest.mock('../../onboarding/steps/CityStep', () => () => null);
 jest.mock('../../onboarding/steps/GenderPrefsStep', () => () => null);
-jest.mock('../../onboarding/steps/MoveInStep', () => () => null);
 jest.mock('../../onboarding/steps/RangeStep', () => () => null);
 
 jest.mock('../../../context/AuthContext', () => ({
@@ -50,5 +49,15 @@ describe('verified feed filter', () => {
     const on = screen.getByRole('button', { name: /Verified/ });
     expect(on).toHaveAttribute('aria-pressed', 'true');
     expect(on).toHaveClass('is-on');
+  });
+
+  test('does not include move-in date', () => {
+    render(<FeedSettingsSheet open onClose={() => undefined} />);
+
+    expect(screen.queryByRole('button', { name: /Move-in date/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Gender/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Neighborhood/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Age range/ })).toBeInTheDocument();
+    expect(screen.getByText(/Change your move-in date in profile settings/)).toBeInTheDocument();
   });
 });
