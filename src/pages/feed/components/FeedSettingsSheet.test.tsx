@@ -96,4 +96,16 @@ describe('verified feed filter', () => {
     expect(screen.getByRole('button', { name: /Age range/ })).toBeInTheDocument();
     expect(screen.getByText(/Change your move-in date in profile settings/)).toBeInTheDocument();
   });
+
+  test('slides forward into an option and reverses on back', () => {
+    render(<FeedSettingsSheet open onClose={() => undefined} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Gender/ }));
+    expect(document.querySelector('.pp-feed-settings__pane--forward')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back to filters' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to filters' }));
+    expect(document.querySelector('.pp-feed-settings__pane--back')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Filters' })).toBeInTheDocument();
+  });
 });

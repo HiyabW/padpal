@@ -134,14 +134,33 @@
   padding-bottom: var(--pp-space-6);
 }
 
-.pp-feed-settings__pane {
-  animation: pp-feed-settings-pane-in var(--pp-motion-fade-duration) var(--pp-motion-fade-ease) both;
+.pp-feed-settings__pane--forward {
+  animation: pp-feed-settings-pane-forward var(--pp-motion-fade-duration)
+    var(--pp-motion-fade-ease) both;
 }
 
-@keyframes pp-feed-settings-pane-in {
+.pp-feed-settings__pane--back {
+  animation: pp-feed-settings-pane-back var(--pp-motion-fade-duration)
+    var(--pp-motion-fade-ease) both;
+}
+
+/* Drill into an option — keep the existing L→R pane entrance. */
+@keyframes pp-feed-settings-pane-forward {
   from {
     opacity: 0;
     transform: translateX(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Back to Filters — reverse so it slides the other way. */
+@keyframes pp-feed-settings-pane-back {
+  from {
+    opacity: 0;
+    transform: translateX(-0.75rem);
   }
   to {
     opacity: 1;
@@ -153,6 +172,8 @@
   .pp-feed-settings__backdrop,
   .pp-feed-settings__sheet,
   .pp-feed-settings__pane,
+  .pp-feed-settings__pane--forward,
+  .pp-feed-settings__pane--back,
   .pp-feed-settings__verified,
   .pp-feed-settings__verified .pp-feed-settings__verifiedIcon,
   .pp-feed-settings__verified .pp-feed-settings__rowMeta {
