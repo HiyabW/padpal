@@ -248,7 +248,8 @@
 }
 
 .pp-user-card__budget,
-.pp-user-card__move-in {
+.pp-user-card__move-in,
+.pp-user-card__city {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -259,6 +260,10 @@
   font-weight: var(--pp-font-semibold);
   line-height: 1;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+
+.pp-user-card__stats--city {
+  margin-top: -0.15rem;
 }
 
 .pp-user-card__budget-icon {

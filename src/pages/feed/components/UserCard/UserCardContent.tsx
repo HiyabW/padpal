@@ -6,7 +6,10 @@ import type { FeedImageEntry, FeedUser } from '../../../../types/feed';
 import SocialIcon, { type SocialKind } from './SocialIcon';
 import PinterestIcon from './PinterestIcon';
 import { pinterestBoardView } from './pinterestPins';
-import { formatMoveInCardLabel } from '../feedPreferenceHelpers';
+import {
+  formatMoveInCardLabel,
+  readStringList,
+} from '../feedPreferenceHelpers';
 import {
   ageFromBirthday,
   hobbyChipLabel,
@@ -113,6 +116,12 @@ function readBudgetMax(user: FeedUser): number | null {
   return null;
 }
 
+/** First preferred move-to city for the hero stats line. */
+function readMoveToCity(user: FeedUser): string | null {
+  const cities = readStringList(user.city);
+  return cities[0] ?? null;
+}
+
 /**
  * Home-feed / profile card body matching the KAN-64 mockups:
  * hero overlays → About Me → photos interleaved with prompts.
@@ -154,6 +163,7 @@ function UserCardContent({
   const pinterest = useMemo(() => pinterestBoardView(user), [user]);
   const budgetMax = readBudgetMax(user);
   const moveInLabel = formatMoveInCardLabel(user.expectedMoveOut);
+  const moveToCity = readMoveToCity(user);
   const showNewHere = isAccountNewHere(user);
   const hasCommon = onFeed && commonHobbies.length > 0;
 
@@ -308,6 +318,19 @@ function UserCardContent({
                         <span>{moveInLabel}</span>
                       </span>
                     ) : null}
+                  </p>
+                ) : null}
+                {moveToCity ? (
+                  <p className="pp-user-card__stats pp-user-card__stats--city">
+                    <span
+                      className="pp-user-card__city"
+                      aria-label={`Looking in ${moveToCity}`}
+                    >
+                      <span className="pp-user-card__budget-icon" aria-hidden>
+                        📍
+                      </span>
+                      <span>{moveToCity}</span>
+                    </span>
                   </p>
                 ) : null}
               </div>
