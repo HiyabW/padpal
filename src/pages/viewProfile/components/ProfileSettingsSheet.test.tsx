@@ -21,6 +21,15 @@ const apiFetchMock = apiFetch as jest.Mock;
 describe('profile match preferences', () => {
   beforeEach(() => {
     apiFetchMock.mockReset();
+    jest
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) =>
+        window.setTimeout(() => cb(Date.now()), 0) as unknown as number
+      );
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   test('lists living preferences above account settings and saves a choice', async () => {
@@ -53,7 +62,9 @@ describe('profile match preferences', () => {
     expect(screen.getByRole('button', { name: /Guests/ })).toHaveTextContent('Not set');
     expect(screen.getByRole('button', { name: /Smoking/ })).toHaveTextContent('Not set');
     expect(screen.getByRole('button', { name: /Pets/ })).toHaveTextContent('Not set');
-    expect(document.querySelector('.is-menu-entered')).toBeNull();
+    await waitFor(() =>
+      expect(document.querySelector('.is-menu-entered')).toBeTruthy()
+    );
 
     fireEvent.click(screen.getByRole('button', { name: /Cleanliness/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Very Important' }));
@@ -85,6 +96,35 @@ describe('profile match preferences', () => {
     expect(sheet).toBeTruthy();
     expect(document.querySelector('.pp-profile-settings.is-menu-entered')).toBeTruthy();
     expect(document.querySelector('.pp-profile-settings.is-menu-instant')).toBeTruthy();
+    expect(document.querySelector('.pp-profile-settings__backdrop')).toBeNull();
+  });
+
+  test('pushes every option page over the same full-size settings surface', async () => {
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        onClose={() => undefined}
+        user={{ email: 'heyabw@gmail.com', isVerified: true }}
+      />
+    );
+
+    expect(document.querySelector('.pp-profile-settings__backdrop')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Change email/i }));
+
+    await waitFor(() =>
+      expect(document.querySelector('.pp-profile-settings.is-pushed')).toBeTruthy()
+    );
+    expect(screen.getByRole('heading', { name: 'Change email' })).toBeTruthy();
+    expect(document.querySelector('.pp-profile-settings__pane--option')).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText('Back'));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: 'Settings and activity' })
+      ).toBeTruthy()
+    );
+    expect(document.querySelector('.pp-profile-settings.is-pushed')).toBeNull();
   });
 
   test('socials panel requires identity verification before handles', () => {
