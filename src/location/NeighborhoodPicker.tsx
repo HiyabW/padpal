@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import * as maplibregl from 'maplibre-gl';
 import { apiFetch } from '../api/client';
 import { PrimaryButton, TextInput } from '../components/ui';
 import {
@@ -9,15 +9,13 @@ import {
   normalizePlace,
   type Neighborhood,
 } from './snap';
-import 'leaflet/dist/leaflet.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import './NeighborhoodPicker.css';
 
 const DEFAULT_ID = 'santa-monica';
 const OUT_OF_RANGE = 'PadPal is only available in Los Angeles and New York right now.';
-const CARTO_KEY = process.env.REACT_APP_CARTO_API_KEY;
-const TILE_URL = CARTO_KEY
-  ? `https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_KEY)}`
-  : 'https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png';
+const MAP_STYLE = 'https://tiles.openfreemap.org/styles/dark';
+const DEFAULT_CENTER: [number, number] = [-118.4912, 34.0195];
 
 type NeighborhoodPickerProps = {
   neighborhoodId?: string;
@@ -26,7 +24,7 @@ type NeighborhoodPickerProps = {
 
 type MoveSource = 'search' | 'map';
 
-function MapBridge({
+function NeighborhoodMap({
   selection,
   neighborhoods,
   moveSource,
@@ -37,54 +35,79 @@ function MapBridge({
   moveSource: React.MutableRefObject<MoveSource>;
   onSnap: (neighborhood: Neighborhood | null) => void;
 }) {
-  const map = useMap();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const markerRef = useRef<maplibregl.Marker | null>(null);
+  const neighborhoodsRef = useRef(neighborhoods);
+  const onSnapRef = useRef(onSnap);
+  neighborhoodsRef.current = neighborhoods;
+  onSnapRef.current = onSnap;
 
   useEffect(() => {
-    const timer = window.setTimeout(() => map.invalidateSize(), 180);
-    return () => window.clearTimeout(timer);
-  }, [map]);
-
-  useEffect(() => {
-    if (!selection || moveSource.current === 'map') return undefined;
-    const frame = window.requestAnimationFrame(() => {
-      map.flyTo([selection.lat, selection.lng], Math.max(map.getZoom(), 13), {
-        duration: 0.45,
-      });
+    const container = containerRef.current;
+    if (!container) return undefined;
+    const map = new maplibregl.Map({
+      container,
+      style: MAP_STYLE,
+      center: selection ? [selection.lng, selection.lat] : DEFAULT_CENTER,
+      zoom: 13,
+      minZoom: 9,
+      maxZoom: 17,
     });
-    return () => window.cancelAnimationFrame(frame);
-  }, [map, moveSource, selection]);
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+    const pin = document.createElement('div');
+    pin.className = 'pp-neighborhood__pin';
+    const marker = new maplibregl.Marker({ element: pin });
+    mapRef.current = map;
+    markerRef.current = marker;
 
-  useMapEvents({
-    moveend() {
+    const onMoveEnd = () => {
       if (moveSource.current === 'search') {
         moveSource.current = 'map';
         return;
       }
       const center = map.getCenter();
-      const nearest = nearestNeighborhood(neighborhoods, center.lat, center.lng);
+      const nearest = nearestNeighborhood(neighborhoodsRef.current, center.lat, center.lng);
       if (!nearest || nearest.miles > SNAP_MAX_MILES) {
-        onSnap(null);
+        onSnapRef.current(null);
         return;
       }
-      if (nearest.neighborhood.id !== selection?.id) {
-        onSnap(nearest.neighborhood);
-      }
-    },
-  });
+      onSnapRef.current(nearest.neighborhood);
+    };
+    map.on('moveend', onMoveEnd);
+    const timer = window.setTimeout(() => map.resize(), 180);
 
-  return selection ? (
-    <CircleMarker
-      center={[selection.lat, selection.lng]}
-      radius={9}
-      pathOptions={{
-        className: 'pp-neighborhood__pin',
-        color: 'var(--pp-color-accent)',
-        fillColor: 'var(--pp-color-accent)',
-        fillOpacity: 1,
-        weight: 2,
-      }}
-    />
-  ) : null;
+    return () => {
+      window.clearTimeout(timer);
+      map.off('moveend', onMoveEnd);
+      marker.remove();
+      map.remove();
+      mapRef.current = null;
+      markerRef.current = null;
+    };
+    // The map instance is created once. Later selection changes fly the camera.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moveSource]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const marker = markerRef.current;
+    if (!map || !marker) return;
+    if (!selection) {
+      marker.remove();
+      return;
+    }
+    marker.setLngLat([selection.lng, selection.lat]).addTo(map);
+    if (moveSource.current === 'map') return;
+    map.flyTo({
+      center: [selection.lng, selection.lat],
+      zoom: Math.max(map.getZoom(), 13),
+      duration: 450,
+      essential: true,
+    });
+  }, [moveSource, selection]);
+
+  return <div ref={containerRef} className="pp-neighborhood__canvas" />;
 }
 
 function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProps) {
@@ -223,10 +246,6 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
     );
   };
 
-  const center: [number, number] = selection
-    ? [selection.lat, selection.lng]
-    : [34.0195, -118.4912];
-
   return (
     <div className="pp-neighborhood">
       <div className="pp-neighborhood__search">
@@ -264,36 +283,23 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
 
       <div className="pp-neighborhood__map">
         {neighborhoods.length ? (
-          <MapContainer
-            center={center}
-            zoom={13}
-            minZoom={9}
-            maxZoom={17}
-            zoomControl
-            scrollWheelZoom
-            style={{ width: '100%', height: '100%' }}
-          >
-            <TileLayer
-              attribution="&copy; OpenStreetMap &copy; CARTO"
-              url={TILE_URL}
-            />
-            <MapBridge
-              selection={selection}
-              neighborhoods={neighborhoods}
-              moveSource={moveSource}
-              onSnap={(neighborhood) => {
-                if (!neighborhood) {
-                  moveSource.current = 'map';
-                  setSelection(null);
-                  setQuery('');
-                  setSearchError('Move the map back to Los Angeles or New York.');
-                  onChangeRef.current(null);
-                  return;
-                }
-                choose(neighborhood, 'map');
-              }}
-            />
-          </MapContainer>
+          <NeighborhoodMap
+            selection={selection}
+            neighborhoods={neighborhoods}
+            moveSource={moveSource}
+            onSnap={(neighborhood) => {
+              if (!neighborhood) {
+                moveSource.current = 'map';
+                setSelection(null);
+                setQuery('');
+                setSearchError('Move the map back to Los Angeles or New York.');
+                onChangeRef.current(null);
+                return;
+              }
+              if (neighborhood.id === selection?.id) return;
+              choose(neighborhood, 'map');
+            }}
+          />
         ) : (
           <div className="pp-neighborhood__loading">{loadError || 'Loading map…'}</div>
         )}
