@@ -1,0 +1,28 @@
+{
+  "Messages": {
+    "aaaaaaaaaaaaaaaaaaaaaaaa": {
+      "name": "Isabel",
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaa",
+      "Pfp": "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+      "SortedMessages": {
+        "0": {
+          "message": "hey from isabel",
+          "from": "aaaaaaaaaaaaaaaaaaaaaaaa",
+          "date": "2026-12-10T20:00:00.000Z"
+        }
+      }
+    },
+    "bbbbbbbbbbbbbbbbbbbbbbbb": {
+      "name": "Alice",
+      "id": "bbbbbbbbbbbbbbbbbbbbbbbb",
+      "Pfp": "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+      "SortedMessages": {
+        "0": {
+          "message": "hey from alice",
+          "from": "bbbbbbbbbbbbbbbbbbbbbbbb",
+          "date": "2026-12-10T19:00:00.000Z"
+        }
+      }
+    }
+  }
+}
