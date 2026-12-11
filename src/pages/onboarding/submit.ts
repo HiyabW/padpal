@@ -1,7 +1,10 @@
 import { apiFetch } from '../../api/client';
 import { REQUIRED_SIGNUP_PROMPT_ID } from '../../api/prompts';
+import { checkUsernameAvailable } from '../../api/username';
 import { ageFromBirthday } from './steps';
 import type { OnboardingAnswers, SlimSurveyPayload } from './types';
+
+export { checkUsernameAvailable };
 
 export function buildSlimSurveyPayload(answers: OnboardingAnswers): SlimSurveyPayload {
   if (!answers.age) {
@@ -33,30 +36,6 @@ export function buildSlimSurveyPayload(answers: OnboardingAnswers): SlimSurveyPa
       },
     ],
   };
-}
-
-/**
- * Checks username availability.
- * Backend contract (SCRUM-80 / KAN-11): GET /auth/username/available?username=
- * Returns true when available; false when taken. Throws on transport errors.
- */
-export async function checkUsernameAvailable(username: string): Promise<boolean> {
-  const normalized = username.replace(/^@/, '').toLowerCase();
-  const response = await apiFetch(
-    `/auth/username/available?username=${encodeURIComponent(normalized)}`
-  );
-
-  if (response.status === 404) {
-    // Endpoint not deployed yet — allow continue; submit will enforce.
-    return true;
-  }
-
-  if (!response.ok) {
-    throw new Error('Could not verify username');
-  }
-
-  const data = (await response.json()) as { available?: boolean };
-  return Boolean(data.available);
 }
 
 async function readApiError(
