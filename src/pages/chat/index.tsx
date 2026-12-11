@@ -332,21 +332,64 @@ const Chat = () => {
   }, [location.state]);
 
   useEffect(() => {
-    if (!deepLinkUserId || !messages || deepLinkAppliedRef.current) return;
+    if (!deepLinkUserId || !isLoaded || deepLinkAppliedRef.current) return;
 
-    const match = Object.entries(messages).find(
-      ([key, thread]) =>
-        String(key) === String(deepLinkUserId) ||
-        String(thread.id) === String(deepLinkUserId)
-    );
+    const matchPreview = (
+      location.state as {
+        matchPreview?: { id?: string; name?: string; pfp?: string };
+      } | null
+    )?.matchPreview;
 
-    if (!match) return;
+    const existing = messages
+      ? Object.entries(messages).find(
+          ([key, thread]) =>
+            String(key) === String(deepLinkUserId) ||
+            String(thread.id) === String(deepLinkUserId)
+        )
+      : undefined;
 
+    if (existing) {
+      deepLinkAppliedRef.current = true;
+      setSelectedUser(existing[0]);
+      setCurrViewMobile('ChatRoomGrid');
+      markThreadRead(existing[0]);
+      return;
+    }
+
+    // Match overlay may land before getChats includes the new mutual thread.
+    // Seed a zero-message thread from the overlay preview so Send a message
+    // still opens the room (KAN-147).
+    if (
+      !matchPreview ||
+      String(matchPreview.id) !== String(deepLinkUserId)
+    ) {
+      return;
+    }
+
+    const threadKey = String(deepLinkUserId);
     deepLinkAppliedRef.current = true;
-    setSelectedUser(match[0]);
+    setData((prev) => ({
+      ...(prev || {}),
+      messages: {
+        ...(prev?.messages || {}),
+        [threadKey]: {
+          id: threadKey,
+          name: matchPreview.name || '',
+          pfp: matchPreview.pfp || '',
+          sortedMessages: [],
+          hasMore: false,
+        },
+      },
+    }));
+    setSelectedUser(threadKey);
     setCurrViewMobile('ChatRoomGrid');
-    markThreadRead(match[0]);
-  }, [deepLinkUserId, messages, markThreadRead]);
+  }, [
+    deepLinkUserId,
+    isLoaded,
+    messages,
+    location.state,
+    markThreadRead,
+  ]);
 
   const openThread = useCallback(
     (key: string) => {

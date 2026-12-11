@@ -255,13 +255,18 @@ const Feed = () => {
 
   const handleMatchChat = useCallback(() => {
     const partnerId = match?.id;
+    const preview = match
+      ? { id: match.id, name: match.name, pfp: match.pfp }
+      : null;
     setMatch(null);
     if (partnerId) {
-      navigate(`/chat?user=${encodeURIComponent(partnerId)}`);
+      navigate(`/chat?user=${encodeURIComponent(partnerId)}`, {
+        state: { matchPreview: preview },
+      });
       return;
     }
     navigate("/chat");
-  }, [navigate, match?.id]);
+  }, [navigate, match]);
 
   useEffect(() => {
     if (currPfp) preloadImage(currPfp);
