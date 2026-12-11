@@ -69,6 +69,37 @@
   margin-top: clamp(var(--pp-space-5), 4vh, var(--pp-space-8));
 }
 
+.pp-sign-in-form__segments {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--pp-space-1);
+  padding: var(--pp-space-1);
+  border-radius: var(--pp-radius-lg);
+  background: var(--pp-color-bg-elevated);
+}
+
+.pp-sign-in-form__segment {
+  min-height: 44px;
+  border: none;
+  border-radius: var(--pp-radius-md);
+  background: transparent;
+  color: var(--pp-color-text-subtle);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  font-weight: var(--pp-font-semibold);
+  cursor: pointer;
+}
+
+.pp-sign-in-form__segment--active {
+  background: var(--pp-color-bg-surface);
+  color: var(--pp-color-text-on-surface);
+}
+
+.pp-sign-in-form__segment:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 2px;
+}
+
 .pp-sign-in-form__password-toggle {
   display: inline-flex;
   align-items: center;
