@@ -333,7 +333,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: var(--pp-space-1);
+  gap: var(--pp-space-2);
   width: 100%;
 }
 
@@ -385,7 +385,8 @@
 
 .pp-birthday__select:focus-visible {
   outline: 2px solid var(--pp-color-border-focus);
-  outline-offset: 4px;
+  outline-offset: 2px;
+  border-radius: var(--pp-radius-sm);
 }
 
 .pp-birthday__slash {
