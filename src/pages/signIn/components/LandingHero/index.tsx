@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { PrimaryButton } from '../../../../components/ui';
 import { SIGN_IN_ASSETS } from '../../constants';
 import PhotoCollage from '../PhotoCollage';
 import './styles.css';
@@ -24,27 +25,27 @@ function LandingHero({ onSignUp, onLogIn }: LandingHeroProps) {
       </div>
 
       <div className="pp-sign-in-landing__copy">
-        <h1 className="pp-sign-in-landing__headline">
+        <h1 className="pp-sign-in__title pp-sign-in-landing__headline">
           Find people worth
           <br />
           coming home to
         </h1>
 
-        <button type="button" className="pp-sign-in-landing__cta" onClick={onSignUp}>
+        <PrimaryButton type="button" variant="primary" fullWidth onClick={onSignUp}>
           Sign Up
-        </button>
+        </PrimaryButton>
 
         <button type="button" className="pp-sign-in-landing__login" onClick={onLogIn}>
           Log In
         </button>
 
-        <p className="pp-sign-in-landing__legal">
+        <p className="pp-sign-in__legal pp-sign-in-landing__legal">
           By signing up, you are agreeing to our{' '}
-          <Link to="/terms" className="pp-sign-in-landing__legal-link">
+          <Link to="/terms" className="pp-sign-in__legal-link">
             terms and conditions
           </Link>{' '}
           and acknowledge to our{' '}
-          <Link to="/terms" className="pp-sign-in-landing__legal-link">
+          <Link to="/terms" className="pp-sign-in__legal-link">
             privacy policy
           </Link>
         </p>
