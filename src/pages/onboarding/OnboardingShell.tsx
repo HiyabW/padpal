@@ -1,6 +1,8 @@
 import React, { type ReactNode } from 'react';
 import './OnboardingShell.css';
 
+export type OnboardingStepDirection = 'forward' | 'back';
+
 export type OnboardingShellProps = {
   progress: number;
   title: string;
@@ -9,6 +11,9 @@ export type OnboardingShellProps = {
   canContinue: boolean;
   onBack: () => void;
   onNext: () => void;
+  /** Remount key for step enter micro-animation. */
+  stepKey: string | number;
+  stepDirection?: OnboardingStepDirection;
   children: ReactNode;
 };
 
@@ -24,6 +29,8 @@ function OnboardingShell({
   canContinue,
   onBack,
   onNext,
+  stepKey,
+  stepDirection = 'forward',
   children,
 }: OnboardingShellProps) {
   return (
@@ -53,7 +60,10 @@ function OnboardingShell({
           </div>
         </header>
 
-        <div className="pp-onboarding__body">
+        <div
+          key={stepKey}
+          className={`pp-onboarding__body pp-onboarding__step pp-onboarding__step--${stepDirection}`}
+        >
           <h1 className="pp-onboarding__title">{title}</h1>
           <p className="pp-onboarding__subtitle">{subtitle}</p>
           <div className="pp-onboarding__content">{children}</div>
