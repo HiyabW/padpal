@@ -148,7 +148,9 @@ function AuthForm({
       </button>
 
       <div className="pp-sign-in-form__content">
-        <h1 className="pp-sign-in-form__title">{isSignIn ? 'Log In' : 'Sign Up'}</h1>
+        <h1 className="pp-sign-in__title pp-sign-in-form__title">
+          {isSignIn ? 'Log In' : 'Sign Up'}
+        </h1>
         <p className="pp-sign-in-form__subtitle">
           {isSignIn
             ? 'Enter your email and password to continue.'
@@ -254,13 +256,13 @@ function AuthForm({
         </p>
 
         {!isSignIn ? (
-          <p className="pp-sign-in-form__legal">
+          <p className="pp-sign-in__legal pp-sign-in-form__legal">
             By signing up, you are agreeing to our{' '}
-            <Link to="/terms" className="pp-sign-in-form__legal-link">
+            <Link to="/terms" className="pp-sign-in__legal-link">
               terms and conditions
             </Link>{' '}
             and acknowledge to our{' '}
-            <Link to="/terms" className="pp-sign-in-form__legal-link">
+            <Link to="/terms" className="pp-sign-in__legal-link">
               privacy policy
             </Link>
             .
