@@ -14,7 +14,6 @@ import {
   normalizePrompts,
   sharedHobbyTags,
   splitLeadingIcon,
-  zodiacFromBirthday,
 } from './tagLabels';
 import './styles.css';
 
@@ -132,7 +131,6 @@ function UserCardContent({
   const budgetMax = readBudgetMax(user);
   const moveInLabel = formatMoveInCardLabel(user.expectedMoveOut);
   const showNewHere = isAccountNewHere(user);
-  const zodiac = zodiacFromBirthday(user.age);
   const hasCommon = onFeed && commonHobbies.length > 0;
 
   const markBroken = (src: string | undefined) => {
@@ -244,19 +242,9 @@ function UserCardContent({
           </button>
 
           <div className="pp-user-card__hero-footer">
-            {showNewHere || zodiac ? (
+            {showNewHere ? (
               <div className="pp-user-card__badges">
-                {showNewHere ? (
-                  <span className="pp-user-card__badge">New here</span>
-                ) : null}
-                {zodiac ? (
-                  <span
-                    className="pp-user-card__badge"
-                    aria-label={`Zodiac ${zodiac.key}`}
-                  >
-                    {zodiac.label}
-                  </span>
-                ) : null}
+                <span className="pp-user-card__badge">New here</span>
               </div>
             ) : null}
 

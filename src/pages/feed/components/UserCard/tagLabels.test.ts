@@ -30,6 +30,19 @@ describe('home feed tag helpers (KAN-9 / KAN-64)', () => {
     ]);
   });
 
+  test('puts zodiac first in the About Me badge list', () => {
+    const tags = lifestyleTagsFromUser({
+      age: '2001-09-04',
+      gender: 'Woman',
+      cleanlinessPreferences: 'Very Important',
+    });
+    expect(tags.map((t) => t.label)).toEqual([
+      '♍️ Virgo',
+      '♀ Woman',
+      '🧼 Very Clean',
+    ]);
+  });
+
   test('intersects hobbies case-insensitively', () => {
     expect(
       sharedHobbyTags(['Fashion', 'Makeup', 'Cooking'], ['fashion', 'Hiking'])

@@ -42,8 +42,15 @@ export function lifestyleTagsFromUser(user: {
   guestPreferences?: string;
   petPreferences?: string;
   gender?: string;
+  /** Birthday string used for the leading zodiac About Me badge. */
+  age?: string;
 }): LifestyleTag[] {
   const tags: LifestyleTag[] = [];
+
+  const zodiac = zodiacFromBirthday(user.age);
+  if (zodiac) {
+    tags.push({ key: zodiac.key, label: zodiac.label });
+  }
 
   if (user.gender && GENDER[user.gender]) {
     tags.push({ key: 'gender', label: GENDER[user.gender] });
@@ -228,7 +235,7 @@ export function ageFromBirthday(birthdayStr: string | undefined): number | null 
   return age;
 }
 
-/** Western zodiac glyph + name for hero badges (e.g. "♍️ Virgo"). */
+/** Western zodiac glyph + name for About Me badges (e.g. "♍️ Virgo"). */
 export type ZodiacBadge = { key: string; label: string };
 
 const ZODIAC_SIGNS: Array<{

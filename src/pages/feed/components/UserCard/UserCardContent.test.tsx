@@ -29,22 +29,39 @@ describe('verified badge on the user card', () => {
 });
 
 describe('zodiac badge on the user card', () => {
-  test('shows Virgo for a September 4 birthday', () => {
+  test('shows Virgo as the first About Me badge for a September 4 birthday', () => {
     render(
       <UserCardContent
-        user={{ ...baseUser, age: '2001-09-04' }}
+        user={{
+          ...baseUser,
+          age: '2001-09-04',
+          gender: 'Woman',
+        }}
         images={[]}
         feedOrViewProfile="feed"
       />
     );
-    expect(screen.getByLabelText('Zodiac virgo')).toHaveTextContent('♍️ Virgo');
+    const tags = document.querySelectorAll('.pp-user-card__tag');
+    expect(tags[0]).toHaveTextContent(/♍️\s*Virgo/);
+    expect(tags[1]).toHaveTextContent(/Woman/);
+    expect(document.querySelector('.pp-user-card__badges')?.textContent ?? '').not.toContain(
+      'Virgo'
+    );
   });
 
   test('hides the zodiac badge when age is only a number', () => {
     render(
-      <UserCardContent user={baseUser} images={[]} feedOrViewProfile="feed" />
+      <UserCardContent
+        user={{ ...baseUser, gender: 'Woman' }}
+        images={[]}
+        feedOrViewProfile="feed"
+      />
     );
-    expect(screen.queryByLabelText(/Zodiac/i)).not.toBeInTheDocument();
+    const tags = Array.from(document.querySelectorAll('.pp-user-card__tag')).map(
+      (el) => el.textContent
+    );
+    expect(tags.some((t) => t?.includes('Virgo'))).toBe(false);
+    expect(tags[0]).toMatch(/Woman/);
   });
 });
 
