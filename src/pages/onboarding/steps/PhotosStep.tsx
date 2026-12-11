@@ -24,7 +24,8 @@ function PhotosStep({ value, error = '', onChange }: PhotosStepProps) {
     return value[index] || '';
   });
   const filledCount = value.filter(Boolean).length;
-  const canAdd = filledCount < MAX_ONBOARDING_PHOTOS && !uploading;
+  const remaining = MAX_ONBOARDING_PHOTOS - filledCount;
+  const canAdd = remaining > 0 && !uploading;
 
   const pickFile = () => {
     if (!canAdd) return;
@@ -32,17 +33,30 @@ function PhotosStep({ value, error = '', onChange }: PhotosStepProps) {
   };
 
   const onFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const selected = Array.from(event.target.files ?? []);
     event.target.value = '';
-    if (!file || !canAdd) return;
+    if (!selected.length || !canAdd) return;
 
+    const files = selected.slice(0, remaining);
     setLocalError('');
     setUploading(true);
+    const uploaded: string[] = [];
     try {
-      const imageUrl = await uploadProfileImage(file);
-      onChange([...value.filter(Boolean), imageUrl].slice(0, MAX_ONBOARDING_PHOTOS));
+      for (const file of files) {
+        uploaded.push(await uploadProfileImage(file));
+      }
+      onChange(
+        [...value.filter(Boolean), ...uploaded].slice(0, MAX_ONBOARDING_PHOTOS)
+      );
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Could not upload photo');
+      if (uploaded.length) {
+        onChange(
+          [...value.filter(Boolean), ...uploaded].slice(0, MAX_ONBOARDING_PHOTOS)
+        );
+      }
+      setLocalError(
+        err instanceof Error ? err.message : 'Could not upload photo'
+      );
     } finally {
       setUploading(false);
     }
@@ -93,7 +107,11 @@ function PhotosStep({ value, error = '', onChange }: PhotosStepProps) {
                 className="pp-onboarding-photos__add"
                 onClick={pickFile}
                 disabled={!canAdd}
-                aria-label="Add photo"
+                aria-label={
+                  remaining > 1
+                    ? `Add up to ${remaining} photos`
+                    : 'Add photo'
+                }
               >
                 {uploading ? (
                   <CircularProgress size={28} color="inherit" />
@@ -115,6 +133,7 @@ function PhotosStep({ value, error = '', onChange }: PhotosStepProps) {
         ref={inputRef}
         type="file"
         accept="image/*,.heic,.heif"
+        multiple
         className="pp-onboarding-photos__input"
         onChange={(event) => {
           void onFile(event);
@@ -122,7 +141,8 @@ function PhotosStep({ value, error = '', onChange }: PhotosStepProps) {
       />
 
       <p className="pp-onboarding-step__hint">
-        {filledCount}/{MAX_ONBOARDING_PHOTOS} · JPEG, PNG, WebP, or iPhone photos
+        {filledCount}/{MAX_ONBOARDING_PHOTOS} · select up to {MAX_ONBOARDING_PHOTOS} at
+        once · JPEG, PNG, WebP, or iPhone photos
       </p>
       {message ? (
         <p className="pp-onboarding-step__error" role="alert">
