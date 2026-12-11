@@ -5,6 +5,7 @@ export type ProfileUser = {
   age?: string;
   gender?: string;
   expectedMoveOut?: string;
+  moveInFlexibilityMonths?: number;
   agePreferences?: Array<{ min: number; max: number }>;
   budget?: Array<{ min: number; max: number }>;
   genderPreferences?: string[];

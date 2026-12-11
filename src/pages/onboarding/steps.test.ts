@@ -8,14 +8,14 @@ import {
 import { buildSlimSurveyPayload } from './submit';
 import type { OnboardingAnswers } from './types';
 
-describe('slim onboarding steps (KAN-11 / KAN-67 / KAN-123)', () => {
-  test('defines eleven steps with unique ids including photos', () => {
-    expect(ONBOARDING_STEPS).toHaveLength(11);
+describe('slim onboarding steps (KAN-11 / KAN-67 / KAN-123 / KAN-125)', () => {
+  test('defines twelve steps with unique ids including move-in + photos', () => {
+    expect(ONBOARDING_STEPS).toHaveLength(12);
     const ids = ONBOARDING_STEPS.map((step) => step.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test('orders identity → prefs → photos → any fun prompt', () => {
+  test('orders identity → prefs → move-in → photos → any fun prompt', () => {
     expect(ONBOARDING_STEPS.map((step) => step.id)).toEqual([
       'username',
       'phone',
@@ -26,6 +26,7 @@ describe('slim onboarding steps (KAN-11 / KAN-67 / KAN-123)', () => {
       'genderPreferences',
       'city',
       'budget',
+      'moveIn',
       'photos',
       'funPrompt',
     ]);
@@ -52,6 +53,8 @@ describe('slim onboarding steps (KAN-11 / KAN-67 / KAN-123)', () => {
       city: ['Los Angeles, California'],
       neighborhoodId: '',
       budget: { min: 1000, max: 2200 },
+      expectedMoveOut: new Date(2027, 5, 1),
+      moveInFlexibilityMonths: 2,
       gender: 'Woman',
       genderPreferences: ['Women', 'Men'],
       username: '@Ada_Lovelace',
@@ -71,6 +74,8 @@ describe('slim onboarding steps (KAN-11 / KAN-67 / KAN-123)', () => {
       agePreferences: [{ min: 21, max: 30 }],
       city: ['Los Angeles, California'],
       budget: [{ min: 1000, max: 2200 }],
+      expectedMoveOut: '2027-06-01T00:00:00.000Z',
+      moveInFlexibilityMonths: 2,
       gender: 'Woman',
       genderPreferences: ['Women', 'Men'],
       username: 'ada_lovelace',

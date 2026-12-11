@@ -61,6 +61,12 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     subtitle: 'Set a rent range in USD.',
   },
   {
+    id: 'moveIn',
+    kind: 'moveIn',
+    title: 'When do you want to move in?',
+    subtitle: 'Pick a preferred date and how flexible you can be.',
+  },
+  {
     id: 'photos',
     kind: 'photos',
     title: 'Add a few photos',

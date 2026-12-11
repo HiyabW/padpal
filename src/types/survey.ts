@@ -53,6 +53,7 @@ export type ProfileFieldPayload = {
   smokerPreferences?: string;
   bio?: string;
   expectedMoveOut?: string;
+  moveInFlexibilityMonths?: number;
   hobbies?: string[];
   pictures?: Array<string | null>;
   email?: string;

@@ -20,8 +20,10 @@ import {
 } from './steps';
 import BirthdayStep from './steps/BirthdayStep';
 import CityStep from './steps/CityStep';
+import { isFutureMoveInDate } from './steps/datePillHelpers';
 import GenderPrefsStep from './steps/GenderPrefsStep';
 import GenderStep from './steps/GenderStep';
+import MoveInStep from './steps/MoveInStep';
 import PhoneStep from './steps/PhoneStep';
 import PhoneVerifyStep from './steps/PhoneVerifyStep';
 import PhotosStep from './steps/PhotosStep';
@@ -44,6 +46,8 @@ const INITIAL_ANSWERS: OnboardingAnswers = {
   city: [],
   neighborhoodId: '',
   budget: { ...DEFAULT_BUDGET },
+  expectedMoveOut: null,
+  moveInFlexibilityMonths: 1,
   gender: '',
   genderPreferences: [],
   username: '',
@@ -79,8 +83,13 @@ function Onboarding() {
   const [searchParams] = useSearchParams();
   const previewMode =
     process.env.NODE_ENV === 'development' && searchParams.get('preview') === '1';
+  const previewStepId = previewMode ? searchParams.get('step') : null;
   const { user, loading, refreshUser } = useAuth();
-  const [stepIndex, setStepIndex] = useState(0);
+  const [stepIndex, setStepIndex] = useState(() => {
+    if (!previewStepId) return 0;
+    const index = ONBOARDING_STEPS.findIndex((entry) => entry.id === previewStepId);
+    return index >= 0 ? index : 0;
+  });
   const [answers, setAnswers] = useState<OnboardingAnswers>(INITIAL_ANSWERS);
   const [usernameError, setUsernameError] = useState('');
   const [phoneError, setPhoneError] = useState('');
@@ -175,6 +184,13 @@ function Onboarding() {
           answers.budget.min >= 0 &&
           answers.budget.max <= 10000 &&
           answers.budget.min <= answers.budget.max
+        );
+      case 'moveIn':
+        return (
+          Boolean(answers.expectedMoveOut) &&
+          isFutureMoveInDate(answers.expectedMoveOut as Date) &&
+          answers.moveInFlexibilityMonths >= 0 &&
+          answers.moveInFlexibilityMonths <= 12
         );
       case 'photos':
         return (
@@ -438,6 +454,19 @@ function Onboarding() {
           minLabel="Minimum rent"
           maxLabel="Maximum rent"
           suffix="$"
+        />
+      ) : null}
+
+      {step.kind === 'moveIn' ? (
+        <MoveInStep
+          value={answers.expectedMoveOut}
+          flexibilityMonths={answers.moveInFlexibilityMonths}
+          onChange={(expectedMoveOut) =>
+            setAnswers((prev) => ({ ...prev, expectedMoveOut }))
+          }
+          onFlexibilityChange={(moveInFlexibilityMonths) =>
+            setAnswers((prev) => ({ ...prev, moveInFlexibilityMonths }))
+          }
         />
       ) : null}
 
