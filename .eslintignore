@@ -1,0 +1,15 @@
+**/*.test.js
+**/*.test.jsx
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.js
+**/*.spec.jsx
+**/*.spec.ts
+**/*.spec.tsx
+node_modules/
+build/
+dist/
+coverage/
+public/
+android/
+ios/

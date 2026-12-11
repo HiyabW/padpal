@@ -37,6 +37,7 @@
     "build": "webpack --mode=production --node-env=production",
     "test": "react-scripts test",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\"",
     "eject": "react-scripts eject",
     "analyze": "webpack-bundle-analyzer --port 8888 --stats stats.json",
     "build:dev": "webpack --mode=development",
