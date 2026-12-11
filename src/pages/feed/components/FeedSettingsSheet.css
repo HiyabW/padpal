@@ -17,7 +17,7 @@
   margin: 0;
   background: rgba(0, 0, 0, 0);
   cursor: pointer;
-  transition: background-color 0.22s ease;
+  transition: background-color var(--pp-motion-fade-duration) var(--pp-motion-fade-ease);
 }
 
 .pp-feed-settings.is-entered .pp-feed-settings__backdrop {
@@ -40,7 +40,7 @@
   overflow: hidden;
   box-shadow: var(--pp-shadow-card);
   transform: translateY(100%);
-  transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform var(--pp-motion-sheet-duration) var(--pp-motion-sheet-ease);
   padding-bottom: var(--pp-safe-bottom);
 }
 
@@ -135,7 +135,7 @@
 }
 
 .pp-feed-settings__pane {
-  animation: pp-feed-settings-pane-in 0.22s ease both;
+  animation: pp-feed-settings-pane-in var(--pp-motion-fade-duration) var(--pp-motion-fade-ease) both;
 }
 
 @keyframes pp-feed-settings-pane-in {

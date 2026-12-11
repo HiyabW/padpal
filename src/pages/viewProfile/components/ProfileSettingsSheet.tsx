@@ -38,6 +38,8 @@ import IdentityVerifyFlow from './identity/IdentityVerifyFlow';
 import './ProfileSettingsSheet.css';
 
 const MAX_PROFILE_PHOTOS = 6;
+/** Keep in sync with `--pp-motion-sheet-duration` (0.34s). */
+const SHEET_MOTION_MS = 340;
 
 function SettingsPrimaryButton({
   children,
@@ -331,12 +333,89 @@ function ProfileSettingsSheet({
   );
   const [busy, setBusy] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  // Always start unmounted so the first paint can land at translateX(100%) /
+  // translateY(100%) before `is-*-entered` flips (single-rAF can race paint).
+  const [rendered, setRendered] = useState(false);
+  const [menuEntered, setMenuEntered] = useState(false);
+  const [editorEntered, setEditorEntered] = useState(false);
+  const [menuInstant, setMenuInstant] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const editorBackTimerRef = useRef<number | null>(null);
+  const enterFrameRef = useRef<number | null>(null);
+  const wasOpenRef = useRef(false);
+
+  const scheduleEntered = (apply: () => void) => {
+    if (enterFrameRef.current != null) {
+      window.cancelAnimationFrame(enterFrameRef.current);
+    }
+    enterFrameRef.current = window.requestAnimationFrame(() => {
+      enterFrameRef.current = window.requestAnimationFrame(() => {
+        enterFrameRef.current = null;
+        apply();
+      });
+    });
+  };
 
   const identityIncomplete = useMemo(
     () => isIdentityIncomplete(user),
     [user]
   );
+
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      if (editorBackTimerRef.current != null) {
+        window.clearTimeout(editorBackTimerRef.current);
+        editorBackTimerRef.current = null;
+      }
+      setRendered(true);
+      setPanel('menu');
+      setEditorEntered(false);
+      setMenuInstant(false);
+      setMenuEntered(false);
+      setStatus(null);
+      setBusy(false);
+      setPassword('');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setDeleteConfirm(false);
+
+      const previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') onClose();
+      };
+      window.addEventListener('keydown', onKeyDown);
+      scheduleEntered(() => setMenuEntered(true));
+      return () => {
+        if (enterFrameRef.current != null) {
+          window.cancelAnimationFrame(enterFrameRef.current);
+          enterFrameRef.current = null;
+        }
+        window.removeEventListener('keydown', onKeyDown);
+        document.body.style.overflow = previousOverflow;
+      };
+    }
+
+    if (!wasOpenRef.current) return undefined;
+    wasOpenRef.current = false;
+    setMenuEntered(false);
+    setEditorEntered(false);
+    setMenuInstant(false);
+    const timer = window.setTimeout(() => {
+      setRendered(false);
+      setPanel('menu');
+      setStatus(null);
+      setBusy(false);
+      setPassword('');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setDeleteConfirm(false);
+    }, SHEET_MOTION_MS);
+    return () => window.clearTimeout(timer);
+  }, [open, onClose]);
 
   useEffect(() => {
     if (!open || panel !== 'prompts') return undefined;
@@ -354,7 +433,16 @@ function ProfileSettingsSheet({
     };
   }, [open, panel, user?.prompts]);
 
-  if (!open) return null;
+  useEffect(
+    () => () => {
+      if (editorBackTimerRef.current != null) {
+        window.clearTimeout(editorBackTimerRef.current);
+      }
+    },
+    []
+  );
+
+  if (!rendered) return null;
 
   const resetTransient = () => {
     setStatus(null);
@@ -366,9 +454,15 @@ function ProfileSettingsSheet({
     setDeleteConfirm(false);
   };
 
+  const beginEditor = (next: Panel) => {
+    setMenuEntered(false);
+    setMenuInstant(false);
+    setEditorEntered(false);
+    setPanel(next);
+    scheduleEntered(() => setEditorEntered(true));
+  };
+
   const handleClose = () => {
-    setPanel('menu');
-    resetTransient();
     onClose();
   };
 
@@ -378,7 +472,19 @@ function ProfileSettingsSheet({
       return;
     }
     resetTransient();
-    setPanel('menu');
+    setEditorEntered(false);
+    if (editorBackTimerRef.current != null) {
+      window.clearTimeout(editorBackTimerRef.current);
+    }
+    editorBackTimerRef.current = window.setTimeout(() => {
+      editorBackTimerRef.current = null;
+      setPanel('menu');
+      setMenuInstant(true);
+      setMenuEntered(true);
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => setMenuInstant(false));
+      });
+    }, SHEET_MOTION_MS);
   };
 
   async function patchProfile(
@@ -440,7 +546,7 @@ function ProfileSettingsSheet({
       setPhotos((current) =>
         current.length ? current : toEditablePhotos(images, user?.email)
       );
-      setPanel(next);
+      beginEditor(next);
       void loadPhotos();
       return;
     }
@@ -455,7 +561,7 @@ function ProfileSettingsSheet({
     if (next === 'neighborhood') {
       setNeighborhoodId(typeof user?.neighborhoodId === 'string' ? user.neighborhoodId : '');
     }
-    setPanel(next);
+    beginEditor(next);
   };
 
   async function signOut() {
@@ -805,16 +911,34 @@ function ProfileSettingsSheet({
     }
   }
 
+  const isEditor = panel !== 'menu';
+
   return (
-    <div className="pp-profile-settings" role="presentation">
+    <div
+      className={[
+        'pp-profile-settings',
+        isEditor ? 'pp-profile-settings--editor' : '',
+        menuEntered ? 'is-menu-entered' : '',
+        menuInstant ? 'is-menu-instant' : '',
+        editorEntered ? 'is-editor-entered' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      role="presentation"
+    >
       <button
         type="button"
         className="pp-profile-settings__backdrop"
-        aria-label="Close settings"
-        onClick={handleClose}
+        aria-label={isEditor ? 'Back to settings' : 'Close settings'}
+        onClick={isEditor ? handleBack : handleClose}
       />
       <div
-        className="pp-profile-settings__sheet"
+        key={isEditor ? `editor-${panel}` : 'menu'}
+        className={`pp-profile-settings__sheet ${
+          isEditor
+            ? 'pp-profile-settings__sheet--editor'
+            : 'pp-profile-settings__sheet--menu'
+        }`}
         role="dialog"
         aria-modal="true"
         aria-label={PANEL_TITLES[panel]}
