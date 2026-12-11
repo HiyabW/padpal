@@ -124,6 +124,10 @@ const Feed = () => {
   }, []);
 
   useEffect(() => {
+    setVerifiedOnly(authUser?.verifiedOnly === true);
+  }, [authUser?.verifiedOnly]);
+
+  useEffect(() => {
     if (previewMode || !authUser?.id) return;
     if (feedIntroPending(String(authUser.id))) setIntroOpen(true);
   }, [previewMode, authUser?.id]);
