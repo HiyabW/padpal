@@ -88,6 +88,8 @@ export type ProfileSettingsSheetProps = {
   images?: FeedImageEntry[];
   onUserUpdated?: (user: FeedUser) => void;
   onImagesUpdated?: (images: FeedImageEntry[]) => void;
+  /** Deep links cover the page immediately. The gear icon still slides in. */
+  entrance?: 'slide' | 'immediate';
 };
 
 const LIFESTYLE_PREFS = [
@@ -370,6 +372,7 @@ function ProfileSettingsSheet({
   images = [],
   onUserUpdated,
   onImagesUpdated,
+  entrance = 'slide',
 }: ProfileSettingsSheetProps) {
   const { clearUser } = useAuth();
   const [panel, setPanel] = useState<Panel>('menu');
@@ -409,16 +412,18 @@ function ProfileSettingsSheet({
   );
   const [busy, setBusy] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
-  // Always start unmounted so the first paint can land at translateX(100%) /
-  // translateY(100%) before `is-*-entered` flips (single-rAF can race paint).
-  const [rendered, setRendered] = useState(false);
-  const [menuEntered, setMenuEntered] = useState(false);
+  // Slide-in starts offscreen so the first paint can land at translateX(100%)
+  // before `is-menu-entered` flips. A deep link covers the page on that paint.
+  const coverOnFirstPaint = open && entrance === 'immediate';
+  const [rendered, setRendered] = useState(coverOnFirstPaint);
+  const [menuEntered, setMenuEntered] = useState(coverOnFirstPaint);
   const [editorEntered, setEditorEntered] = useState(false);
-  const [menuInstant, setMenuInstant] = useState(false);
+  const [menuInstant, setMenuInstant] = useState(coverOnFirstPaint);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const editorBackTimerRef = useRef<number | null>(null);
   const enterFrameRef = useRef<number | null>(null);
   const wasOpenRef = useRef(false);
+  const coveredFromUrlRef = useRef(coverOnFirstPaint);
 
   const scheduleEntered = (apply: () => void) => {
     if (enterFrameRef.current != null) {
@@ -439,16 +444,20 @@ function ProfileSettingsSheet({
 
   useEffect(() => {
     if (open) {
+      const arriving = !wasOpenRef.current;
       wasOpenRef.current = true;
       if (editorBackTimerRef.current != null) {
         window.clearTimeout(editorBackTimerRef.current);
         editorBackTimerRef.current = null;
       }
+      const coverImmediately =
+        entrance === 'immediate' && (arriving || coveredFromUrlRef.current);
+      if (coverImmediately) coveredFromUrlRef.current = true;
       setRendered(true);
       setPanel('menu');
       setEditorEntered(false);
-      setMenuInstant(false);
-      setMenuEntered(false);
+      setMenuInstant(coverImmediately);
+      setMenuEntered(coverImmediately);
       setStatus(null);
       setBusy(false);
       setPassword('');
@@ -463,7 +472,9 @@ function ProfileSettingsSheet({
         if (event.key === 'Escape') onClose();
       };
       window.addEventListener('keydown', onKeyDown);
-      scheduleEntered(() => setMenuEntered(true));
+      if (!coverImmediately) {
+        scheduleEntered(() => setMenuEntered(true));
+      }
       return () => {
         if (enterFrameRef.current != null) {
           window.cancelAnimationFrame(enterFrameRef.current);
@@ -476,6 +487,7 @@ function ProfileSettingsSheet({
 
     if (!wasOpenRef.current) return undefined;
     wasOpenRef.current = false;
+    coveredFromUrlRef.current = false;
     setMenuEntered(false);
     setEditorEntered(false);
     setMenuInstant(false);
@@ -491,7 +503,7 @@ function ProfileSettingsSheet({
       setDeleteConfirm(false);
     }, SHEET_MOTION_MS);
     return () => window.clearTimeout(timer);
-  }, [open, onClose]);
+  }, [open, onClose, entrance]);
 
   useEffect(() => {
     if (!open || panel !== 'prompts') return undefined;

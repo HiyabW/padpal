@@ -18,6 +18,13 @@
   overscroll-behavior: none;
 }
 
+/* Deep-linked settings covers this page on the first paint. */
+.pp-view-profile--settings-first .pp-view-profile__chrome,
+.pp-view-profile--settings-first .pp-view-profile__card,
+.pp-view-profile--settings-first .pp-view-profile__status {
+  visibility: hidden;
+}
+
 .pp-view-profile__chrome {
   flex-shrink: 0;
   display: flex;
