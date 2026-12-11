@@ -4,7 +4,7 @@ import { motion, useTransform } from 'framer-motion';
 import type { SwipeGestureResult } from './useSwipeGesture';
 import './SwipeEdgeGlow.css';
 
-const EDGE_OPACITY_MAX = 0.32;
+const EDGE_OPACITY_MAX = 0.55;
 
 type SwipeEdgeGlowProps = {
   gesture: SwipeGestureResult;
