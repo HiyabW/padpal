@@ -5,6 +5,12 @@ export type FeedPrompt = {
   emoji?: string;
 };
 
+export type SocialConnectionPublic = {
+  handle: string;
+  profileUrl: string;
+  verifiedAt?: string | null;
+};
+
 export type FeedUser = {
   email: string;
   _id?: string;
@@ -25,6 +31,10 @@ export type FeedUser = {
   instagram?: string;
   twitter?: string;
   tiktok?: string;
+  socialConnections?: {
+    instagram?: SocialConnectionPublic | null;
+    twitter?: SocialConnectionPublic | null;
+  };
   prompts?: FeedPrompt[];
   isVerified?: boolean;
   [key: string]: unknown;

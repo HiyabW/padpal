@@ -254,6 +254,9 @@ const ViewProfile = () => {
         <ProfileSettingsSheet
           open={settingsOpen}
           entrance={settingsEntrance}
+          initialPanel={
+            searchParams.get('panel') === 'socials' ? 'socials' : 'menu'
+          }
           onClose={() => setSettingsOpen(false)}
           user={visibleUser}
           images={images}
