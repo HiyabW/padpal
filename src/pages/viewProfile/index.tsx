@@ -10,6 +10,7 @@ import { ViewProfileSkeleton } from '../../components/skeleton';
 import { normalizeFeedImages } from '../../utils/feedImages';
 import type { FeedImageEntry, FeedUser, FeedUsersMap } from '../../types/feed';
 import ProfileSettingsSheet from './components/ProfileSettingsSheet';
+import { chromeUsername, visibleProfileUser } from './profileVisibility';
 import './styles.css';
 
 /** Dev-only fixture for `/viewProfile?preview=1` visual QA (KAN-13). */
@@ -53,14 +54,6 @@ const PREVIEW_IMAGES = [
   { image: '/sign-in/bubbles/card-2.jpeg' },
 ];
 
-function displayUsername(user: FeedUser | null | undefined): string {
-  if (!user) return '';
-  const handle = String(user.username || '')
-    .trim()
-    .replace(/^@+/, '');
-  return handle ? `@${handle}` : '';
-}
-
 const ViewProfile = () => {
   const navigate = useNavigate();
   const { user: authUser, loading: authLoading, isAuthenticated } = useAuth();
@@ -100,10 +93,13 @@ const ViewProfile = () => {
     return String(profileId) === String(authUser.id);
   }, [authUser?.id, profileId, previewMode, previewAsOther]);
 
-  const username =
-    displayUsername(user) ||
-    displayUsername(authUser as FeedUser | null) ||
-    '';
+  // Drop stale cards on the same route when `?id=` changes (chat → peer).
+  const visibleUser = visibleProfileUser(user, profileId);
+  const username = chromeUsername({
+    profileUser: visibleUser,
+    authUser: authUser as FeedUser | null,
+    isOwnProfile,
+  });
 
   useEffect(() => {
     if (previewMode) {
@@ -226,7 +222,7 @@ const ViewProfile = () => {
               <ArrowBackIosNewRoundedIcon fontSize="small" />
             </button>
             <h1 className="pp-view-profile__title">
-              {username || user?.name || 'Profile'}
+              {username || visibleUser?.name || 'Profile'}
             </h1>
             <span className="pp-view-profile__chrome-spacer" aria-hidden />
           </>
@@ -238,10 +234,10 @@ const ViewProfile = () => {
         )}
       </header>
 
-      {user && !forceSkeleton ? (
+      {visibleUser && !forceSkeleton ? (
         <div className="pp-view-profile__card">
           <UserCard
-            user={user}
+            user={visibleUser}
             users={users}
             setUsers={setUsers}
             images={images}
@@ -259,7 +255,7 @@ const ViewProfile = () => {
           open={settingsOpen}
           entrance={settingsEntrance}
           onClose={() => setSettingsOpen(false)}
-          user={user}
+          user={visibleUser}
           images={images}
           onUserUpdated={(next) => {
             setUser(next);
