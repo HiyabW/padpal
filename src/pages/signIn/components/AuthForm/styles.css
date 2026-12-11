@@ -13,17 +13,29 @@
   overflow-y: auto;
 }
 
+.pp-sign-in-form__header {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+}
+
 .pp-sign-in-form__back {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
-  margin-left: calc(-1 * var(--pp-space-2));
   border: none;
   background: transparent;
   color: var(--pp-color-text-primary);
   cursor: pointer;
+}
+
+.pp-sign-in-form__mark {
+  justify-self: center;
+  width: 38px;
+  height: auto;
+  object-fit: contain;
 }
 
 .pp-sign-in-form__back:focus-visible {

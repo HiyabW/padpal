@@ -22,6 +22,31 @@
   overflow: hidden;
 }
 
+.pp-sign-in__phase {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  animation: pp-sign-in-enter 200ms ease;
+}
+
+@keyframes pp-sign-in-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-sign-in__phase {
+    animation: none;
+  }
+}
+
 .pp-sign-in__title {
   margin: 0;
   color: var(--pp-color-text-primary);
