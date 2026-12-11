@@ -19,7 +19,7 @@ import './NeighborhoodPicker.css';
 
 const DEFAULT_ID = 'santa-monica';
 const OUT_OF_RANGE = 'PadPal is only available in Los Angeles and New York right now.';
-const MAP_STYLE = 'https://tiles.openfreemap.org/styles/dark';
+const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const DEFAULT_CENTER: [number, number] = [-118.4912, 34.0195];
 const MAP_WORKER_URL = `${(process.env.PUBLIC_URL || '/').replace(/\/?$/, '/')}maplibre-gl-worker.mjs`;
 
