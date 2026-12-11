@@ -65,6 +65,42 @@ describe('zodiac badge on the user card', () => {
   });
 });
 
+describe('Instagram feed snapshot on the user card', () => {
+  test('renders a snapshot strip at the bottom when present', () => {
+    render(
+      <UserCardContent
+        user={{
+          ...baseUser,
+          socialConnections: {
+            instagram: {
+              handle: 'padpal.ig',
+              profileUrl: 'https://instagram.com/padpal.ig',
+              feedSnapshot: [
+                {
+                  id: '1',
+                  permalink: 'https://www.instagram.com/p/AAA/',
+                  thumbnailUrl: 'https://cdn.test/1.jpg',
+                },
+                {
+                  id: '2',
+                  permalink: 'https://www.instagram.com/p/BBB/',
+                  thumbnailUrl: 'https://cdn.test/2.jpg',
+                },
+              ],
+            },
+          },
+        }}
+        images={[]}
+        feedOrViewProfile="feed"
+      />
+    );
+
+    expect(screen.getByLabelText('Instagram snapshot')).toBeInTheDocument();
+    expect(screen.getByText('@padpal.ig')).toBeInTheDocument();
+    expect(document.querySelectorAll('.pp-user-card__ig-feed-item')).toHaveLength(2);
+  });
+});
+
 describe('move-in date on the user card', () => {
   test('shows abbreviated move-in beside budget', () => {
     render(

@@ -87,7 +87,7 @@ describe('profile match preferences', () => {
     expect(document.querySelector('.pp-profile-settings.is-menu-instant')).toBeTruthy();
   });
 
-  test('socials panel is OAuth-only without free-text fields', async () => {
+  test('socials panel uses Instagram bio-code and X OAuth', async () => {
     const assign = jest.fn();
     const originalLocation = window.location;
     Object.defineProperty(window, 'location', {
@@ -95,12 +95,21 @@ describe('profile match preferences', () => {
       value: { ...originalLocation, assign },
     });
 
-    apiFetchMock.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        url: 'https://www.instagram.com/oauth/authorize?client_id=ig',
-      }),
-    });
+    apiFetchMock
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 'pp-abc123',
+          handle: 'padpal.ig',
+          expiresAt: '2026-12-11T12:00:00.000Z',
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          url: 'https://twitter.com/i/oauth2/authorize?client_id=x',
+        }),
+      });
 
     render(
       <ProfileSettingsSheet
@@ -115,15 +124,30 @@ describe('profile match preferences', () => {
       />
     );
 
-    expect(screen.queryByPlaceholderText(/@handle or URL/i)).toBeNull();
+    expect(screen.getByText(/Instagram no longer allows consumer OAuth/i)).toBeTruthy();
     expect(screen.queryByText(/TikTok/i)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Connect Instagram' }));
 
-    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
-    expect(apiFetchMock).toHaveBeenCalledWith('/auth/social/instagram/start');
+    fireEvent.change(screen.getByPlaceholderText('@yourhandle'), {
+      target: { value: 'padpal.ig' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Get bio code' }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith('/auth/social/instagram/bio/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ handle: 'padpal.ig' }),
+      })
+    );
+    await waitFor(() => expect(screen.getByText('pp-abc123')).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Connect X' }));
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith('/auth/social/twitter/start')
+    );
     await waitFor(() =>
       expect(assign).toHaveBeenCalledWith(
-        'https://www.instagram.com/oauth/authorize?client_id=ig'
+        'https://twitter.com/i/oauth2/authorize?client_id=x'
       )
     );
 

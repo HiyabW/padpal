@@ -5,10 +5,19 @@ export type FeedPrompt = {
   emoji?: string;
 };
 
+export type SocialFeedSnapshotItem = {
+  id?: string;
+  permalink: string;
+  thumbnailUrl?: string;
+};
+
 export type SocialConnectionPublic = {
   handle: string;
   profileUrl: string;
   verifiedAt?: string | null;
+  method?: string | null;
+  feedSnapshot?: SocialFeedSnapshotItem[];
+  snapshotAt?: string | null;
 };
 
 export type FeedUser = {
