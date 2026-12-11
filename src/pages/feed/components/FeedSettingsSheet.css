@@ -268,6 +268,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--pp-space-2);
+  text-align: left;
 }
 
 .pp-feed-settings__dateLabel {
