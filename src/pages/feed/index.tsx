@@ -14,6 +14,7 @@ import { preloadImage } from "../../components/match/preloadImage";
 import { FeedSkeleton } from "../../components/skeleton";
 import { normalizeFeedImages } from "../../utils/feedImages";
 import { normalizeHobbyList } from "./components/UserCard/tagLabels";
+import { filterVerifiedUsers } from "./components/feedPreferenceHelpers";
 import type {
   FeedImageEntry,
   FeedImagesMap,
@@ -76,6 +77,7 @@ const Feed = () => {
   const [viewerHobbies, setViewerHobbies] = React.useState<string[]>([]);
   const [open, setOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const [verifiedOnly, setVerifiedOnly] = React.useState(false);
   /** Mutated every scroll sample — FeedChrome reads this via rAF (no re-renders). */
   const scrollProgressRef = React.useRef(0);
 
@@ -186,13 +188,18 @@ const Feed = () => {
     });
   }, [users, images]);
 
+  const visibleUsers = useMemo(
+    () => filterVerifiedUsers(users, verifiedOnly),
+    [users, verifiedOnly]
+  );
+
   const userCards = useMemo(() => {
-    return Object.entries(users).map(([key, user]: [string, FeedUser]) => ({
+    return Object.entries(visibleUsers).map(([key, user]: [string, FeedUser]) => ({
       key,
       user,
       images: images[user.email],
     }));
-  }, [users, images]);
+  }, [visibleUsers, images]);
 
   // Reset progress when the front card identity changes.
   const frontKey = userCards[0]?.key;
@@ -215,6 +222,8 @@ const Feed = () => {
       <FeedSettingsSheet
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        verifiedOnly={verifiedOnly}
+        onVerifiedOnlyChange={setVerifiedOnly}
         onPreferencesSaved={() => {
           void reloadFeedCandidates();
         }}
@@ -245,6 +254,12 @@ const Feed = () => {
               feedError ? (
                 <div className="pp-feed-stack__empty" style={{ textAlign: "center" }}>
                   <h1 className="pp-feed-stack__empty-title">{feedError}</h1>
+                </div>
+              ) : verifiedOnly ? (
+                <div className="pp-feed-stack__empty" style={{ textAlign: "center" }}>
+                  <h1 className="pp-feed-stack__empty-title">
+                    No verified people in your feed right now.
+                  </h1>
                 </div>
               ) : undefined
             }

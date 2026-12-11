@@ -1,0 +1,54 @@
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import FeedSettingsSheet from './FeedSettingsSheet';
+
+jest.mock('../../onboarding/steps/CityStep', () => () => null);
+jest.mock('../../onboarding/steps/GenderPrefsStep', () => () => null);
+jest.mock('../../onboarding/steps/MoveInStep', () => () => null);
+jest.mock('../../onboarding/steps/RangeStep', () => () => null);
+
+jest.mock('../../../context/AuthContext', () => ({
+  useAuth: () => ({
+    user: null,
+    refreshUser: jest.fn(),
+  }),
+}));
+
+jest.mock('../../../api/client', () => ({
+  apiFetch: jest.fn(),
+}));
+
+describe('verified feed filter', () => {
+  test('starts off, sits above the other filters, and toggles on', () => {
+    const onVerifiedOnlyChange = jest.fn();
+    const { rerender } = render(
+      <FeedSettingsSheet
+        open
+        onClose={() => undefined}
+        verifiedOnly={false}
+        onVerifiedOnlyChange={onVerifiedOnlyChange}
+      />
+    );
+
+    const verified = screen.getByRole('button', { name: /Verified/ });
+    const gender = screen.getByRole('button', { name: /Gender/ });
+    expect(verified.compareDocumentPosition(gender) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(verified).toHaveAttribute('aria-pressed', 'false');
+    expect(verified).not.toHaveClass('is-on');
+
+    fireEvent.click(verified);
+    expect(onVerifiedOnlyChange).toHaveBeenCalledWith(true);
+
+    rerender(
+      <FeedSettingsSheet
+        open
+        onClose={() => undefined}
+        verifiedOnly
+        onVerifiedOnlyChange={onVerifiedOnlyChange}
+      />
+    );
+    const on = screen.getByRole('button', { name: /Verified/ });
+    expect(on).toHaveAttribute('aria-pressed', 'true');
+    expect(on).toHaveClass('is-on');
+  });
+});

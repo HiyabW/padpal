@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
+import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded';
 import { apiFetch } from '../../../api/client';
 import { useAuth } from '../../../context/AuthContext';
 import GenderPrefsStep from '../../onboarding/steps/GenderPrefsStep';
@@ -29,6 +30,9 @@ export type FeedSettingsSheetProps = {
   onClose: () => void;
   /** Called after a successful preference save so feed can reload. */
   onPreferencesSaved?: () => void;
+  /** Session-only. Off shows everyone; on keeps verified people. */
+  verifiedOnly?: boolean;
+  onVerifiedOnlyChange?: (next: boolean) => void;
 };
 
 type PanelId = 'menu' | FeedPreferenceId;
@@ -76,6 +80,8 @@ function FeedSettingsSheet({
   open,
   onClose,
   onPreferencesSaved,
+  verifiedOnly = false,
+  onVerifiedOnlyChange,
 }: FeedSettingsSheetProps) {
   const { user, refreshUser } = useAuth();
   const userRecord = (user ?? null) as Record<string, unknown> | null;
@@ -301,6 +307,29 @@ function FeedSettingsSheet({
             >
               <p className="pp-feed-settings__sectionTitle">Preferences</p>
               <ul className="pp-feed-settings__list">
+                <li>
+                  <button
+                    type="button"
+                    className={`pp-feed-settings__row pp-feed-settings__verified${
+                      verifiedOnly ? ' is-on' : ''
+                    }`}
+                    aria-pressed={verifiedOnly}
+                    onClick={() => onVerifiedOnlyChange?.(!verifiedOnly)}
+                  >
+                    <span className="pp-feed-settings__rowCopy">
+                      <span className="pp-feed-settings__rowLabel pp-feed-settings__verifiedLabel">
+                        <VerifiedRoundedIcon
+                          className="pp-feed-settings__verifiedIcon"
+                          sx={{ fontSize: 'var(--pp-icon-sm)' }}
+                        />
+                        Verified
+                      </span>
+                      <span className="pp-feed-settings__rowMeta">
+                        Only show verified people
+                      </span>
+                    </span>
+                  </button>
+                </li>
                 {PREFERENCE_ROWS.map((row) => (
                   <li key={row.id}>
                     <button
@@ -325,7 +354,8 @@ function FeedSettingsSheet({
                 ))}
               </ul>
               <p className="pp-feed-settings__footnote">
-                These update who you see in Home. Changes save to your profile.
+                Gender, neighborhood, move-in, and age save to your profile.
+                Verified applies to this visit only.
               </p>
             </section>
           ) : (

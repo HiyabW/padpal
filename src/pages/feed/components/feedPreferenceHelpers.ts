@@ -68,6 +68,17 @@ export function formatMoveInCardLabel(value: unknown): string | null {
   });
 }
 
+/** Session-only feed cut. Off returns the same map; on keeps `isVerified === true`. */
+export function filterVerifiedUsers<T extends { isVerified?: boolean }>(
+  users: Record<string, T>,
+  verifiedOnly: boolean
+): Record<string, T> {
+  if (!verifiedOnly) return users;
+  return Object.fromEntries(
+    Object.entries(users).filter(([, user]) => user?.isVerified === true)
+  );
+}
+
 export function summarizePreference(
   id: FeedPreferenceId,
   user: Record<string, unknown> | null | undefined
