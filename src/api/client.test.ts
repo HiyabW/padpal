@@ -82,6 +82,17 @@ describe('apiFetch', () => {
     expect(global.fetch).toHaveBeenCalledWith(`${baseURL}/feed`, expect.any(Object));
   });
 
+  test('keeps query strings while still stripping a trailing slash on the path', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce(mockResponse({ ok: true }));
+
+    await apiFetch('/auth/username/available?username=taken_name');
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      `${baseURL}/auth/username/available?username=taken_name`,
+      expect.any(Object)
+    );
+  });
+
   test('normalizes paths without a leading slash', async () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce(mockResponse({ ok: true }));
 
