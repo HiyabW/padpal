@@ -81,7 +81,10 @@ function socialLinksFromUser(user: FeedUser): SocialLink[] {
     user.twitter ||
     user.x ||
     user.twitterUrl;
-  const tiktok = user.tiktok ?? user.tiktokUrl;
+  const tiktok =
+    user.socialConnections?.tiktok?.profileUrl ||
+    user.tiktok ||
+    user.tiktokUrl;
   if (typeof ig === 'string' && ig.trim()) {
     links.push({
       key: 'ig',

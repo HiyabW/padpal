@@ -43,6 +43,7 @@ export type FeedUser = {
   socialConnections?: {
     instagram?: SocialConnectionPublic | null;
     twitter?: SocialConnectionPublic | null;
+    tiktok?: SocialConnectionPublic | null;
   };
   prompts?: FeedPrompt[];
   isVerified?: boolean;
