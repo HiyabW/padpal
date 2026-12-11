@@ -303,6 +303,7 @@ describe('profile match preferences', () => {
     const search = screen.getByRole('searchbox', { name: 'Search settings' });
     fireEvent.change(search, { target: { value: 'dark' } });
 
+    expect(document.querySelector('.pp-profile-settings__results--in')).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Dark mode' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Cleanliness/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Change email/ })).toBeNull();
@@ -314,6 +315,30 @@ describe('profile match preferences', () => {
     fireEvent.change(search, { target: { value: '' } });
     expect(screen.getByRole('button', { name: /Cleanliness/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Change email/ })).toBeTruthy();
+  });
+
+  test('stays put when the profile re-renders while the sheet is open', async () => {
+    const view = render(
+      <ProfileSettingsSheet
+        open
+        onClose={() => undefined}
+        user={{ email: 'heyabw@gmail.com' }}
+      />
+    );
+
+    await waitFor(() =>
+      expect(document.querySelector('.pp-profile-settings.is-menu-entered')).toBeTruthy()
+    );
+
+    view.rerender(
+      <ProfileSettingsSheet
+        open
+        onClose={() => undefined}
+        user={{ email: 'heyabw@gmail.com', theme: 'light' }}
+      />
+    );
+
+    expect(document.querySelector('.pp-profile-settings.is-menu-entered')).toBeTruthy();
   });
 
   test('offers a Pinterest board at the top of settings and saves the link', async () => {
