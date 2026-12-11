@@ -40,6 +40,7 @@ import { ROUTES, appNavigate } from '../../../navigation';
 import { uploadProfileImage } from '../../../utils/uploadImage';
 import { normalizeFeedImages } from '../../../utils/feedImages';
 import type { FeedImageEntry, FeedPrompt, FeedUser } from '../../../types/feed';
+import { pinterestBoardView } from '../../feed/components/UserCard/pinterestPins';
 import { isValidUsername } from '../../onboarding/steps';
 import CityStep from '../../onboarding/steps/CityStep';
 import MoveInStep from '../../onboarding/steps/MoveInStep';
@@ -104,6 +105,7 @@ export type ProfileSettingsSheetProps = {
     | 'photos'
     | 'prompts'
     | 'socials'
+    | 'pinterest'
     | 'neighborhood'
     | 'moveIn'
     | 'notifications'
@@ -159,6 +161,7 @@ type Panel =
   | 'photos'
   | 'prompts'
   | 'socials'
+  | 'pinterest'
   | 'neighborhood'
   | 'moveIn'
   | 'notifications'
@@ -174,6 +177,7 @@ const PANEL_TITLES: Record<Panel, string> = {
   photos: 'Edit photos',
   prompts: 'Fun questions',
   socials: 'Social links',
+  pinterest: 'Pinterest board',
   neighborhood: 'Neighborhood',
   moveIn: 'Move-in date',
   notifications: 'Notifications',
@@ -267,6 +271,15 @@ function readConnection(user: FeedUser | null, provider: SocialProvider) {
     return connection;
   }
   return null;
+}
+
+function pinterestSublabel(user: FeedUser | null): string {
+  const board = user?.pinterestBoard;
+  if (!board?.url) return 'Not on your card yet';
+  const name = board.name?.trim() || 'Board saved';
+  const count = pinterestBoardView(user)?.pins.length ?? 0;
+  if (!count) return name;
+  return `${name} · ${count} pin${count === 1 ? '' : 's'}`;
 }
 
 function socialSublabel(user: FeedUser | null): string {
@@ -443,6 +456,7 @@ function ProfileSettingsSheet({
   const [igHandle, setIgHandle] = useState('');
   const [igCode, setIgCode] = useState<string | null>(null);
   const [igExpiresAt, setIgExpiresAt] = useState<string | null>(null);
+  const [pinterestUrl, setPinterestUrl] = useState('');
   const [lifestyleValue, setLifestyleValue] = useState('');
   const [photos, setPhotos] = useState<EditablePhoto[]>([]);
   const [photosLoading, setPhotosLoading] = useState(false);
@@ -772,8 +786,75 @@ function ProfileSettingsSheet({
     if (lifestyle) {
       setLifestyleValue(lifestyleValueOf(user, lifestyle.id));
     }
+    if (next === 'pinterest') {
+      setPinterestUrl(String(user?.pinterestBoard?.url || ''));
+    }
     beginEditor(next);
   };
+
+  function applyProfileUser(data: ProfilePatchResponse, clearedBoard = false) {
+    if (!user) return;
+    onUserUpdated?.({
+      ...user,
+      ...(data.user || {}),
+      pinterestBoard: clearedBoard
+        ? null
+        : data.user?.pinterestBoard ?? user.pinterestBoard ?? null,
+    });
+  }
+
+  async function submitPinterest(event: React.FormEvent) {
+    event.preventDefault();
+    const url = pinterestUrl.trim();
+    if (!url) {
+      setStatus({ type: 'error', message: 'Paste a Pinterest board link.' });
+      return;
+    }
+    setBusy(true);
+    setStatus(null);
+    try {
+      const data = await patchProfile(
+        { pinterestBoardUrl: url },
+        'Could not save that board.'
+      );
+      applyProfileUser(data);
+      const count = data.user?.pinterestBoard?.pins?.length ?? 0;
+      setStatus({
+        type: 'success',
+        message: count
+          ? `Saved. The latest ${count} ${count === 1 ? 'pin shows' : 'pins show'} on your card.`
+          : 'Saved the board, but it has no public pins yet.',
+      });
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not save that board.'),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function clearPinterest() {
+    setBusy(true);
+    setStatus(null);
+    try {
+      const data = await patchProfile(
+        { pinterestBoardUrl: '' },
+        'Could not remove that board.'
+      );
+      applyProfileUser(data, true);
+      setPinterestUrl('');
+      setStatus({ type: 'success', message: 'Removed the board from your card.' });
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not remove that board.'),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function signOut() {
     try {
@@ -1272,6 +1353,9 @@ function ProfileSettingsSheet({
   const promptsRowSublabel = promptsSublabel(user);
   const moveInRowSublabel = moveInSublabel(user);
   const socialsRowSublabel = socialSublabel(user);
+  const pinterestRowSublabel = pinterestSublabel(user);
+  const hasPinterestBoard = Boolean(user?.pinterestBoard?.url);
+  const savedPinterest = pinterestBoardView(user);
 
   const lifestyleRows = LIFESTYLE_PREFS.filter((field) =>
     settingsHit(
@@ -1333,6 +1417,17 @@ function ProfileSettingsSheet({
     'Social links',
     socialsRowSublabel
   );
+  const showPinterest = settingsHit(
+    settingsQuery,
+    'Pinterest',
+    'Pinterest board',
+    'mood board',
+    'meme board',
+    'pins',
+    pinterestRowSublabel
+  );
+  const showPinterestSpotlight = showPinterest && !hasPinterestBoard;
+  const showPinterestRow = showPinterest && hasPinterestBoard;
   const showAccount =
     showEmail ||
     showVerify ||
@@ -1342,7 +1437,8 @@ function ProfileSettingsSheet({
     showPrompts ||
     showNeighborhood ||
     showMoveIn ||
-    showSocials;
+    showSocials ||
+    showPinterestRow;
   const showDarkMode = settingsHit(
     settingsQuery,
     'How you use PadPal',
@@ -1370,6 +1466,7 @@ function ProfileSettingsSheet({
   const hasSettingsMatch =
     lifestyleRows.length > 0 ||
     showAccount ||
+    showPinterestSpotlight ||
     showUsage ||
     showDelete ||
     showSignOut;
@@ -1429,6 +1526,21 @@ function ProfileSettingsSheet({
                 label="Search settings"
               />
             </div>
+            {showPinterestSpotlight ? (
+              <button
+                type="button"
+                className="pp-profile-settings__pin-spotlight"
+                onClick={() => openPanel('pinterest')}
+              >
+                <span className="pp-profile-settings__pin-kicker">New</span>
+                <span className="pp-profile-settings__pin-title">Add a Pinterest board</span>
+                <span className="pp-profile-settings__pin-copy">
+                  A meme board, a roommate mood board, whatever feels like you.
+                  The latest pins show up at the bottom of your card.
+                </span>
+                <span className="pp-profile-settings__pin-cta">Add a board</span>
+              </button>
+            ) : null}
             {lifestyleRows.length ? (
             <section className="pp-profile-settings__section">
               <h3 className="pp-profile-settings__section-title">Match preferences</h3>
@@ -1518,6 +1630,14 @@ function ProfileSettingsSheet({
                   sublabel={moveInRowSublabel}
                   icon={<EventOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('moveIn')}
+                />
+                ) : null}
+                {showPinterestRow ? (
+                <SettingsRow
+                  label="Pinterest board"
+                  sublabel={pinterestRowSublabel}
+                  icon={<span className="pp-profile-settings__pin-mark" aria-hidden>P</span>}
+                  onClick={() => openPanel('pinterest')}
                 />
                 ) : null}
                 {showSocials ? (
@@ -2293,6 +2413,53 @@ function ProfileSettingsSheet({
               </p>
             ) : null}
           </div>
+        ) : null}
+
+        {panel === 'pinterest' ? (
+          <form className="pp-profile-settings__panel" onSubmit={submitPinterest}>
+            <p className="pp-profile-settings__hint">
+              Paste a public board. We save the latest 10 pins on your card —
+              not the whole board. A meme page works. A roommate mood board works.
+            </p>
+            <label className="pp-profile-settings__field">
+              <span>Board link</span>
+              <input
+                type="text"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="https://www.pinterest.com/you/mood-board/"
+                value={pinterestUrl}
+                onChange={(event) => setPinterestUrl(event.target.value)}
+              />
+            </label>
+            {savedPinterest ? (
+              <div className="pp-profile-settings__pin-preview" aria-hidden>
+                {savedPinterest.pins.slice(0, 4).map((pin) => (
+                  <img key={pin.id} src={pin.imageUrl} alt="" />
+                ))}
+              </div>
+            ) : null}
+            {status ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+            <SettingsPrimaryButton busy={busy}>Save board</SettingsPrimaryButton>
+            {hasPinterestBoard ? (
+              <button
+                type="button"
+                className="pp-profile-settings__pin-remove"
+                onClick={() => void clearPinterest()}
+                disabled={busy}
+              >
+                Remove board
+              </button>
+            ) : null}
+          </form>
         ) : null}
 
         {panel === 'password' ? (

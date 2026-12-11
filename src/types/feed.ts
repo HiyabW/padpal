@@ -11,6 +11,21 @@ export type SocialFeedSnapshotItem = {
   thumbnailUrl?: string;
 };
 
+export type PinterestPin = {
+  id?: string;
+  imageUrl: string;
+  link: string;
+  description?: string;
+};
+
+export type PinterestBoard = {
+  url: string;
+  name?: string;
+  owner?: string;
+  pins?: PinterestPin[];
+  fetchedAt?: string | null;
+};
+
 export type SocialConnectionPublic = {
   handle: string;
   profileUrl: string;
@@ -44,6 +59,7 @@ export type FeedUser = {
     instagram?: SocialConnectionPublic | null;
     twitter?: SocialConnectionPublic | null;
   };
+  pinterestBoard?: PinterestBoard | null;
   prompts?: FeedPrompt[];
   isVerified?: boolean;
   [key: string]: unknown;
