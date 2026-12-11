@@ -46,9 +46,17 @@ const config = smp.wrap({
         host: 'localhost',
         port: 3000,
         historyApiFallback: true,
-        static: {
-            directory: path.join(__dirname, 'public'),
-        },
+        static: [
+            {
+                directory: path.join(__dirname, 'public'),
+            },
+            // Serve MapLibre's worker at /maplibre-gl-worker.mjs during local webpack serve.
+            {
+                directory: path.join(__dirname, 'node_modules/maplibre-gl/dist'),
+                publicPath: '/',
+                watch: false,
+            },
+        ],
         client: {
             overlay: {
                 errors: false,
@@ -76,6 +84,15 @@ const config = smp.wrap({
                     from: 'public',
                     // HtmlWebpackPlugin owns dist/index.html; copying public/index.html conflicts.
                     globOptions: { ignore: ['**/index.html'] },
+                },
+                // MapLibre 6 resolves its worker from import.meta.url; webpack bakes that to a
+                // file:// build path on Vercel, so ship the worker as a static HTTP asset.
+                {
+                    from: path.join(
+                        __dirname,
+                        'node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs'
+                    ),
+                    to: 'maplibre-gl-worker.mjs',
                 },
             ]
         })

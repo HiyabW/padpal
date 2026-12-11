@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import * as maplibregl from 'maplibre-gl';
+import {
+  Map as MapLibreMap,
+  Marker,
+  NavigationControl,
+  setWorkerUrl,
+} from 'maplibre-gl';
 import { apiFetch } from '../api/client';
 import { PrimaryButton, TextInput } from '../components/ui';
 import {
@@ -16,6 +21,12 @@ const DEFAULT_ID = 'santa-monica';
 const OUT_OF_RANGE = 'PadPal is only available in Los Angeles and New York right now.';
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/dark';
 const DEFAULT_CENTER: [number, number] = [-118.4912, 34.0195];
+const MAP_WORKER_URL = `${(process.env.PUBLIC_URL || '/').replace(/\/?$/, '/')}maplibre-gl-worker.mjs`;
+
+// Webpack rewrites MapLibre's import.meta.url to a file:// build path; point at the
+// static worker copied into dist/public so vector tiles can parse in the browser.
+// Named import keeps setWorkerUrl from being tree-shaken out of the production bundle.
+setWorkerUrl(MAP_WORKER_URL);
 
 type NeighborhoodPickerProps = {
   neighborhoodId?: string;
@@ -29,24 +40,28 @@ function NeighborhoodMap({
   neighborhoods,
   moveSource,
   onSnap,
+  onError,
 }: {
   selection: Neighborhood | null;
   neighborhoods: Neighborhood[];
   moveSource: React.MutableRefObject<MoveSource>;
   onSnap: (neighborhood: Neighborhood | null) => void;
+  onError: (message: string) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<maplibregl.Map | null>(null);
-  const markerRef = useRef<maplibregl.Marker | null>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const markerRef = useRef<Marker | null>(null);
   const neighborhoodsRef = useRef(neighborhoods);
   const onSnapRef = useRef(onSnap);
+  const onErrorRef = useRef(onError);
   neighborhoodsRef.current = neighborhoods;
   onSnapRef.current = onSnap;
+  onErrorRef.current = onError;
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return undefined;
-    const map = new maplibregl.Map({
+    const map = new MapLibreMap({
       container,
       style: MAP_STYLE,
       center: selection ? [selection.lng, selection.lat] : DEFAULT_CENTER,
@@ -54,10 +69,10 @@ function NeighborhoodMap({
       minZoom: 9,
       maxZoom: 17,
     });
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+    map.addControl(new NavigationControl({ showCompass: false }), 'top-left');
     const pin = document.createElement('div');
     pin.className = 'pp-neighborhood__pin';
-    const marker = new maplibregl.Marker({ element: pin });
+    const marker = new Marker({ element: pin });
     mapRef.current = map;
     markerRef.current = marker;
 
@@ -74,12 +89,21 @@ function NeighborhoodMap({
       }
       onSnapRef.current(nearest.neighborhood);
     };
+    const onMapError = (event: { error?: Error | { message?: string } }) => {
+      const message =
+        event.error instanceof Error
+          ? event.error.message
+          : event.error?.message || 'Map failed to load.';
+      onErrorRef.current(message);
+    };
     map.on('moveend', onMoveEnd);
+    map.on('error', onMapError);
     const timer = window.setTimeout(() => map.resize(), 180);
 
     return () => {
       window.clearTimeout(timer);
       map.off('moveend', onMoveEnd);
+      map.off('error', onMapError);
       marker.remove();
       map.remove();
       mapRef.current = null;
@@ -116,6 +140,7 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
   const [query, setQuery] = useState('');
   const [loadError, setLoadError] = useState('');
   const [searchError, setSearchError] = useState('');
+  const [mapError, setMapError] = useState('');
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
   const moveSource = useRef<MoveSource>('search');
@@ -287,6 +312,7 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
             selection={selection}
             neighborhoods={neighborhoods}
             moveSource={moveSource}
+            onError={setMapError}
             onSnap={(neighborhood) => {
               if (!neighborhood) {
                 moveSource.current = 'map';
@@ -316,6 +342,11 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
       </PrimaryButton>
 
       {searching ? <p className="pp-neighborhood__hint">Finding the closest neighborhood…</p> : null}
+      {mapError ? (
+        <p className="pp-neighborhood__error" role="alert">
+          {mapError}
+        </p>
+      ) : null}
       {searchError ? (
         <p className="pp-neighborhood__error" role="alert">
           {searchError}
