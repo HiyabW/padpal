@@ -37,10 +37,11 @@ describe('BirthdayStep', () => {
     fireEvent.change(day, { target: { value: '15' } });
   });
 
-  test('shows centered age readout when birthday is set', () => {
+  test('shows centered enthusiastic age readout when birthday is set', () => {
     render(<BirthdayStep value={new Date(2000, 3, 9)} onChange={jest.fn()} />);
 
-    expect(screen.getByText(/you're \d+/i)).toBeInTheDocument();
-    expect(screen.getByText(/you're \d+/i)).toHaveClass('pp-birthday__age');
+    const age = screen.getByText(/you're \d+! 🎂/i);
+    expect(age).toBeInTheDocument();
+    expect(age).toHaveClass('pp-birthday__age');
   });
 });
