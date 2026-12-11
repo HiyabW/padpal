@@ -27,7 +27,7 @@ function BirthdayStep({ value, onChange }: BirthdayStepProps) {
       />
 
       {age != null && age >= 18 ? (
-        <p className="pp-birthday__age">You&apos;re {age}</p>
+        <p className="pp-birthday__age">You&apos;re {age}! 🎂</p>
       ) : null}
       {age != null && age < 18 ? (
         <p className="pp-onboarding-step__error pp-birthday__error" role="alert">
