@@ -1,7 +1,8 @@
-import React, { useCallback, useLayoutEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import './styles.css';
 import { apiFetch } from '../../../../api/client';
 import { useAuth } from '../../../../context/AuthContext';
+import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
 import NorthRoundedIcon from '@mui/icons-material/NorthRounded';
 import Settings from './components/settings';
 import type { ChatMessage, ChatThread } from '../../../../types/chat';
@@ -13,6 +14,8 @@ type ChatRoomProps = {
   user: ChatThread;
   justSent: string | null;
   setJustSent: React.Dispatch<React.SetStateAction<string | null>>;
+  onBack: () => void;
+  active?: boolean;
   onMessageSent?: (message: ChatMessage) => void;
   onOlderMessagesLoaded?: (
     partnerId: string,
@@ -27,6 +30,8 @@ const ChatRoom = ({
   user,
   justSent,
   setJustSent,
+  onBack,
+  active = false,
   onMessageSent,
   onOlderMessagesLoaded,
   messageLimit = 25,
@@ -38,6 +43,7 @@ const ChatRoom = ({
   const [isLoadingOlder, setIsLoadingOlder] = React.useState(false);
   const currDate = useRef<Date | null>(null);
   const messagesRef = useRef<HTMLDivElement | null>(null);
+  const backRef = useRef<HTMLButtonElement | null>(null);
   const scrollRestoreRef = useRef<{
     scrollHeight: number;
     scrollTop: number;
@@ -187,6 +193,11 @@ const ChatRoom = ({
     }
   }, [hasMore, loadOlderMessages]);
 
+  useEffect(() => {
+    if (!active) return;
+    backRef.current?.focus({ preventScroll: true });
+  }, [active, user.id]);
+
   useLayoutEffect(() => {
     const isNewChat = previousUserIdRef.current !== user.id;
     if (isNewChat) {
@@ -307,6 +318,15 @@ const ChatRoom = ({
   return (
     <div className="ChatRoomDiv">
       <header className="ChatRoomDiv__header">
+        <button
+          ref={backRef}
+          type="button"
+          className="ChatRoomDiv__back"
+          aria-label="Back"
+          onClick={onBack}
+        >
+          <ArrowBackIosNewRoundedIcon sx={{ fontSize: 'var(--pp-icon-md)' }} />
+        </button>
         <div className="ChatRoomDiv__identity">
           <img
             src={user.pfp}

@@ -4,6 +4,7 @@ import React, {
   useCallback,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -146,6 +147,9 @@ const Chat = () => {
   );
   const deepLinkAppliedRef = useRef(false);
   const selectedUserRef = useRef<string | false>(false);
+  const listRef = useRef<HTMLElement | null>(null);
+  const roomRef = useRef<HTMLElement | null>(null);
+  const hadRoomRef = useRef(false);
   selectedUserRef.current = selectedUser;
 
   const fetchData = useCallback(async () => {
@@ -305,6 +309,7 @@ const Chat = () => {
     [threads, deferredSearch]
   );
   const visibleInbox = isSearching ? searchResults : inboxThreads;
+  const showNewMatches = !isSearching && newMatchThreads.length > 0;
 
   useEffect(() => {
     deepLinkAppliedRef.current = false;
@@ -346,8 +351,27 @@ const Chat = () => {
     [markThreadRead]
   );
 
+  const closeThread = useCallback(() => {
+    setCurrViewMobile('ChatPreview');
+    setJustSent(null);
+  }, []);
+
   const showList = currViewMobile === 'ChatPreview';
   const showRoom = currViewMobile === 'ChatRoomGrid';
+
+  useLayoutEffect(() => {
+    if (listRef.current) listRef.current.inert = !showList;
+    if (roomRef.current) roomRef.current.inert = !showRoom;
+  }, [showList, showRoom]);
+
+  useEffect(() => {
+    if (showRoom) {
+      hadRoomRef.current = true;
+      return;
+    }
+    if (!hadRoomRef.current) return;
+    listRef.current?.focus({ preventScroll: true });
+  }, [showRoom]);
   const selectedThread =
     selectedUser && messages ? messages[selectedUser] : undefined;
 
@@ -357,9 +381,15 @@ const Chat = () => {
 
       {isLoaded && (previewMode || isAuthenticated) && messages && (
         <div className="Chat__panel">
+          <div className={`Chat__stage ${showRoom ? 'is-room' : ''}`}>
           <section
-            className={`Chat__list ${showList ? 'is-active' : 'is-hidden'}`}
+            ref={listRef}
+            tabIndex={-1}
+            className={`Chat__list ${showList ? 'is-active' : 'is-hidden'}${
+              showNewMatches ? ' has-new-matches' : ''
+            }`}
             aria-label="Matches list"
+            aria-hidden={!showList}
           >
             <header className="Chat__header">
               <h1 className="Chat__title">Matches</h1>
@@ -370,7 +400,14 @@ const Chat = () => {
               <MatchesStrip threads={newMatchThreads} onSelect={openThread} />
             ) : null}
 
-            <div className="Chat__conversations">
+            <p className="Chat__sectionLabel" id="chat-messages-heading">
+              Messages
+            </p>
+
+            <div
+              className="Chat__conversations"
+              aria-labelledby="chat-messages-heading"
+            >
               {threads.length === 0 ? (
                 <p className="Chat__empty">
                   No chats yet — match with someone first.
@@ -398,14 +435,18 @@ const Chat = () => {
           </section>
 
           <section
+            ref={roomRef}
             className={`Chat__room ${showRoom ? 'is-active' : 'is-hidden'}`}
             aria-label="Chat room"
+            aria-hidden={!showRoom}
           >
             {selectedThread ? (
               <ChatRoom
                 user={selectedThread}
                 justSent={justSent}
                 setJustSent={setJustSent}
+                onBack={closeThread}
+                active={showRoom}
                 onMessageSent={previewMode ? undefined : handleOutgoingMessage}
                 onOlderMessagesLoaded={
                   previewMode ? undefined : handleOlderMessagesLoaded
@@ -417,6 +458,7 @@ const Chat = () => {
               <p className="Chat__empty Chat__empty--room">Select a chat</p>
             )}
           </section>
+          </div>
         </div>
       )}
 

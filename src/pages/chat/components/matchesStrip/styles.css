@@ -3,6 +3,10 @@
   padding: var(--pp-space-2) var(--pp-space-5) var(--pp-space-3);
 }
 
+.Chat__list.has-new-matches .MatchesStrip {
+  padding-bottom: 0;
+}
+
 .MatchesStrip__label {
   margin: 0 0 var(--pp-space-3);
   color: var(--pp-color-text-muted);
