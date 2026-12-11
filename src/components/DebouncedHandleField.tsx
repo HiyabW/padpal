@@ -1,0 +1,154 @@
+import React, { useEffect, useId, useState } from 'react';
+import { FormField, TextInput } from './ui';
+import {
+  USERNAME_AVAILABILITY_DEBOUNCE_MS,
+  availabilityFromCheck,
+  type UsernameAvailabilityStatus,
+} from '../pages/onboarding/steps/usernameAvailability';
+import './DebouncedHandleField.css';
+
+export type DebouncedHandleFieldProps = {
+  id: string;
+  label: string;
+  value: string;
+  error?: string;
+  hint?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  normalize: (raw: string) => string;
+  isValid: (value: string) => boolean;
+  checkAvailable: (value: string) => Promise<boolean>;
+  availableLabel?: string;
+  takenLabel?: string;
+  invalidLabel?: string;
+  onChange: (value: string) => void;
+};
+
+function defaultStatusMessage(
+  status: UsernameAvailabilityStatus,
+  labels: {
+    availableLabel: string;
+    takenLabel: string;
+    invalidLabel: string;
+  }
+): string {
+  switch (status) {
+    case 'checking':
+      return 'Checking…';
+    case 'available':
+      return labels.availableLabel;
+    case 'taken':
+      return labels.takenLabel;
+    case 'invalid':
+      return labels.invalidLabel;
+    case 'error':
+      return 'Could not verify handle';
+    default:
+      return '';
+  }
+}
+
+export function DebouncedHandleField({
+  id,
+  label,
+  value,
+  error = '',
+  hint,
+  placeholder = 'handle',
+  disabled = false,
+  normalize,
+  isValid,
+  checkAvailable,
+  availableLabel = 'Handle is free',
+  takenLabel = 'Handle is already linked',
+  invalidLabel = 'Enter a valid handle',
+  onChange,
+}: DebouncedHandleFieldProps) {
+  const statusId = useId();
+  const [status, setStatus] = useState<UsernameAvailabilityStatus>('idle');
+
+  useEffect(() => {
+    if (!value) {
+      setStatus('idle');
+      return undefined;
+    }
+
+    if (!isValid(value)) {
+      setStatus('invalid');
+      return undefined;
+    }
+
+    setStatus('checking');
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const available = await checkAvailable(value);
+        if (!cancelled) {
+          setStatus(availabilityFromCheck(available));
+        }
+      } catch {
+        if (!cancelled) {
+          setStatus('error');
+        }
+      }
+    }, USERNAME_AVAILABILITY_DEBOUNCE_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+    // Match UsernameStep: debounce only on the typed value.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- isValid/checkAvailable are stable enough per field
+  }, [value]);
+
+  const liveMessage = defaultStatusMessage(status, {
+    availableLabel,
+    takenLabel,
+    invalidLabel,
+  });
+  const showLive = !error && Boolean(liveMessage);
+  const describedBy =
+    [error ? undefined : showLive ? statusId : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined;
+
+  return (
+    <div className="pp-debounced-handle">
+      <FormField id={id} label={label} error={error}>
+        <TextInput
+          id={id}
+          value={value}
+          placeholder={placeholder}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          disabled={disabled}
+          error={Boolean(error) || status === 'taken' || status === 'error'}
+          aria-describedby={describedBy}
+          startAdornment={<span aria-hidden="true">@</span>}
+          onChange={(event) => {
+            onChange(normalize(event.target.value));
+          }}
+        />
+      </FormField>
+      {error ? null : showLive ? (
+        <p
+          id={statusId}
+          className={`pp-handle-availability pp-handle-availability--${status}`}
+          role="status"
+          aria-live="polite"
+        >
+          {liveMessage}
+        </p>
+      ) : hint ? (
+        <p className="pp-debounced-handle__hint">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
+export function isDebouncedHandleReady(value: string, isValid: (v: string) => boolean) {
+  return Boolean(value) && isValid(value);
+}
+
+export default DebouncedHandleField;

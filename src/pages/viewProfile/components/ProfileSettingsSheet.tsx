@@ -34,6 +34,17 @@ import {
   type PromptCatalogEntry,
 } from '../../../api/prompts';
 import { checkUsernameAvailable } from '../../../api/username';
+import {
+  checkSocialHandleAvailable,
+  isValidInstagramHandle,
+  isValidTikTokHandle,
+  isValidTwitterHandle,
+  normalizeInstagramHandleInput,
+  normalizeTikTokHandleInput,
+  normalizeTwitterHandleInput,
+  type SocialHandleProvider,
+} from '../../../api/socialHandle';
+import DebouncedHandleField from '../../../components/DebouncedHandleField';
 import { Skeleton } from '../../../components/skeleton';
 import { PrimaryButton, SelectionPill } from '../../../components/ui';
 import { ROUTES, appNavigate } from '../../../navigation';
@@ -258,7 +269,41 @@ function PhotoThumb({ src, alt }: { src: string; alt: string }) {
   );
 }
 
-type SocialProvider = 'instagram' | 'twitter';
+type SocialProvider = SocialHandleProvider;
+
+const SOCIAL_PROVIDERS: {
+  id: SocialProvider;
+  label: string;
+  normalize: (raw: string) => string;
+  isValid: (value: string) => boolean;
+  hint: string;
+  invalidLabel: string;
+}[] = [
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    normalize: normalizeInstagramHandleInput,
+    isValid: isValidInstagramHandle,
+    hint: 'Letters, numbers, periods, underscores',
+    invalidLabel: '1–30 characters · letters, numbers, . _',
+  },
+  {
+    id: 'twitter',
+    label: 'X',
+    normalize: normalizeTwitterHandleInput,
+    isValid: isValidTwitterHandle,
+    hint: 'Letters, numbers, underscores',
+    invalidLabel: '1–15 characters · letters, numbers, _',
+  },
+  {
+    id: 'tiktok',
+    label: 'TikTok',
+    normalize: normalizeTikTokHandleInput,
+    isValid: isValidTikTokHandle,
+    hint: 'Letters, numbers, periods, underscores',
+    invalidLabel: '2–24 characters · letters, numbers, . _',
+  },
+];
 
 function readConnection(user: FeedUser | null, provider: SocialProvider) {
   const connection = user?.socialConnections?.[provider];
@@ -283,15 +328,19 @@ function pinterestSublabel(user: FeedUser | null): string {
 }
 
 function socialSublabel(user: FeedUser | null): string {
-  const verified = (['instagram', 'twitter'] as const).filter((key) =>
-    Boolean(readConnection(user, key))
+  const verified = SOCIAL_PROVIDERS.filter((entry) =>
+    Boolean(readConnection(user, entry.id))
   ).length;
-  if (verified) return `${verified} verified`;
-  const legacy = (['instagram', 'twitter'] as const).filter((key) =>
-    Boolean(String(user?.[key] || '').trim())
+  if (verified) return `${verified} linked`;
+  const legacy = SOCIAL_PROVIDERS.filter((entry) =>
+    Boolean(String(user?.[entry.id] || '').trim())
   ).length;
   if (legacy) return `${legacy} linked`;
-  return 'Verify Instagram or X';
+  return 'Instagram, X, TikTok';
+}
+
+function providerLabel(provider: SocialProvider): string {
+  return SOCIAL_PROVIDERS.find((entry) => entry.id === provider)?.label || provider;
 }
 
 function isIdentityIncomplete(user: FeedUser | null): boolean {
@@ -450,12 +499,12 @@ function ProfileSettingsSheet({
   const [moveFlexibility, setMoveFlexibility] = useState(() =>
     normalizeFlexibilityMonths(user?.moveInFlexibilityMonths)
   );
-  const [connectingProvider, setConnectingProvider] = useState<SocialProvider | null>(
-    null
-  );
-  const [igHandle, setIgHandle] = useState('');
-  const [igCode, setIgCode] = useState<string | null>(null);
-  const [igExpiresAt, setIgExpiresAt] = useState<string | null>(null);
+  const [savingProvider, setSavingProvider] = useState<SocialProvider | null>(null);
+  const [draftHandles, setDraftHandles] = useState<Record<SocialProvider, string>>({
+    instagram: '',
+    twitter: '',
+    tiktok: '',
+  });
   const [pinterestUrl, setPinterestUrl] = useState('');
   const [lifestyleValue, setLifestyleValue] = useState('');
   const [photos, setPhotos] = useState<EditablePhoto[]>([]);
@@ -528,38 +577,9 @@ function ProfileSettingsSheet({
       setConfirmPassword('');
       setDeleteConfirm(false);
       setSettingsQuery('');
-      setConnectingProvider(null);
-      setIgHandle('');
-      setIgCode(null);
-      setIgExpiresAt(null);
-
-      const oauthStatus = new URLSearchParams(window.location.search).get('status');
-      const oauthProvider = new URLSearchParams(window.location.search).get('social');
-      const oauthDetail = new URLSearchParams(window.location.search).get('detail');
-      if (oauthProvider && oauthStatus === 'connected') {
-        setStatus({
-          type: 'success',
-          message: `${oauthProvider === 'twitter' ? 'X' : 'Instagram'} connected.`,
-        });
-        void (async () => {
-          try {
-            const response = await apiFetch('/auth/me');
-            const body = (await response.json()) as { user?: Partial<FeedUser> };
-            if (response.ok && body.user) {
-              onUserUpdated?.(mergeUserUpdate(user, body.user));
-            }
-          } catch {
-            // Status message still shows; profile refresh can happen on next open.
-          }
-        })();
-      } else if (oauthProvider && oauthStatus && oauthStatus !== 'connected') {
-        setStatus({
-          type: 'error',
-          message: oauthDetail || 'Could not connect that account.',
-        });
-      } else {
-        setStatus(null);
-      }
+      setSavingProvider(null);
+      setDraftHandles({ instagram: '', twitter: '', tiktok: '' });
+      setStatus(null);
 
       if (startPanel !== 'menu') {
         setPanel(startPanel);
@@ -1023,133 +1043,51 @@ function ProfileSettingsSheet({
     }
   }
 
-  async function connectTwitter() {
-    setBusy(true);
-    setConnectingProvider('twitter');
-    setStatus(null);
-    try {
-      const response = await apiFetch('/auth/social/twitter/start');
-      const data = (await response.json()) as { url?: string };
-      if (!response.ok || !data.url) {
-        throw new ApiError('Could not start X verification.', {
-          status: response.status,
-        });
-      }
-      window.location.assign(data.url);
-    } catch (err) {
+  async function saveSocialHandle(provider: SocialProvider) {
+    const entry = SOCIAL_PROVIDERS.find((item) => item.id === provider);
+    const handle = draftHandles[provider].trim();
+    if (!entry || !handle || !entry.isValid(handle)) {
       setStatus({
         type: 'error',
-        message: apiErrorMessage(err, 'Could not start X verification.'),
+        message: `Enter a valid ${providerLabel(provider)} handle first.`,
       });
-      setBusy(false);
-      setConnectingProvider(null);
-    }
-  }
-
-  async function startInstagramBio() {
-    const handle = igHandle.trim().replace(/^@/, '');
-    if (!handle) {
-      setStatus({ type: 'error', message: 'Enter your Instagram handle first.' });
       return;
     }
+
     setBusy(true);
-    setConnectingProvider('instagram');
+    setSavingProvider(provider);
     setStatus(null);
     try {
-      const response = await apiFetch('/auth/social/instagram/bio/start', {
-        method: 'POST',
+      const response = await apiFetch(`/auth/social/${provider}/handle`, {
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ handle }),
       });
       const data = (await response.json().catch(() => ({}))) as {
-        code?: string;
-        handle?: string;
-        expiresAt?: string;
-        error?: { message?: string };
-      };
-      if (!response.ok || !data.code) {
-        throw new ApiError(data.error?.message || 'Could not start Instagram verification.', {
-          status: response.status,
-        });
-      }
-      setIgHandle(data.handle || handle);
-      setIgCode(data.code);
-      setIgExpiresAt(data.expiresAt || null);
-      setStatus({
-        type: 'success',
-        message: 'Add this code to your public Instagram bio, then tap Verify.',
-      });
-    } catch (err) {
-      setStatus({
-        type: 'error',
-        message: apiErrorMessage(err, 'Could not start Instagram verification.'),
-      });
-    } finally {
-      setBusy(false);
-      setConnectingProvider(null);
-    }
-  }
-
-  async function verifyInstagramBio() {
-    setBusy(true);
-    setConnectingProvider('instagram');
-    setStatus(null);
-    try {
-      const response = await apiFetch('/auth/social/instagram/bio/verify', {
-        method: 'POST',
-      });
-      const data = (await response.json().catch(() => ({}))) as {
         user?: Partial<FeedUser>;
         error?: { message?: string };
       };
       if (!response.ok) {
-        throw new ApiError(data.error?.message || 'Could not verify Instagram.', {
-          status: response.status,
-        });
+        throw new ApiError(
+          data.error?.message || `Could not save ${providerLabel(provider)}.`,
+          { status: response.status }
+        );
       }
       const updatedUser = mergeUserUpdate(user, data.user || {});
-      setIgCode(null);
-      setIgExpiresAt(null);
-      setStatus({ type: 'success', message: 'Instagram verified.' });
+      setDraftHandles((prev) => ({ ...prev, [provider]: '' }));
+      setStatus({
+        type: 'success',
+        message: `${providerLabel(provider)} linked.`,
+      });
       onUserUpdated?.(updatedUser);
     } catch (err) {
       setStatus({
         type: 'error',
-        message: apiErrorMessage(err, 'Could not verify Instagram.'),
+        message: apiErrorMessage(err, `Could not save ${providerLabel(provider)}.`),
       });
     } finally {
       setBusy(false);
-      setConnectingProvider(null);
-    }
-  }
-
-  async function refreshInstagramSnapshot() {
-    setBusy(true);
-    setConnectingProvider('instagram');
-    setStatus(null);
-    try {
-      const response = await apiFetch('/auth/social/instagram/bio/refresh-snapshot', {
-        method: 'POST',
-      });
-      const data = (await response.json().catch(() => ({}))) as {
-        user?: Partial<FeedUser>;
-        error?: { message?: string };
-      };
-      if (!response.ok) {
-        throw new ApiError(data.error?.message || 'Could not refresh Instagram snapshot.', {
-          status: response.status,
-        });
-      }
-      onUserUpdated?.(mergeUserUpdate(user, data.user || {}));
-      setStatus({ type: 'success', message: 'Instagram feed snapshot updated.' });
-    } catch (err) {
-      setStatus({
-        type: 'error',
-        message: apiErrorMessage(err, 'Could not refresh Instagram snapshot.'),
-      });
-    } finally {
-      setBusy(false);
-      setConnectingProvider(null);
+      setSavingProvider(null);
     }
   }
 
@@ -1177,7 +1115,10 @@ function ProfileSettingsSheet({
           [provider]: null,
         },
       });
-      setStatus({ type: 'success', message: `${provider === 'twitter' ? 'X' : 'Instagram'} disconnected.` });
+      setStatus({
+        type: 'success',
+        message: `${providerLabel(provider)} disconnected.`,
+      });
       onUserUpdated?.(updatedUser);
     } catch (err) {
       setStatus({
@@ -2246,165 +2187,101 @@ function ProfileSettingsSheet({
 
         {panel === 'socials' ? (
           <div className="pp-profile-settings__panel">
-            <p className="pp-profile-settings__hint">
-              Instagram no longer allows consumer OAuth, so PadPal verifies IG
-              with a bio code and a one-time feed snapshot. X still uses OAuth.
-            </p>
-            <ul className="pp-profile-settings__social-list">
-              {(() => {
-                const connected = readConnection(user, 'instagram');
-                const legacy = String(user?.instagram || '').trim();
-                const snapshotCount = connected?.feedSnapshot?.length || 0;
-                const busyIg = busy && connectingProvider === 'instagram';
-                return (
-                  <li className="pp-profile-settings__social-row pp-profile-settings__social-row--stack">
-                    <div className="pp-profile-settings__social-copy">
-                      <span className="pp-profile-settings__social-label">
-                        Instagram
-                      </span>
-                      {connected ? (
-                        <span className="pp-profile-settings__social-meta">
-                          Verified @{connected.handle}
-                          {snapshotCount
-                            ? ` · ${snapshotCount} post snapshot`
-                            : ' · no feed snapshot yet'}
-                        </span>
-                      ) : legacy ? (
-                        <span className="pp-profile-settings__social-meta">
-                          Linked (verify with bio code)
-                        </span>
-                      ) : (
-                        <span className="pp-profile-settings__social-meta">
-                          Not connected
-                        </span>
-                      )}
-                    </div>
-                    {connected ? (
-                      <div className="pp-profile-settings__social-actions">
-                        {!snapshotCount ? (
-                          <button
-                            type="button"
-                            className="pp-profile-settings__social-action pp-profile-settings__social-action--primary"
-                            disabled={busy}
-                            onClick={() => void refreshInstagramSnapshot()}
-                          >
-                            {busyIg ? 'Refreshing…' : 'Retry snapshot'}
-                          </button>
-                        ) : null}
-                        <button
-                          type="button"
-                          className="pp-profile-settings__social-action"
-                          disabled={busy}
-                          onClick={() => void disconnectSocial('instagram')}
-                        >
-                          Disconnect
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="pp-profile-settings__ig-verify">
-                        <label className="pp-profile-settings__field">
-                          <span>Instagram handle</span>
-                          <input
-                            type="text"
-                            inputMode="text"
-                            autoCapitalize="none"
-                            autoCorrect="off"
-                            spellCheck={false}
-                            placeholder="@yourhandle"
-                            value={igHandle}
-                            disabled={busy}
-                            onChange={(e) => setIgHandle(e.target.value)}
-                          />
-                        </label>
-                        {igCode ? (
-                          <div className="pp-profile-settings__ig-code">
-                            <p className="pp-profile-settings__ig-code-label">
-                              Put this in your public Instagram bio
-                            </p>
-                            <code className="pp-profile-settings__ig-code-value">
-                              {igCode}
-                            </code>
-                            {igExpiresAt ? (
-                              <p className="pp-profile-settings__social-meta">
-                                Expires {new Date(igExpiresAt).toLocaleTimeString()}
-                              </p>
-                            ) : null}
-                          </div>
-                        ) : null}
-                        <div className="pp-profile-settings__social-actions">
-                          <button
-                            type="button"
-                            className="pp-profile-settings__social-action pp-profile-settings__social-action--primary"
-                            disabled={busy}
-                            onClick={() => void startInstagramBio()}
-                          >
-                            {busyIg && !igCode
-                              ? 'Starting…'
-                              : igCode
-                                ? 'Get new code'
-                                : 'Get bio code'}
-                          </button>
-                          {igCode ? (
+            {user?.isVerified === true ? (
+              <>
+                <p className="pp-profile-settings__hint">
+                  Add your Instagram, X, and TikTok handles. PadPal builds the
+                  profile links automatically. A handle can only be linked to
+                  one PadPal account.
+                </p>
+                <ul className="pp-profile-settings__social-list">
+                  {SOCIAL_PROVIDERS.map((entry) => {
+                    const connected = readConnection(user, entry.id);
+                    const legacy = String(user?.[entry.id] || '').trim();
+                    const draft = draftHandles[entry.id];
+                    const canSave = entry.isValid(draft);
+                    const busyRow = busy && savingProvider === entry.id;
+                    return (
+                      <li
+                        key={entry.id}
+                        className="pp-profile-settings__social-row pp-profile-settings__social-row--stack"
+                      >
+                        <div className="pp-profile-settings__social-copy">
+                          <span className="pp-profile-settings__social-label">
+                            {entry.label}
+                          </span>
+                          {connected ? (
+                            <span className="pp-profile-settings__social-meta">
+                              Linked @{connected.handle}
+                            </span>
+                          ) : legacy ? (
+                            <span className="pp-profile-settings__social-meta">
+                              Linked (save handle to confirm)
+                            </span>
+                          ) : (
+                            <span className="pp-profile-settings__social-meta">
+                              Not linked
+                            </span>
+                          )}
+                        </div>
+                        {connected ? (
+                          <div className="pp-profile-settings__social-actions">
                             <button
                               type="button"
-                              className="pp-profile-settings__social-action pp-profile-settings__social-action--primary"
+                              className="pp-profile-settings__social-action"
                               disabled={busy}
-                              onClick={() => void verifyInstagramBio()}
+                              onClick={() => void disconnectSocial(entry.id)}
                             >
-                              {busyIg ? 'Verifying…' : 'Verify'}
+                              Disconnect
                             </button>
-                          ) : null}
-                        </div>
-                      </div>
-                    )}
-                  </li>
-                );
-              })()}
-              {(() => {
-                const connected = readConnection(user, 'twitter');
-                const legacy = String(user?.twitter || '').trim();
-                const busyX = busy && connectingProvider === 'twitter';
-                return (
-                  <li className="pp-profile-settings__social-row">
-                    <div className="pp-profile-settings__social-copy">
-                      <span className="pp-profile-settings__social-label">X</span>
-                      {connected ? (
-                        <span className="pp-profile-settings__social-meta">
-                          Verified @{connected.handle}
-                        </span>
-                      ) : legacy ? (
-                        <span className="pp-profile-settings__social-meta">
-                          Linked (reconnect to verify)
-                        </span>
-                      ) : (
-                        <span className="pp-profile-settings__social-meta">
-                          Not connected
-                        </span>
-                      )}
-                    </div>
-                    {connected ? (
-                      <button
-                        type="button"
-                        className="pp-profile-settings__social-action"
-                        disabled={busy}
-                        onClick={() => void disconnectSocial('twitter')}
-                      >
-                        Disconnect
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="pp-profile-settings__social-action pp-profile-settings__social-action--primary"
-                        disabled={busy}
-                        onClick={() => void connectTwitter()}
-                      >
-                        {busyX ? 'Opening…' : 'Connect X'}
-                      </button>
-                    )}
-                  </li>
-                );
-              })()}
-            </ul>
+                          </div>
+                        ) : (
+                          <div className="pp-profile-settings__ig-verify">
+                            <DebouncedHandleField
+                              id={`social-${entry.id}`}
+                              label={`${entry.label} handle`}
+                              value={draft}
+                              hint={entry.hint}
+                              placeholder="yourhandle"
+                              disabled={busy}
+                              normalize={entry.normalize}
+                              isValid={entry.isValid}
+                              checkAvailable={(value) =>
+                                checkSocialHandleAvailable(entry.id, value)
+                              }
+                              availableLabel="Ready to save"
+                              takenLabel="Already linked on PadPal"
+                              invalidLabel={entry.invalidLabel}
+                              onChange={(value) =>
+                                setDraftHandles((prev) => ({
+                                  ...prev,
+                                  [entry.id]: value,
+                                }))
+                              }
+                            />
+                            <div className="pp-profile-settings__social-actions">
+                              <button
+                                type="button"
+                                className="pp-profile-settings__social-action pp-profile-settings__social-action--primary"
+                                disabled={busy || !canSave}
+                                onClick={() => void saveSocialHandle(entry.id)}
+                              >
+                                {busyRow ? 'Saving…' : `Save ${entry.label}`}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            ) : (
+              <p className="pp-profile-settings__hint">
+                Verify your identity first, then you can add Instagram, X, and
+                TikTok handles here.
+              </p>
+            )}
             {status ? (
               <p
                 className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}

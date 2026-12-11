@@ -58,6 +58,7 @@ export type FeedUser = {
   socialConnections?: {
     instagram?: SocialConnectionPublic | null;
     twitter?: SocialConnectionPublic | null;
+    tiktok?: SocialConnectionPublic | null;
   };
   pinterestBoard?: PinterestBoard | null;
   prompts?: FeedPrompt[];
