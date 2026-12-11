@@ -155,6 +155,10 @@ describe('profile match preferences', () => {
     fireEvent.change(screen.getByLabelText('Instagram handle'), {
       target: { value: 'padpal.ig' },
     });
+
+    await waitFor(() => expect(screen.getByText(/Ready to save/i)).toBeTruthy(), {
+      timeout: 3000,
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Save Instagram' }));
 
     await waitFor(() =>
@@ -171,6 +175,46 @@ describe('profile match preferences', () => {
         })
       )
     );
+    expect(screen.getByRole('heading', { name: 'Social links' })).toBeTruthy();
+  });
+
+  test('marks nonexistent handles as not found and keeps Save disabled', async () => {
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (String(path).includes('/handle/available')) {
+        return {
+          ok: false,
+          status: 404,
+          json: async () => ({
+            error: { message: 'Could not find that Instagram account.' },
+          }),
+        };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        initialPanel="socials"
+        onClose={() => undefined}
+        user={{
+          email: 'heyabw@gmail.com',
+          isVerified: true,
+          socialConnections: { instagram: null, twitter: null, tiktok: null },
+        }}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText('Instagram handle'), {
+      target: { value: 'bebfnowkfnekdnenwkcn' },
+    });
+
+    await waitFor(
+      () => expect(screen.getByText(/Could not find that account/i)).toBeTruthy(),
+      { timeout: 3000 }
+    );
+    expect(screen.getByRole('button', { name: 'Save Instagram' })).toBeDisabled();
   });
 
   test('disconnect clears a verified Instagram connection', async () => {

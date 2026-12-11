@@ -1,29 +1,39 @@
 import { apiFetch } from './client';
+import type { HandleAvailabilityResult } from '../pages/onboarding/steps/usernameAvailability';
 
 export type SocialHandleProvider = 'instagram' | 'twitter' | 'tiktok';
 
 /**
  * KAN-144: GET /auth/social/:provider/handle/available?handle=
- * Returns true when available; false when taken. Throws on transport/API errors.
+ * Confirms format, PadPal uniqueness, and that the remote profile exists.
  */
 export async function checkSocialHandleAvailable(
   provider: SocialHandleProvider,
   handle: string
-): Promise<boolean> {
+): Promise<HandleAvailabilityResult> {
   const normalized = handle.replace(/^@/, '').toLowerCase().trim();
   const response = await apiFetch(
     `/auth/social/${provider}/handle/available?handle=${encodeURIComponent(normalized)}`
   );
 
+  const data = (await response.json().catch(() => ({}))) as {
+    available?: boolean;
+    reason?: 'taken' | 'not_found';
+    error?: { message?: string; status?: number };
+  };
+
+  if (response.status === 404) {
+    throw new Error(data.error?.message || 'Could not find that account');
+  }
+
   if (!response.ok) {
-    const data = (await response.json().catch(() => ({}))) as {
-      error?: { message?: string };
-    };
     throw new Error(data.error?.message || 'Could not verify handle');
   }
 
-  const data = (await response.json()) as { available?: boolean };
-  return Boolean(data.available);
+  return {
+    available: Boolean(data.available),
+    reason: data.reason,
+  };
 }
 
 export function normalizeInstagramHandleInput(raw: string): string {

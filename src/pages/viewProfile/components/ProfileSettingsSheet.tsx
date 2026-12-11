@@ -51,6 +51,7 @@ import { ROUTES, appNavigate } from '../../../navigation';
 import { uploadProfileImage } from '../../../utils/uploadImage';
 import { normalizeFeedImages } from '../../../utils/feedImages';
 import type { FeedImageEntry, FeedPrompt, FeedUser } from '../../../types/feed';
+import type { UsernameAvailabilityStatus } from '../../onboarding/steps/usernameAvailability';
 import { pinterestBoardView } from '../../feed/components/UserCard/pinterestPins';
 import { isValidUsername } from '../../onboarding/steps';
 import CityStep from '../../onboarding/steps/CityStep';
@@ -505,6 +506,13 @@ function ProfileSettingsSheet({
     twitter: '',
     tiktok: '',
   });
+  const [handleStatus, setHandleStatus] = useState<
+    Record<SocialProvider, UsernameAvailabilityStatus>
+  >({
+    instagram: 'idle',
+    twitter: 'idle',
+    tiktok: 'idle',
+  });
   const [pinterestUrl, setPinterestUrl] = useState('');
   const [lifestyleValue, setLifestyleValue] = useState('');
   const [photos, setPhotos] = useState<EditablePhoto[]>([]);
@@ -530,6 +538,8 @@ function ProfileSettingsSheet({
   const enterFrameRef = useRef<number | null>(null);
   const wasOpenRef = useRef(false);
   const coveredFromUrlRef = useRef(coverOnFirstPaint);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const scheduleEntered = (apply: () => void) => {
     if (enterFrameRef.current != null) {
@@ -579,9 +589,18 @@ function ProfileSettingsSheet({
       setSettingsQuery('');
       setSavingProvider(null);
       setDraftHandles({ instagram: '', twitter: '', tiktok: '' });
+      setHandleStatus({ instagram: 'idle', twitter: 'idle', tiktok: 'idle' });
       setStatus(null);
 
-      if (startPanel !== 'menu') {
+      if (startPanel === 'socials') {
+        setPanel('socials');
+        setEditorEntered(false);
+        setMenuInstant(coverImmediately);
+        setMenuEntered(coverImmediately);
+        if (!coverImmediately) {
+          scheduleEntered(() => setMenuEntered(true));
+        }
+      } else if (startPanel !== 'menu') {
         setPanel(startPanel);
         setMenuEntered(false);
         setMenuInstant(false);
@@ -602,7 +621,7 @@ function ProfileSettingsSheet({
       const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') onClose();
+        if (event.key === 'Escape') onCloseRef.current();
       };
       window.addEventListener('keydown', onKeyDown);
       return () => {
@@ -634,7 +653,8 @@ function ProfileSettingsSheet({
       setSettingsQuery('');
     }, SHEET_MOTION_MS);
     return () => window.clearTimeout(timer);
-  }, [open, onClose, entrance, initialPanel]);
+    // onClose is read via ref so parent re-renders after save do not remount this panel.
+  }, [open, entrance, initialPanel]);
 
   useEffect(() => {
     if (!open || panel !== 'prompts') return undefined;
@@ -702,8 +722,16 @@ function ProfileSettingsSheet({
     scheduleEntered(() => setEditorEntered(true));
   };
 
+  const beginPushPage = (next: Panel) => {
+    setMenuEntered(false);
+    setMenuInstant(false);
+    setEditorEntered(false);
+    setPanel(next);
+    scheduleEntered(() => setMenuEntered(true));
+  };
+
   const handleClose = () => {
-    onClose();
+    onCloseRef.current();
   };
 
   const handleBack = () => {
@@ -712,6 +740,19 @@ function ProfileSettingsSheet({
       return;
     }
     resetTransient();
+    if (panel === 'socials') {
+      setMenuEntered(false);
+      if (editorBackTimerRef.current != null) {
+        window.clearTimeout(editorBackTimerRef.current);
+      }
+      editorBackTimerRef.current = window.setTimeout(() => {
+        editorBackTimerRef.current = null;
+        setPanel('menu');
+        setMenuInstant(false);
+        scheduleEntered(() => setMenuEntered(true));
+      }, SHEET_MOTION_MS);
+      return;
+    }
     setEditorEntered(false);
     if (editorBackTimerRef.current != null) {
       window.clearTimeout(editorBackTimerRef.current);
@@ -808,6 +849,10 @@ function ProfileSettingsSheet({
     }
     if (next === 'pinterest') {
       setPinterestUrl(String(user?.pinterestBoard?.url || ''));
+    }
+    if (next === 'socials') {
+      beginPushPage(next);
+      return;
     }
     beginEditor(next);
   };
@@ -1046,10 +1091,15 @@ function ProfileSettingsSheet({
   async function saveSocialHandle(provider: SocialProvider) {
     const entry = SOCIAL_PROVIDERS.find((item) => item.id === provider);
     const handle = draftHandles[provider].trim();
-    if (!entry || !handle || !entry.isValid(handle)) {
+    if (
+      !entry ||
+      !handle ||
+      !entry.isValid(handle) ||
+      handleStatus[provider] !== 'available'
+    ) {
       setStatus({
         type: 'error',
-        message: `Enter a valid ${providerLabel(provider)} handle first.`,
+        message: `Enter a real ${providerLabel(provider)} handle first.`,
       });
       return;
     }
@@ -1075,10 +1125,7 @@ function ProfileSettingsSheet({
       }
       const updatedUser = mergeUserUpdate(user, data.user || {});
       setDraftHandles((prev) => ({ ...prev, [provider]: '' }));
-      setStatus({
-        type: 'success',
-        message: `${providerLabel(provider)} linked.`,
-      });
+      setHandleStatus((prev) => ({ ...prev, [provider]: 'idle' }));
       onUserUpdated?.(updatedUser);
     } catch (err) {
       setStatus({
@@ -1412,16 +1459,17 @@ function ProfileSettingsSheet({
     showDelete ||
     showSignOut;
 
-  const isEditor = panel !== 'menu';
+  const usesMenuSheet = panel === 'menu' || panel === 'socials';
+  const isEditor = !usesMenuSheet;
 
   return (
     <div
       className={[
         'pp-profile-settings',
         isEditor ? 'pp-profile-settings--editor' : '',
-        menuEntered ? 'is-menu-entered' : '',
-        menuInstant ? 'is-menu-instant' : '',
-        editorEntered ? 'is-editor-entered' : '',
+        menuEntered && usesMenuSheet ? 'is-menu-entered' : '',
+        menuInstant && usesMenuSheet ? 'is-menu-instant' : '',
+        editorEntered && isEditor ? 'is-editor-entered' : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -1434,11 +1482,11 @@ function ProfileSettingsSheet({
         onClick={handleClose}
       />
       <div
-        key={isEditor ? `editor-${panel}` : 'menu'}
+        key={usesMenuSheet ? (panel === 'menu' ? 'menu' : `push-${panel}`) : `editor-${panel}`}
         className={`pp-profile-settings__sheet ${
-          isEditor
-            ? 'pp-profile-settings__sheet--editor'
-            : 'pp-profile-settings__sheet--menu'
+          usesMenuSheet
+            ? 'pp-profile-settings__sheet--menu'
+            : 'pp-profile-settings__sheet--editor'
         }`}
         role="dialog"
         aria-modal="true"
@@ -2186,7 +2234,8 @@ function ProfileSettingsSheet({
         ) : null}
 
         {panel === 'socials' ? (
-          <div className="pp-profile-settings__panel">
+          <div className="pp-profile-settings__scroll">
+            <div className="pp-profile-settings__panel">
             {user?.isVerified === true ? (
               <>
                 <p className="pp-profile-settings__hint">
@@ -2199,7 +2248,7 @@ function ProfileSettingsSheet({
                     const connected = readConnection(user, entry.id);
                     const legacy = String(user?.[entry.id] || '').trim();
                     const draft = draftHandles[entry.id];
-                    const canSave = entry.isValid(draft);
+                    const canSave = handleStatus[entry.id] === 'available';
                     const busyRow = busy && savingProvider === entry.id;
                     return (
                       <li
@@ -2251,12 +2300,20 @@ function ProfileSettingsSheet({
                               }
                               availableLabel="Ready to save"
                               takenLabel="Already linked on PadPal"
+                              missingLabel="Could not find that account"
                               invalidLabel={entry.invalidLabel}
                               onChange={(value) =>
                                 setDraftHandles((prev) => ({
                                   ...prev,
                                   [entry.id]: value,
                                 }))
+                              }
+                              onStatusChange={(nextStatus) =>
+                                setHandleStatus((prev) =>
+                                  prev[entry.id] === nextStatus
+                                    ? prev
+                                    : { ...prev, [entry.id]: nextStatus }
+                                )
                               }
                             />
                             <div className="pp-profile-settings__social-actions">
@@ -2289,6 +2346,7 @@ function ProfileSettingsSheet({
                 {status.message}
               </p>
             ) : null}
+            </div>
           </div>
         ) : null}
 
