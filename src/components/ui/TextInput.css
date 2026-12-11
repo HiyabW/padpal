@@ -70,9 +70,23 @@
   padding-right: var(--pp-space-2);
 }
 
+.pp-input-wrapper .pp-input--with-start-adornment {
+  padding-left: var(--pp-space-1);
+}
+
 .pp-input-wrapper__adornment {
   display: flex;
   align-items: center;
   padding-right: var(--pp-space-3);
   flex-shrink: 0;
+  color: var(--pp-color-text-muted);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-base);
+  line-height: var(--pp-leading-normal);
+}
+
+.pp-input-wrapper__adornment--start {
+  padding-left: var(--pp-space-4);
+  padding-right: 0;
+  color: var(--pp-color-text-primary);
 }

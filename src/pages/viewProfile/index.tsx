@@ -55,8 +55,10 @@ const PREVIEW_IMAGES = [
 
 function displayUsername(user: FeedUser | null | undefined): string {
   if (!user) return '';
-  const raw = String(user.username || user.name || '').trim();
-  return raw.replace(/^@/, '');
+  const handle = String(user.username || '')
+    .trim()
+    .replace(/^@+/, '');
+  return handle ? `@${handle}` : '';
 }
 
 const ViewProfile = () => {
