@@ -5,6 +5,11 @@
   inset: 0;
   z-index: var(--pp-z-modal);
   display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+}
+
+.pp-profile-settings--editor {
   align-items: flex-end;
   justify-content: center;
 }
@@ -15,8 +20,14 @@
   border: none;
   padding: 0;
   margin: 0;
-  background: rgba(0, 0, 0, 0.62);
+  background: rgba(0, 0, 0, 0);
   cursor: pointer;
+  transition: background-color var(--pp-motion-fade-duration) var(--pp-motion-fade-ease);
+}
+
+.pp-profile-settings.is-menu-entered .pp-profile-settings__backdrop,
+.pp-profile-settings.is-editor-entered .pp-profile-settings__backdrop {
+  background: rgba(0, 0, 0, 0.62);
 }
 
 .pp-profile-settings__sheet {
@@ -25,13 +36,41 @@
   display: flex;
   flex-direction: column;
   width: min(100%, 28rem);
-  max-height: min(92vh, 46rem);
   background: #000;
   color: #f5f5f5;
-  border-top-left-radius: var(--pp-radius-lg);
-  border-top-right-radius: var(--pp-radius-lg);
   overflow: hidden;
   box-shadow: var(--pp-shadow-card);
+}
+
+/* Full-height menu: slides in from the right (R→L), out to the right (L→R). */
+.pp-profile-settings__sheet--menu {
+  height: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  transform: translateX(100%);
+  transition: transform var(--pp-motion-sheet-duration) var(--pp-motion-sheet-ease);
+}
+
+.pp-profile-settings.is-menu-entered .pp-profile-settings__sheet--menu {
+  transform: translateX(0);
+}
+
+.pp-profile-settings.is-menu-instant .pp-profile-settings__sheet--menu {
+  transition: none;
+}
+
+/* Editor panels: same bottom-sheet motion as feed filters. */
+.pp-profile-settings__sheet--editor {
+  max-height: min(92vh, 46rem);
+  border-top-left-radius: var(--pp-radius-lg);
+  border-top-right-radius: var(--pp-radius-lg);
+  padding-bottom: var(--pp-safe-bottom);
+  transform: translateY(100%);
+  transition: transform var(--pp-motion-sheet-duration) var(--pp-motion-sheet-ease);
+}
+
+.pp-profile-settings.is-editor-entered .pp-profile-settings__sheet--editor {
+  transform: translateY(0);
 }
 
 .pp-profile-settings__header {
@@ -459,13 +498,30 @@
 }
 
 @media screen and (min-width: 769px) {
-  .pp-profile-settings {
+  .pp-profile-settings--editor {
     align-items: center;
     padding: var(--pp-space-6);
   }
 
-  .pp-profile-settings__sheet {
+  .pp-profile-settings__sheet--menu {
+    border-radius: var(--pp-radius-lg) 0 0 var(--pp-radius-lg);
+  }
+
+  .pp-profile-settings__sheet--editor {
     border-radius: var(--pp-radius-lg);
     max-height: min(86vh, 44rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-profile-settings__backdrop,
+  .pp-profile-settings__sheet--menu,
+  .pp-profile-settings__sheet--editor {
+    transition: none;
+  }
+
+  .pp-profile-settings__sheet--menu,
+  .pp-profile-settings__sheet--editor {
+    transform: none;
   }
 }
