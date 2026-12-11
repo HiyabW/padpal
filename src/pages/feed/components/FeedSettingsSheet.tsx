@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
@@ -30,6 +30,9 @@ export type FeedSettingsSheetProps = {
 
 type FeedFilterId = Exclude<FeedPreferenceId, 'move'>;
 type PanelId = 'menu' | FeedFilterId;
+
+/** Keep in sync with `--pp-motion-sheet-duration` (0.34s). */
+const SHEET_MOTION_MS = 340;
 
 const PREFERENCE_ROWS: Array<{
   id: FeedFilterId;
@@ -75,6 +78,7 @@ function FeedSettingsSheet({
   const userRecord = (user ?? null) as Record<string, unknown> | null;
 
   const [panel, setPanel] = useState<PanelId>('menu');
+  const [rendered, setRendered] = useState(false);
   const [entered, setEntered] = useState(false);
   const [genderPreferences, setGenderPreferences] = useState<string[]>([]);
   const [city, setCity] = useState<string[]>([]);
@@ -84,30 +88,58 @@ function FeedSettingsSheet({
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const enterFrameRef = useRef<number | null>(null);
+  const wasOpenRef = useRef(false);
+
+  const scheduleEntered = (apply: () => void) => {
+    if (enterFrameRef.current != null) {
+      window.cancelAnimationFrame(enterFrameRef.current);
+    }
+    enterFrameRef.current = window.requestAnimationFrame(() => {
+      enterFrameRef.current = window.requestAnimationFrame(() => {
+        enterFrameRef.current = null;
+        apply();
+      });
+    });
+  };
 
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      wasOpenRef.current = true;
+      setRendered(true);
       setPanel('menu');
       setError('');
       setSaving(false);
       setEntered(false);
-      return undefined;
+
+      const previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') onClose();
+      };
+      window.addEventListener('keydown', onKeyDown);
+      scheduleEntered(() => setEntered(true));
+      return () => {
+        if (enterFrameRef.current != null) {
+          window.cancelAnimationFrame(enterFrameRef.current);
+          enterFrameRef.current = null;
+        }
+        window.removeEventListener('keydown', onKeyDown);
+        document.body.style.overflow = previousOverflow;
+      };
     }
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-
-    const frame = window.requestAnimationFrame(() => setEntered(true));
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
+    if (!wasOpenRef.current) return undefined;
+    wasOpenRef.current = false;
+    setEntered(false);
+    const timer = window.setTimeout(() => {
+      setRendered(false);
+      setPanel('menu');
+      setError('');
+      setSaving(false);
+    }, SHEET_MOTION_MS);
+    return () => window.clearTimeout(timer);
   }, [open, onClose]);
 
   useEffect(() => {
@@ -121,7 +153,7 @@ function FeedSettingsSheet({
     setAgePreferences(readAgePreferences(userRecord?.agePreferences));
   }, [open, panel, userRecord]);
 
-  if (!open) return null;
+  if (!rendered) return null;
 
   async function savePayload(payload: Record<string, unknown>) {
     setSaving(true);
