@@ -6,6 +6,8 @@ import { useAuth } from "../../context/AuthContext";
 import UserCard from "./components/UserCard";
 import FeedChrome from "./components/FeedChrome";
 import FeedSettingsSheet from "./components/FeedSettingsSheet";
+import FeedIntro from "./components/FeedIntro";
+import { dismissFeedIntro, feedIntroPending } from "./components/feedIntroStorage";
 import { FeedStack } from "../../components/feed";
 import "./styles.css";
 import Onboarding from "./components/onboarding";
@@ -67,7 +69,7 @@ const Feed = () => {
   const previewMode = searchParams.get("preview") === "1";
   // `?skeleton=1` pins the loading shimmer for layout QA (KAN-57).
   const forceSkeleton = searchParams.get("skeleton") === "1";
-  const { loading, isAuthenticated } = useAuth();
+  const { user: authUser, loading, isAuthenticated } = useAuth();
   const [loaded, setLoaded] = React.useState(false);
   const [feedError, setFeedError] = React.useState<string | null>(null);
   const [users, setUsers] = React.useState<FeedUsersMap>({});
@@ -78,6 +80,7 @@ const Feed = () => {
   const [open, setOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [verifiedOnly, setVerifiedOnly] = React.useState(false);
+  const [introOpen, setIntroOpen] = React.useState(false);
   /** Mutated every scroll sample — FeedChrome reads this via rAF (no re-renders). */
   const scrollProgressRef = React.useRef(0);
 
@@ -119,6 +122,22 @@ const Feed = () => {
         setLoaded(true);
       });
   }, []);
+
+  useEffect(() => {
+    if (previewMode || !authUser?.id) return;
+    if (feedIntroPending(String(authUser.id))) setIntroOpen(true);
+  }, [previewMode, authUser?.id]);
+
+  const dismissIntro = useCallback(() => {
+    if (authUser?.id) dismissFeedIntro(String(authUser.id));
+    setIntroOpen(false);
+  }, [authUser?.id]);
+
+  const openIntroSettings = useCallback(() => {
+    if (authUser?.id) dismissFeedIntro(String(authUser.id));
+    setIntroOpen(false);
+    navigate("/viewProfile?settings=1");
+  }, [authUser?.id, navigate]);
 
   useEffect(() => {
     if (previewMode) {
@@ -218,6 +237,11 @@ const Feed = () => {
         }}
         onChat={handleMatchChat}
         onClose={closeMatchScreen}
+      />
+      <FeedIntro
+        open={introOpen}
+        onDismiss={dismissIntro}
+        onSetup={openIntroSettings}
       />
       <FeedSettingsSheet
         open={settingsOpen}

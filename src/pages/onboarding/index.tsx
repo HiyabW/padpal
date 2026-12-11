@@ -32,6 +32,7 @@ import PhotosStep from './steps/PhotosStep';
 import PromptStep from './steps/PromptStep';
 import RangeStep from './steps/RangeStep';
 import UsernameStep from './steps/UsernameStep';
+import { markFeedIntroPending } from '../feed/components/feedIntroStorage';
 import {
   checkUsernameAvailable,
   sendPhoneCode,
@@ -381,6 +382,7 @@ function Onboarding() {
     try {
       await submitSlimSurvey(answers);
       await refreshUser();
+      markFeedIntroPending(String(user.id));
       navigate('/feed', { replace: true });
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Something went wrong');

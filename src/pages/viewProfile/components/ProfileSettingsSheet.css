@@ -124,6 +124,15 @@
   margin-top: var(--pp-space-4);
 }
 
+.pp-profile-settings__section-note {
+  margin: 0;
+  padding: 0 var(--pp-space-5) var(--pp-space-3);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  line-height: 1.4;
+  color: #a8a8a8;
+}
+
 .pp-profile-settings__section-title {
   margin: 0;
   padding: var(--pp-space-2) var(--pp-space-5) var(--pp-space-2);
@@ -245,6 +254,12 @@
 .pp-profile-settings__panel > .pp-profile-settings__add-photo,
 .pp-profile-settings__panel > .pp-profile-settings__photo-list {
   margin: 0;
+}
+
+.pp-profile-settings__choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-3);
 }
 
 .pp-profile-settings__hint {

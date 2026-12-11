@@ -7,14 +7,7 @@ import { apiFetch } from '../../../api/client';
 import { useAuth } from '../../../context/AuthContext';
 import GenderPrefsStep from '../../onboarding/steps/GenderPrefsStep';
 import CityStep from '../../onboarding/steps/CityStep';
-import MoveInStep from '../../onboarding/steps/MoveInStep';
 import RangeStep from '../../onboarding/steps/RangeStep';
-import {
-  isFutureMoveInDate,
-  localDateToUtcPayload,
-  normalizeFlexibilityMonths,
-  utcPayloadToLocalDate,
-} from '../../onboarding/steps/datePillHelpers';
 import { DEFAULT_AGE_PREFS } from '../../onboarding/steps';
 import type { SliderRangeAnswer } from '../../../types/survey';
 import {
@@ -35,10 +28,11 @@ export type FeedSettingsSheetProps = {
   onVerifiedOnlyChange?: (next: boolean) => void;
 };
 
-type PanelId = 'menu' | FeedPreferenceId;
+type FeedFilterId = Exclude<FeedPreferenceId, 'move'>;
+type PanelId = 'menu' | FeedFilterId;
 
 const PREFERENCE_ROWS: Array<{
-  id: FeedPreferenceId;
+  id: FeedFilterId;
   label: string;
   subtitle: string;
 }> = [
@@ -53,11 +47,6 @@ const PREFERENCE_ROWS: Array<{
     subtitle: 'Where you want to live',
   },
   {
-    id: 'move',
-    label: 'Move-in date',
-    subtitle: 'When you need a place',
-  },
-  {
     id: 'age',
     label: 'Age range',
     subtitle: 'Roommate ages to include',
@@ -68,7 +57,6 @@ const PANEL_TITLES: Record<PanelId, string> = {
   menu: 'Filters',
   gender: 'Gender',
   city: 'Neighborhood',
-  move: 'Move-in date',
   age: 'Age range',
 };
 
@@ -91,8 +79,6 @@ function FeedSettingsSheet({
   const [genderPreferences, setGenderPreferences] = useState<string[]>([]);
   const [city, setCity] = useState<string[]>([]);
   const [neighborhoodId, setNeighborhoodId] = useState('');
-  const [moveDate, setMoveDate] = useState<Date | null>(null);
-  const [moveFlexibility, setMoveFlexibility] = useState(1);
   const [agePreferences, setAgePreferences] = useState<SliderRangeAnswer>({
     ...DEFAULT_AGE_PREFS,
   });
@@ -131,10 +117,6 @@ function FeedSettingsSheet({
     setCity(readStringList(userRecord?.city));
     setNeighborhoodId(
       typeof userRecord?.neighborhoodId === 'string' ? userRecord.neighborhoodId : ''
-    );
-    setMoveDate(utcPayloadToLocalDate(userRecord?.expectedMoveOut));
-    setMoveFlexibility(
-      normalizeFlexibilityMonths(userRecord?.moveInFlexibilityMonths)
     );
     setAgePreferences(readAgePreferences(userRecord?.agePreferences));
   }, [open, panel, userRecord]);
@@ -197,22 +179,6 @@ function FeedSettingsSheet({
       void savePayload({
         neighborhoodId,
         city: city.length ? city : ['Los Angeles'],
-      });
-      return;
-    }
-
-    if (panel === 'move') {
-      if (!moveDate) {
-        setError('Pick a move-in date.');
-        return;
-      }
-      if (!isFutureMoveInDate(moveDate)) {
-        setError('Move-in date must be in the future.');
-        return;
-      }
-      void savePayload({
-        expectedMoveOut: localDateToUtcPayload(moveDate),
-        moveInFlexibilityMonths: normalizeFlexibilityMonths(moveFlexibility),
       });
       return;
     }
@@ -354,8 +320,9 @@ function FeedSettingsSheet({
                 ))}
               </ul>
               <p className="pp-feed-settings__footnote">
-                Gender, neighborhood, move-in, and age save to your profile.
-                Verified applies to this visit only.
+                Gender, neighborhood, and age save to your profile. Change your
+                move-in date in profile settings. Verified applies to this visit
+                only.
               </p>
             </section>
           ) : (
@@ -377,15 +344,6 @@ function FeedSettingsSheet({
                     setNeighborhoodId(neighborhood?.id || '');
                     setCity(neighborhood ? [neighborhood.city] : []);
                   }}
-                />
-              ) : null}
-              {panel === 'move' ? (
-                <MoveInStep
-                  compact
-                  value={moveDate}
-                  flexibilityMonths={moveFlexibility}
-                  onChange={setMoveDate}
-                  onFlexibilityChange={setMoveFlexibility}
                 />
               ) : null}
               {panel === 'age' ? (
