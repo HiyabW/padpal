@@ -544,6 +544,7 @@ function ProfileSettingsSheet({
   const [appearance, setAppearance] = useState(readStoredTheme);
   const [appearanceError, setAppearanceError] = useState('');
   const [settingsQuery, setSettingsQuery] = useState('');
+  const [settingsMotion, setSettingsMotion] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const editorBackTimerRef = useRef<number | null>(null);
   const enterFrameRef = useRef<number | null>(null);
@@ -582,50 +583,54 @@ function ProfileSettingsSheet({
     if (open) {
       const arriving = !wasOpenRef.current;
       wasOpenRef.current = true;
-      if (editorBackTimerRef.current != null) {
-        window.clearTimeout(editorBackTimerRef.current);
-        editorBackTimerRef.current = null;
-      }
-      const coverImmediately =
-        entrance === 'immediate' && (arriving || coveredFromUrlRef.current);
-      if (coverImmediately) coveredFromUrlRef.current = true;
-      setRendered(true);
-      const startPanel = (initialPanel as Panel) || 'menu';
-      setBusy(false);
-      setPassword('');
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setDeleteConfirm(false);
-      setSettingsQuery('');
-      setSavingProvider(null);
-      setDraftHandles({ instagram: '', twitter: '', tiktok: '' });
-      setHandleStatus({ instagram: 'idle', twitter: 'idle', tiktok: 'idle' });
-      setStatus(null);
+      // A parent re-render while the sheet is open (the theme toggle)
+      // must not replay the slide or clear the search.
+      if (arriving) {
+        if (editorBackTimerRef.current != null) {
+          window.clearTimeout(editorBackTimerRef.current);
+          editorBackTimerRef.current = null;
+        }
+        const coverImmediately = entrance === 'immediate';
+        if (coverImmediately) coveredFromUrlRef.current = true;
+        setRendered(true);
+        const startPanel = (initialPanel as Panel) || 'menu';
+        setBusy(false);
+        setPassword('');
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setDeleteConfirm(false);
+        setSettingsQuery('');
+        setSettingsMotion(false);
+        setSavingProvider(null);
+        setDraftHandles({ instagram: '', twitter: '', tiktok: '' });
+        setHandleStatus({ instagram: 'idle', twitter: 'idle', tiktok: 'idle' });
+        setStatus(null);
 
-      if (startPanel === 'socials') {
-        setPanel('socials');
-        setEditorEntered(false);
-        setMenuInstant(coverImmediately);
-        setMenuEntered(coverImmediately);
-        if (!coverImmediately) {
-          scheduleEntered(() => setMenuEntered(true));
-        }
-      } else if (startPanel !== 'menu') {
-        setPanel(startPanel);
-        setMenuEntered(false);
-        setMenuInstant(false);
-        setEditorEntered(coverImmediately);
-        if (!coverImmediately) {
-          scheduleEntered(() => setEditorEntered(true));
-        }
-      } else {
-        setPanel('menu');
-        setEditorEntered(false);
-        setMenuInstant(coverImmediately);
-        setMenuEntered(coverImmediately);
-        if (!coverImmediately) {
-          scheduleEntered(() => setMenuEntered(true));
+        if (startPanel === 'socials') {
+          setPanel('socials');
+          setEditorEntered(false);
+          setMenuInstant(coverImmediately);
+          setMenuEntered(coverImmediately);
+          if (!coverImmediately) {
+            scheduleEntered(() => setMenuEntered(true));
+          }
+        } else if (startPanel !== 'menu') {
+          setPanel(startPanel);
+          setMenuEntered(false);
+          setMenuInstant(false);
+          setEditorEntered(coverImmediately);
+          if (!coverImmediately) {
+            scheduleEntered(() => setEditorEntered(true));
+          }
+        } else {
+          setPanel('menu');
+          setEditorEntered(false);
+          setMenuInstant(coverImmediately);
+          setMenuEntered(coverImmediately);
+          if (!coverImmediately) {
+            scheduleEntered(() => setMenuEntered(true));
+          }
         }
       }
 
@@ -636,10 +641,6 @@ function ProfileSettingsSheet({
       };
       window.addEventListener('keydown', onKeyDown);
       return () => {
-        if (enterFrameRef.current != null) {
-          window.cancelAnimationFrame(enterFrameRef.current);
-          enterFrameRef.current = null;
-        }
         window.removeEventListener('keydown', onKeyDown);
         document.body.style.overflow = previousOverflow;
       };
@@ -648,6 +649,10 @@ function ProfileSettingsSheet({
     if (!wasOpenRef.current) return undefined;
     wasOpenRef.current = false;
     coveredFromUrlRef.current = false;
+    if (enterFrameRef.current != null) {
+      window.cancelAnimationFrame(enterFrameRef.current);
+      enterFrameRef.current = null;
+    }
     setMenuEntered(false);
     setEditorEntered(false);
     setMenuInstant(false);
@@ -662,6 +667,7 @@ function ProfileSettingsSheet({
       setConfirmPassword('');
       setDeleteConfirm(false);
       setSettingsQuery('');
+      setSettingsMotion(false);
     }, SHEET_MOTION_MS);
     return () => window.clearTimeout(timer);
     // onClose is read via ref so parent re-renders after save do not remount this panel.
@@ -1534,11 +1540,22 @@ function ProfileSettingsSheet({
             <div className="pp-profile-settings__search">
               <ChatListSearch
                 value={settingsQuery}
-                onChange={setSettingsQuery}
+                onChange={(value) => {
+                  setSettingsMotion(true);
+                  setSettingsQuery(value);
+                }}
                 placeholder="Search"
                 label="Search settings"
               />
             </div>
+            <div
+              className={
+                settingsMotion
+                  ? 'pp-profile-settings__results pp-profile-settings__results--in'
+                  : 'pp-profile-settings__results'
+              }
+              key={settingsQuery.trim().toLowerCase()}
+            >
             {showPinterestSpotlight ? (
               <button
                 type="button"
@@ -1747,6 +1764,7 @@ function ProfileSettingsSheet({
                 {`No settings for “${settingsQuery.trim()}”.`}
               </p>
             ) : null}
+            </div>
 
             {deleteConfirm ? (
               <div className="pp-profile-settings__confirm">

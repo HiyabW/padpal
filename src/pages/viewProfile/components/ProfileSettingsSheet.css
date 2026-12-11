@@ -48,7 +48,10 @@
   max-height: 100%;
   border-radius: 0;
   transform: translateX(100%);
-  transition: transform var(--pp-motion-sheet-duration) var(--pp-motion-sheet-ease);
+  transition:
+    transform var(--pp-motion-sheet-duration) var(--pp-motion-sheet-ease),
+    background-color var(--pp-motion-fade-duration) var(--pp-motion-fade-ease),
+    color var(--pp-motion-fade-duration) var(--pp-motion-fade-ease);
 }
 
 .pp-profile-settings.is-menu-entered .pp-profile-settings__sheet--menu {
@@ -66,7 +69,10 @@
   border-top-right-radius: var(--pp-radius-lg);
   padding-bottom: var(--pp-safe-bottom);
   transform: translateY(100%);
-  transition: transform var(--pp-motion-sheet-duration) var(--pp-motion-sheet-ease);
+  transition:
+    transform var(--pp-motion-sheet-duration) var(--pp-motion-sheet-ease),
+    background-color var(--pp-motion-fade-duration) var(--pp-motion-fade-ease),
+    color var(--pp-motion-fade-duration) var(--pp-motion-fade-ease);
 }
 
 .pp-profile-settings.is-editor-entered .pp-profile-settings__sheet--editor {
@@ -128,6 +134,19 @@
   background: var(--pp-color-bg-app);
 }
 
+.pp-profile-settings__results--in {
+  animation: pp-settings-results-in var(--pp-motion-fade-duration) var(--pp-motion-fade-ease);
+}
+
+@keyframes pp-settings-results-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .pp-profile-settings__empty {
   margin: var(--pp-space-6) var(--pp-space-5);
   text-align: center;
@@ -186,6 +205,9 @@
   color: var(--pp-color-text-primary);
   font-family: var(--pp-font-body);
   cursor: pointer;
+  transition:
+    background-color var(--pp-motion-fade-duration) var(--pp-motion-fade-ease),
+    color var(--pp-motion-fade-duration) var(--pp-motion-fade-ease);
 }
 
 .pp-profile-settings__section-list .pp-profile-settings__row:last-child {
@@ -791,8 +813,11 @@
 @media (prefers-reduced-motion: reduce) {
   .pp-profile-settings__backdrop,
   .pp-profile-settings__sheet--menu,
-  .pp-profile-settings__sheet--editor {
+  .pp-profile-settings__sheet--editor,
+  .pp-profile-settings__results--in,
+  .pp-profile-settings__row {
     transition: none;
+    animation: none;
   }
 
   .pp-profile-settings__sheet--menu,
