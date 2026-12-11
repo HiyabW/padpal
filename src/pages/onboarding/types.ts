@@ -12,7 +12,6 @@ export type OnboardingField =
   | 'gender'
   | 'genderPreferences'
   | 'username'
-  | 'phone'
   | 'phoneVerify'
   | 'funPrompt';
 
@@ -53,7 +52,6 @@ export type OnboardingStepKind =
   | 'gender'
   | 'genderPreferences'
   | 'username'
-  | 'phone'
   | 'phoneVerify'
   | 'funPrompt';
 

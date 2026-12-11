@@ -18,7 +18,6 @@ import {
   MIN_ONBOARDING_PHOTOS,
   ONBOARDING_STEPS,
   ageFromBirthday,
-  isValidPhone,
   isValidPhoneCode,
   isValidUsername,
 } from './steps';
@@ -28,13 +27,13 @@ import { isFutureMoveInDate } from './steps/datePillHelpers';
 import GenderPrefsStep from './steps/GenderPrefsStep';
 import GenderStep from './steps/GenderStep';
 import MoveInStep from './steps/MoveInStep';
-import PhoneStep from './steps/PhoneStep';
 import PhoneVerifyStep from './steps/PhoneVerifyStep';
 import PhotosStep from './steps/PhotosStep';
 import PromptStep from './steps/PromptStep';
 import RangeStep from './steps/RangeStep';
 import UsernameStep from './steps/UsernameStep';
 import { markFeedIntroPending } from '../feed/components/feedIntroStorage';
+import { consumeSignupOtpHandoff } from '../signIn/signupOtpHandoff';
 import {
   checkUsernameAvailable,
   sendPhoneCode,
@@ -62,14 +61,6 @@ const INITIAL_ANSWERS: OnboardingAnswers = {
   funPromptAnswers: {},
 };
 
-function advancePastPhoneVerify(fromIndex: number): number {
-  const verifyIndex = ONBOARDING_STEPS.findIndex((entry) => entry.kind === 'phoneVerify');
-  if (verifyIndex >= 0 && fromIndex <= verifyIndex) {
-    return verifyIndex + 1;
-  }
-  return fromIndex + 1;
-}
-
 const RESEND_COOLDOWN_SEC = 30;
 
 /**
@@ -94,12 +85,12 @@ function Onboarding() {
     useState<OnboardingStepDirection>('forward');
   const [answers, setAnswers] = useState<OnboardingAnswers>(INITIAL_ANSWERS);
   const [usernameError, setUsernameError] = useState('');
-  const [phoneError, setPhoneError] = useState('');
   const [phoneCodeError, setPhoneCodeError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(0);
+  const [otpKickoffDone, setOtpKickoffDone] = useState(previewMode);
   const [promptCatalog, setPromptCatalog] = useState<PromptCatalogEntry[]>(
     FALLBACK_PROMPT_CATALOG
   );
@@ -117,6 +108,26 @@ function Onboarding() {
   }, [loading, user, navigate, previewMode]);
 
   useEffect(() => {
+    if (previewMode) return;
+
+    const handoff = consumeSignupOtpHandoff();
+    if (handoff) {
+      const phone = String(handoff.phone || '').replace(/\D/g, '');
+      setAnswers((prev) => ({
+        ...prev,
+        phone: phone || prev.phone,
+      }));
+      if (handoff.otpPreSent) {
+        setResendSeconds(RESEND_COOLDOWN_SEC);
+      }
+      if (handoff.otpSendError) {
+        setPhoneCodeError(handoff.otpSendError);
+      }
+      setOtpKickoffDone(true);
+    }
+  }, [previewMode]);
+
+  useEffect(() => {
     if (user?.phone && !answers.phone) {
       const phone = String(user.phone).replace(/\D/g, '');
       const verified = Boolean(user.phoneVerifiedAt);
@@ -126,8 +137,51 @@ function Onboarding() {
         phoneVerified: verified,
         verifiedPhone: verified ? phone : '',
       }));
+      if (verified) {
+        setStepIndex((index) => {
+          const verifyIndex = ONBOARDING_STEPS.findIndex(
+            (entry) => entry.kind === 'phoneVerify'
+          );
+          return verifyIndex === 0 ? 1 : index;
+        });
+        setOtpKickoffDone(true);
+      }
     }
   }, [user, answers.phone]);
+
+  useEffect(() => {
+    if (previewMode || otpKickoffDone || !answers.phone) return;
+    if (answers.phoneVerified || user?.phoneVerifiedAt) {
+      setOtpKickoffDone(true);
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        await sendPhoneCode(answers.phone);
+        if (!cancelled) setResendSeconds(RESEND_COOLDOWN_SEC);
+      } catch (error) {
+        if (!cancelled) {
+          setPhoneCodeError(
+            error instanceof Error ? error.message : 'Could not send verification code'
+          );
+        }
+      } finally {
+        if (!cancelled) setOtpKickoffDone(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    answers.phone,
+    answers.phoneVerified,
+    otpKickoffDone,
+    previewMode,
+    user?.phoneVerifiedAt,
+  ]);
 
   useEffect(() => {
     if (resendSeconds <= 0) return undefined;
@@ -200,8 +254,6 @@ function Onboarding() {
         );
       case 'username':
         return isValidUsername(answers.username);
-      case 'phone':
-        return isValidPhone(answers.phone);
       case 'phoneVerify':
         return isValidPhoneCode(answers.phoneCode) || answers.phoneVerified;
       case 'funPrompt':
@@ -250,40 +302,6 @@ function Onboarding() {
       } finally {
         setSubmitting(false);
       }
-    }
-
-    if (step.kind === 'phone') {
-      if (!isValidPhone(answers.phone)) {
-        setPhoneError('Enter a valid 10-digit phone number.');
-        return;
-      }
-
-      const alreadyVerified =
-        answers.phoneVerified && answers.verifiedPhone === answers.phone;
-      if (alreadyVerified) {
-        setStepIndex((index) => advancePastPhoneVerify(index));
-        return;
-      }
-
-      setSubmitting(true);
-      setPhoneError('');
-      try {
-        await startPhoneVerification(answers.phone);
-        setAnswers((prev) => ({
-          ...prev,
-          phoneCode: '',
-          phoneVerified: false,
-          verifiedPhone: '',
-        }));
-        setStepIndex((index) => index + 1);
-      } catch (error) {
-        setPhoneError(
-          error instanceof Error ? error.message : 'Could not send verification code'
-        );
-      } finally {
-        setSubmitting(false);
-      }
-      return;
     }
 
     if (step.kind === 'phoneVerify') {
@@ -492,27 +510,6 @@ function Onboarding() {
           onChange={(username) => {
             setUsernameError('');
             setAnswers((prev) => ({ ...prev, username }));
-          }}
-        />
-      ) : null}
-
-      {step.kind === 'phone' ? (
-        <PhoneStep
-          value={answers.phone}
-          error={phoneError}
-          onChange={(phone) => {
-            setPhoneError('');
-            setAnswers((prev) => {
-              const stillVerified =
-                prev.phoneVerified && prev.verifiedPhone === phone;
-              return {
-                ...prev,
-                phone,
-                phoneCode: stillVerified ? prev.phoneCode : '',
-                phoneVerified: stillVerified,
-                verifiedPhone: stillVerified ? prev.verifiedPhone : '',
-              };
-            });
           }}
         />
       ) : null}

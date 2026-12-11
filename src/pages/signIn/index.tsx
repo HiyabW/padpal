@@ -1,10 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, type AuthUser } from '../../context/AuthContext';
 import { apiFetch } from '../../api/client';
+import { sendPhoneCode } from '../onboarding/submit';
 import AuthForm, { type AuthSubmitPayload } from './components/AuthForm';
 import LandingHero from './components/LandingHero';
+import { writeSignupOtpHandoff } from './signupOtpHandoff';
 import './styles.css';
+
+function needsOnboarding(user: AuthUser | null) {
+  if (!user) return false;
+  if (user.isOnboarded) return false;
+  return !user.gender;
+}
 
 function SignIn() {
   const navigate = useNavigate();
@@ -15,9 +23,8 @@ function SignIn() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!loading && user) {
-      navigate('/feed', { replace: true });
-    }
+    if (loading || !user) return;
+    navigate(needsOnboarding(user) ? '/survey' : '/feed', { replace: true });
   }, [loading, user, navigate]);
 
   const openSignUp = () => {
@@ -100,6 +107,20 @@ function SignIn() {
       .then(async (data) => {
         if (data?.id) {
           await refreshUser();
+
+          let otpPreSent = false;
+          let otpSendError = '';
+          try {
+            await sendPhoneCode(phone);
+            otpPreSent = true;
+          } catch (sendError) {
+            otpSendError =
+              sendError instanceof Error
+                ? sendError.message
+                : 'Could not send verification code';
+          }
+
+          writeSignupOtpHandoff({ phone, otpPreSent, otpSendError });
           navigate('/survey', { replace: true });
         } else {
           setError(data?.error?.message || 'Sign up failed');

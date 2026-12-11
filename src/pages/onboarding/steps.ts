@@ -1,28 +1,21 @@
 import type { OnboardingStep } from './types';
 
 /**
- * Slim onboarding order (KAN-11, reorder KAN-58).
- * Identity first (username, phone), then preference steps.
- * Birthday / gender / city have mockups; remaining steps share the same chrome.
+ * Slim onboarding order (KAN-11, KAN-58, KAN-150).
+ * Phone OTP first (number collected at signup), then username, then prefs.
  */
 export const ONBOARDING_STEPS: OnboardingStep[] = [
+  {
+    id: 'phoneVerify',
+    kind: 'phoneVerify',
+    title: 'Verify your phone',
+    subtitle: 'We texted a 6-digit code to the number from signup.',
+  },
   {
     id: 'username',
     kind: 'username',
     title: 'Pick a username',
     subtitle: 'This is how other PadPals will find you.',
-  },
-  {
-    id: 'phone',
-    kind: 'phone',
-    title: "What's your phone number?",
-    subtitle: 'Used later for SMS invites — never shown publicly.',
-  },
-  {
-    id: 'phoneVerify',
-    kind: 'phoneVerify',
-    title: 'Enter the code we texted you',
-    subtitle: 'Check your SMS for a 6-digit verification code.',
   },
   {
     id: 'age',

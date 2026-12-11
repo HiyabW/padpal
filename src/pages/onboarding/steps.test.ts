@@ -9,17 +9,16 @@ import { buildSlimSurveyPayload } from './submit';
 import type { OnboardingAnswers } from './types';
 
 describe('slim onboarding steps (KAN-11 / KAN-67 / KAN-123 / KAN-125)', () => {
-  test('defines twelve steps with unique ids including move-in + photos', () => {
-    expect(ONBOARDING_STEPS).toHaveLength(12);
+  test('defines eleven steps with unique ids including move-in + photos', () => {
+    expect(ONBOARDING_STEPS).toHaveLength(11);
     const ids = ONBOARDING_STEPS.map((step) => step.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test('orders identity → birthday/move-in → prefs → photos → any fun prompt', () => {
+  test('orders phone verify first → username → birthday/move-in → prefs → photos', () => {
     expect(ONBOARDING_STEPS.map((step) => step.id)).toEqual([
-      'username',
-      'phone',
       'phoneVerify',
+      'username',
       'age',
       'moveIn',
       'agePreferences',

@@ -8,6 +8,8 @@ type PasswordToggleProps = {
   onToggle: () => void;
 };
 
+type LoginMethod = 'phone' | 'username';
+
 function PasswordToggle({ visible, onToggle }: PasswordToggleProps) {
   return (
     <button
@@ -76,7 +78,9 @@ function AuthForm({
   onSubmit,
 }: AuthFormProps) {
   const [name, setName] = useState('');
-  const [login, setLogin] = useState('');
+  const [loginMethod, setLoginMethod] = useState<LoginMethod>('phone');
+  const [username, setUsername] = useState('');
+  const [loginPhone, setLoginPhone] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -89,8 +93,19 @@ function AuthForm({
     let valid = true;
 
     if (isSignIn) {
-      if (!login.trim()) {
-        setLoginError('Enter your username or phone number.');
+      if (loginMethod === 'phone') {
+        if (!isValidPhone(loginPhone)) {
+          setLoginError(
+            /[-’/`~!#*$@_%+=.,^&(){}[\]|;:”<>?\\]/g.test(loginPhone)
+              ? 'Please only include numbers.'
+              : 'Please enter a valid phone number.'
+          );
+          valid = false;
+        } else {
+          setLoginError('');
+        }
+      } else if (!username.trim()) {
+        setLoginError('Enter your username.');
         valid = false;
       } else {
         setLoginError('');
@@ -130,11 +145,15 @@ function AuthForm({
 
     if (!valid) return;
 
-    onSubmit({ name, password, phone, login: login.trim(), isSignIn });
+    const login =
+      loginMethod === 'phone' ? loginPhone.trim() : username.trim().replace(/^@/, '');
+
+    onSubmit({ name, password, phone, login, isSignIn });
   };
 
   const canSubmit = isSignIn
-    ? login.trim().length > 0 && password.length > 0
+    ? password.length > 0 &&
+      (loginMethod === 'phone' ? loginPhone.length > 0 : username.trim().length > 0)
     : name.length > 0 && password.length > 0 && phone.length > 0;
 
   return (
@@ -157,7 +176,7 @@ function AuthForm({
         </h1>
         <p className="pp-sign-in-form__subtitle">
           {isSignIn
-            ? 'Enter your username or phone number and password to continue.'
+            ? 'Use your phone number or username to continue.'
             : 'Create your account to get started.'}
         </p>
 
@@ -176,17 +195,72 @@ function AuthForm({
           noValidate
         >
           {isSignIn ? (
-            <FormField id="login" label="Username or phone" error={loginError}>
-              <TextInput
-                id="login"
-                name="login"
-                value={login}
-                onChange={(e) => setLogin(e.target.value)}
-                placeholder="username or 6619772543"
-                autoComplete="username"
-                error={Boolean(loginError)}
-              />
-            </FormField>
+            <>
+              <div
+                className="pp-sign-in-form__segments"
+                role="tablist"
+                aria-label="Log in with"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={loginMethod === 'phone'}
+                  className={`pp-sign-in-form__segment${
+                    loginMethod === 'phone' ? ' pp-sign-in-form__segment--active' : ''
+                  }`}
+                  onClick={() => {
+                    setLoginMethod('phone');
+                    setLoginError('');
+                  }}
+                >
+                  Phone
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={loginMethod === 'username'}
+                  className={`pp-sign-in-form__segment${
+                    loginMethod === 'username' ? ' pp-sign-in-form__segment--active' : ''
+                  }`}
+                  onClick={() => {
+                    setLoginMethod('username');
+                    setLoginError('');
+                  }}
+                >
+                  Username
+                </button>
+              </div>
+
+              {loginMethod === 'phone' ? (
+                <FormField id="login-phone" label="Phone number" error={loginError}>
+                  <TextInput
+                    id="login-phone"
+                    name="login-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    value={loginPhone}
+                    onChange={(e) =>
+                      setLoginPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                    }
+                    placeholder="6619772543"
+                    autoComplete="tel"
+                    error={Boolean(loginError)}
+                  />
+                </FormField>
+              ) : (
+                <FormField id="login-username" label="Username" error={loginError}>
+                  <TextInput
+                    id="login-username"
+                    name="login-username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="yourname"
+                    autoComplete="username"
+                    error={Boolean(loginError)}
+                  />
+                </FormField>
+              )}
+            </>
           ) : (
             <>
               <FormField id="name" label="First Name" error={nameError}>
@@ -211,8 +285,11 @@ function AuthForm({
                   id="phone"
                   name="phone"
                   type="tel"
+                  inputMode="numeric"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) =>
+                    setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                  }
                   placeholder="6619772543"
                   autoComplete="tel"
                   error={Boolean(phoneError)}
