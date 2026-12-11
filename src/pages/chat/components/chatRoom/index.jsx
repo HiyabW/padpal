@@ -1,6 +1,6 @@
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
-import React, { useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
 import "./styles.css";
 import MuiDivider from "@mui/material/Divider";
 import styled from "@mui/material/styles/styled";
@@ -11,6 +11,8 @@ import Cookies from "js-cookie";
 import { apiFetch } from "../../../../utils/apiFetch";
 import Settings from "./components/settings";
 import Tooltip from "@mui/material/Tooltip";
+
+const NEAR_BOTTOM_PX = 96;
 
 const Divider = styled(MuiDivider)(({ theme }) => ({
   marginTop: "1rem",
@@ -24,8 +26,18 @@ const Divider = styled(MuiDivider)(({ theme }) => ({
 const ChatRoom = ({ user, justSent, setJustSent }) => {
   const [currMessage, setCurrMessage] = React.useState("");
   const currDate = useRef(null);
-  let index = -1;
+  const messagesRef = useRef(null);
+  const previousUserIdRef = useRef(null);
+  const pinToBottomRef = useRef(true);
+  const forceScrollRef = useRef(true);
+  const preferSmoothScrollRef = useRef(false);
   const regExp = /[a-zA-Z]/g;
+
+  // Render oldest → newest so the latest bubble sits above the composer.
+  const messageEntries = Object.entries(user.SortedMessages || {}).sort(
+    (a, b) => new Date(a[1]?.date).getTime() - new Date(b[1]?.date).getTime()
+  );
+  const messageCount = messageEntries.length;
 
   /**** Util functions -- mainly pertaining to date *****/
 
@@ -76,8 +88,9 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
     const day = date.getDate().toString().padStart(2, "0"); // add leading zero if needed
     const year = date.getFullYear();
 
-    const formattedDate = `${fullMonth} ${day}${today.getFullYear() !== year ? `, ${year}` : ""
-      }`;
+    const formattedDate = `${fullMonth} ${day}${
+      today.getFullYear() !== year ? `, ${year}` : ""
+    }`;
     return formattedDate;
   }
 
@@ -94,6 +107,7 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
   }
 
   function isOverAnHourApart(date1, date2) {
+    if (!date1 || !date2) return true;
     // Get the difference in milliseconds
     const diff = Math.abs(date1.getTime() - date2.getTime());
 
@@ -104,76 +118,81 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
     return hoursDiff > 1;
   }
 
+  function isNearBottom(container) {
+    if (!container) return true;
+    return (
+      container.scrollHeight - container.scrollTop - container.clientHeight <=
+      NEAR_BOTTOM_PX
+    );
+  }
+
+  function scrollMessagesToBottom(behavior = "auto") {
+    const container = messagesRef.current;
+    if (!container) return;
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior,
+    });
+  }
+
   /*********************************************************/
+
+  useEffect(() => {
+    if (previousUserIdRef.current !== user.id) {
+      previousUserIdRef.current = user.id;
+      currDate.current = null;
+      pinToBottomRef.current = true;
+      forceScrollRef.current = true;
+      preferSmoothScrollRef.current = false;
+    }
+  }, [user.id]);
+
+  useLayoutEffect(() => {
+    if (!forceScrollRef.current && !pinToBottomRef.current) {
+      return;
+    }
+
+    // Instant jump when opening a thread; smooth push-up for new messages.
+    const behavior =
+      forceScrollRef.current && !preferSmoothScrollRef.current
+        ? "auto"
+        : "smooth";
+
+    scrollMessagesToBottom(behavior);
+    forceScrollRef.current = false;
+    preferSmoothScrollRef.current = false;
+    pinToBottomRef.current = true;
+  }, [user.id, messageCount, justSent]);
+
+  function handleMessagesScroll() {
+    pinToBottomRef.current = isNearBottom(messagesRef.current);
+  }
 
   function handleInput(e) {
     setCurrMessage(e.target.value);
   }
 
-  function createAndAddMessage(
-    message,
-    outgoingOrIncoming,
-    date,
-    isLastItem = false,
-    previousMessage,
-    previousMessageDate
-  ) {
-    // first figure out if enough time has passed to add date
-    let dateIfOverHourApart = null;
-
-    if (!currDate.current) {
-      currDate.current = date;
-    }
-    console.log(
-      message,
-      date,
-      outgoingOrIncoming,
-      currDate.current,
-      isOverAnHourApart(new Date(currDate.current), date),
-      isLastItem
-    );
-    if (
-      currDate.current &&
-      (isOverAnHourApart(new Date(currDate.current), date) || isLastItem)
-    ) {
-      if (isLastItem || previousMessageDate === undefined) {
-        dateIfOverHourApart = date;
-      } else {
-        dateIfOverHourApart = previousMessageDate;
-        console.log(
-          "previousMessageDATE CHOSEN: ",
-          message,
-          previousMessage,
-          previousMessageDate
-        );
-      }
-
-      currDate.current = date;
-    }
+  function createAndAddMessage(message, outgoingOrIncoming, date) {
     let dateObj = null;
-    if (dateIfOverHourApart) {
-      let dateTime = null;
-      let dateDay = isTodayOrYesterday(dateIfOverHourApart);
+
+    if (!currDate.current || isOverAnHourApart(currDate.current, date)) {
+      let dateDay = isTodayOrYesterday(date);
       if (dateDay === "Neither") {
-        dateDay = getDay(dateIfOverHourApart);
+        dateDay = getDay(date);
       }
-      dateTime = getFormattedTime(dateIfOverHourApart);
-
-      // then create and return message box
-
       dateObj = (
         <Box className="date">
           <p>
-            {dateDay} {dateTime}
+            {dateDay} {getFormattedTime(date)}
           </p>
         </Box>
       );
-
+      currDate.current = date;
     }
 
     return (
       <>
-        {!isLastItem && dateObj}
+        {dateObj}
         <Tooltip
           title={date.toLocaleTimeString("en-US", {
             hour: "numeric",
@@ -184,16 +203,21 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
             outgoingOrIncoming === "outgoing" ? "right-start" : "left-start"
           }
         >
-          <Box className={`message ${outgoingOrIncoming} ${regExp.test(message) ? '' : 'isEmpty'}`}>
+          <Box
+            className={`message ${outgoingOrIncoming} ${
+              regExp.test(message) ? "" : "isEmpty"
+            }`}
+          >
             <p>{message}</p>
           </Box>
         </Tooltip>
-        {isLastItem && dateObj}
       </>
     );
   }
 
   function sendMessage() {
+    if (!currMessage.trim()) return;
+
     const today = new Date();
     apiFetch("/chat/sendMessage", {
       method: "POST",
@@ -205,6 +229,10 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
     })
       .then((response) => response.json())
       .then(() => {
+        // Own sends always pin and animate the list up to the new bubble.
+        pinToBottomRef.current = true;
+        forceScrollRef.current = true;
+        preferSmoothScrollRef.current = true;
         setJustSent(currMessage);
         setCurrMessage("");
       })
@@ -229,39 +257,30 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
       </Box>
       <Divider></Divider>
 
-      <Box className="messages">
-        {Object.entries(user.SortedMessages).map(([key, value]) => {
-          let date = new Date(user.SortedMessages[key]["date"]);
-          const isLastItem =
-            Object.keys(user.SortedMessages)[
-              Object.keys(user.SortedMessages).length - 1
-            ] === key
-              ? true
-              : false;
+      <Box
+        className="messages"
+        ref={messagesRef}
+        onScroll={handleMessagesScroll}
+      >
+        {messageEntries.map(([key, value], entryIndex) => {
+          const date = new Date(value["date"]);
 
-          const isFirstItem =
-            Object.keys(user.SortedMessages)[0] === key ? true : false;
-
-          if (isFirstItem) {
-            currDate.current = date;
+          if (entryIndex === 0) {
+            currDate.current = null;
           }
 
-          const previousMessage = user.SortedMessages[index];
-          const previousMessageDate = new Date(previousMessage?.date);
-          index += 1;
-          return createAndAddMessage(
-            value.message,
-            Cookies.get("id") === user.SortedMessages[key]["from"]
-              ? "outgoing"
-              : "incoming",
-            date,
-            isLastItem,
-            previousMessage?.message,
-            previousMessageDate
+          return (
+            <React.Fragment key={key}>
+              {createAndAddMessage(
+                value.message,
+                Cookies.get("id") === value["from"] ? "outgoing" : "incoming",
+                date
+              )}
+            </React.Fragment>
           );
         })}
         {justSent &&
-          (Object.entries(user.SortedMessages).length === 0
+          (messageCount === 0
             ? true
             : isOverAnHourApart(currDate.current, new Date())) && (
             <Box className="date">
@@ -270,119 +289,68 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
           )}
         {justSent && (
           <Box
-            className={`outgoing`}
+            className="message outgoing"
             sx={{
-              backgroundColor: "var(--theme-dark-background-color-2)",
-              marginBottom: "0.8rem",
-              borderRadius: "1rem",
-              paddingTop: "0.7rem",
-              width: "fit-content",
-              maxWidth: "70%",
-              paddingLeft: "1.2rem",
-              paddingRight: "1.2rem",
+              backgroundColor: "var(--color-brand)",
             }}
           >
             <p>{justSent}</p>
           </Box>
         )}
+      </Box>
 
-        {/* <Box className="date">
-          <p>Today 1:26pm</p>
-        </Box>
-        <Box className="message incoming first">
-          <p>hey</p>
-        </Box>
-        <Box className="message incoming">
-          <p>whats up?</p>
-        </Box>
-
-        <Box className="date">
-          <p>Today 8:43pm</p>
-        </Box>
-
-        <Box className="message outgoing">
-          <p>
-            heyyy nothing much! I saw your profile and you seem like you'd have
-            a lot in common with me, I was wondering if you found a roommate
-            yet?
-          </p>
-        </Box>
-        <Box className="message outgoing">
-          <p>
-            there's an open house for an apartment in el segundo if youre down
-            to go!
-          </p>
-        </Box>
-
-        <Box className="message incoming">
-          <p>
-            aww wait yeah that sounds so fun! where are you at rn? wanna
-            carpool?
-          </p>
-        </Box>
-
-        <Box className="date">
-          <p>Today 1:26pm</p>
-        </Box>
-        <Box className="message incoming">
-          <p>hii did you still wanna carpool</p>
-        </Box>
-        <Box className="message incoming">
-          <p>
-            just lmk whenever you have time, lorem ipsum blah blah placeholder
-            text lorem ipsum blah blah placeholder text lorem ipsum blah blah
-            placeholder text lorem ipsum blah blah placeholder text
-          </p>
-        </Box> */}
-
-        {/* Message input box at bottom */}
-        <Box className="messageInputBox">
-          <TextField
-            className="messageInput"
-            id="outlined-basic"
-            label="Message"
-            value={currMessage}
-            variant="outlined"
-            onChange={handleInput}
-            sx={{
-              // Root class for the input field
-              "& .MuiOutlinedInput-root": {
-                color: "var(--color-text-on-dark)",
-                fontFamily: "var(--font-ui)",
-                fontSize: "var(--text-md)",
-                fontWeight: 600,
-                backgroundColor: "var(--color-bg-inverse)",
-                borderRadius: "1rem",
-                // Class for the border around the input field
-                "& .MuiOutlinedInput-notchedOutline": {
-                  borderColor: "var(--color-border)",
-                  borderWidth: "1px",
-                },
+      <Box className="messageInputBox">
+        <TextField
+          className="messageInput"
+          id="outlined-basic"
+          label="Message"
+          value={currMessage}
+          variant="outlined"
+          onChange={handleInput}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              sendMessage();
+            }
+          }}
+          sx={{
+            // Root class for the input field
+            "& .MuiOutlinedInput-root": {
+              color: "var(--color-text-on-dark)",
+              fontFamily: "var(--font-ui)",
+              fontSize: "var(--text-md)",
+              fontWeight: 600,
+              backgroundColor: "var(--color-bg-inverse)",
+              borderRadius: "1rem",
+              // Class for the border around the input field
+              "& .MuiOutlinedInput-notchedOutline": {
+                borderColor: "var(--color-border)",
+                borderWidth: "1px",
               },
-              // Class for the label of the input field
-              "& .MuiInputLabel-outlined": {
-                color: "var(--color-text-on-dark)",
-                fontFamily: "var(--font-ui)",
-                fontWeight: 600,
-              },
-            }}
-            slotProps={{
-              input: {
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      aria-label="Send message"
-                      onClick={sendMessage}
-                      sx={{ zIndex: 5, backgroundColor: "var(--color-brand)" }}
-                    >
-                      <SendIcon />
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
-        </Box>
+            },
+            // Class for the label of the input field
+            "& .MuiInputLabel-outlined": {
+              color: "var(--color-text-on-dark)",
+              fontFamily: "var(--font-ui)",
+              fontWeight: 600,
+            },
+          }}
+          slotProps={{
+            input: {
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    aria-label="Send message"
+                    onClick={sendMessage}
+                    sx={{ zIndex: 5, backgroundColor: "var(--color-brand)" }}
+                  >
+                    <SendIcon />
+                  </IconButton>
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
       </Box>
     </Box>
   );
