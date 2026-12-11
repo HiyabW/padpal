@@ -123,18 +123,20 @@ function SignIn() {
       className={`pp-sign-in pp-viewport-lock${isLoading ? ' pp-sign-in--loading' : ''}`}
     >
       <div className="pp-sign-in__shell">
-        {phase === 'landing' ? (
-          <LandingHero onSignUp={openSignUp} onLogIn={openLogIn} />
-        ) : (
-          <AuthForm
-            isSignIn={isSignIn}
-            isLoading={isLoading}
-            error={error}
-            onBack={backToLanding}
-            onToggleMode={toggleAuthMode}
-            onSubmit={handleAuthSubmit}
-          />
-        )}
+        <div key={phase} className="pp-sign-in__phase">
+          {phase === 'landing' ? (
+            <LandingHero onSignUp={openSignUp} onLogIn={openLogIn} />
+          ) : (
+            <AuthForm
+              isSignIn={isSignIn}
+              isLoading={isLoading}
+              error={error}
+              onBack={backToLanding}
+              onToggleMode={toggleAuthMode}
+              onSubmit={handleAuthSubmit}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
