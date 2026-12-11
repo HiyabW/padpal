@@ -148,6 +148,10 @@ const Feed = () => {
   }, []);
 
   useEffect(() => {
+    setVerifiedOnly(authUser?.verifiedOnly === true);
+  }, [authUser?.verifiedOnly]);
+
+  useEffect(() => {
     if (previewMode) {
       if (searchParams.get("coach") === "1") {
         setIntroOpen(true);
