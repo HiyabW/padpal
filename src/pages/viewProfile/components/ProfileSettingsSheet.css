@@ -166,6 +166,12 @@
   border-bottom: 1px solid var(--pp-color-hairline);
 }
 
+.pp-profile-settings__row--disabled {
+  opacity: var(--pp-opacity-disabled);
+  cursor: default;
+  pointer-events: none;
+}
+
 .pp-profile-settings__row {
   width: 100%;
   display: flex;
@@ -749,6 +755,13 @@
   background: #f5f5f5;
   color: #111;
   border-color: #f5f5f5;
+}
+
+.pp-profile-settings__social-action--primary:disabled {
+  background: rgba(245, 245, 245, 0.28);
+  color: rgba(255, 255, 255, 0.45);
+  border-color: transparent;
+  opacity: 1;
 }
 
 @media screen and (min-width: 769px) {

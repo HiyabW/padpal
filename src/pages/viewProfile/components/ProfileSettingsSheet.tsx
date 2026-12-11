@@ -330,6 +330,7 @@ function pinterestSublabel(user: FeedUser | null): string {
 }
 
 function socialSublabel(user: FeedUser | null): string {
+  if (user?.isVerified !== true) return 'Verify identity to unlock';
   const verified = SOCIAL_PROVIDERS.filter((entry) =>
     Boolean(readConnection(user, entry.id))
   ).length;
@@ -412,6 +413,7 @@ type RowProps = {
   showChevron?: boolean;
   danger?: boolean;
   signOut?: boolean;
+  disabled?: boolean;
 };
 
 function SettingsRow({
@@ -423,14 +425,19 @@ function SettingsRow({
   showChevron = true,
   danger = false,
   signOut = false,
+  disabled = false,
 }: RowProps) {
   return (
     <button
       type="button"
       className={`pp-profile-settings__row${
         danger ? ' pp-profile-settings__row--danger' : ''
-      }${signOut ? ' pp-profile-settings__row--signout' : ''}`}
-      onClick={onClick}
+      }${signOut ? ' pp-profile-settings__row--signout' : ''}${
+        disabled ? ' pp-profile-settings__row--disabled' : ''
+      }`}
+      disabled={disabled}
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
     >
       <span className="pp-profile-settings__row-leading">
         {icon ? (
@@ -1635,6 +1642,7 @@ function ProfileSettingsSheet({
                   label="Social links"
                   sublabel={socialsRowSublabel}
                   icon={<LinkOutlinedIcon fontSize="small" />}
+                  disabled={user?.isVerified !== true}
                   onClick={() => openPanel('socials')}
                 />
                 ) : null}

@@ -106,6 +106,25 @@ describe('profile match preferences', () => {
     expect(screen.queryByRole('button', { name: 'Save Instagram' })).toBeNull();
   });
 
+  test('Social links row is disabled until identity is verified', () => {
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        onClose={() => undefined}
+        user={{
+          email: 'heyabw@gmail.com',
+          isVerified: false,
+          socialConnections: { instagram: null, twitter: null, tiktok: null },
+        }}
+      />
+    );
+
+    const row = screen.getByRole('button', { name: /Social links/i });
+    expect(row).toBeDisabled();
+    expect(screen.getByText(/Verify identity to unlock/i)).toBeTruthy();
+  });
+
   test('verified users can save Instagram, X, and TikTok handles', async () => {
     apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
       if (String(path).includes('/handle/available')) {
