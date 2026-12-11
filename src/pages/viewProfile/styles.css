@@ -17,6 +17,37 @@
   color: var(--color-text-primary);
 }
 
+.viewProfilePage__chrome {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  min-height: var(--hit-target);
+}
+
+.viewProfilePage__back {
+  justify-self: start;
+  color: var(--color-text-primary) !important;
+}
+
+.viewProfilePage__title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viewProfilePage__chromeSpacer {
+  display: block;
+  width: 2.75rem;
+  height: 1px;
+}
+
 .viewProfilePage__card {
   width: 100%;
 }
