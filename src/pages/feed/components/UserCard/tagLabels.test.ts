@@ -3,6 +3,7 @@ import {
   createdAtFromObjectId,
   hobbyChipLabel,
   isAccountNewHere,
+  showVerifiedBadge,
   lifestyleTagsFromUser,
   normalizeHobbyList,
   normalizePrompts,
@@ -91,6 +92,13 @@ describe('home feed tag helpers (KAN-9 / KAN-64)', () => {
       'aaaaaaaaaaaaaaaa';
     expect(createdAtFromObjectId(nowOid)).not.toBeNull();
     expect(isAccountNewHere({ _id: nowOid })).toBe(true);
+  });
+
+  test('shows the verified badge only when isVerified is true', () => {
+    expect(showVerifiedBadge({ isVerified: true })).toBe(true);
+    expect(showVerifiedBadge({ isVerified: false })).toBe(false);
+    expect(showVerifiedBadge({})).toBe(false);
+    expect(showVerifiedBadge({ isVerified: 'true' as unknown as boolean })).toBe(false);
   });
 
   test('normalizes prompt payloads', () => {
