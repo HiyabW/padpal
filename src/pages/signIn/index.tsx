@@ -44,24 +44,24 @@ function SignIn() {
 
   const handleAuthSubmit = ({
     name,
-    email,
     password,
     phone,
+    login,
     isSignIn: signingIn,
   }: AuthSubmitPayload) => {
     if (signingIn) {
-      signInUser(email, password);
+      signInUser(login, password);
     } else {
-      signUpUser({ name, email, password, phone });
+      signUpUser({ name, password, phone });
     }
   };
 
-  function signInUser(email: string, password: string) {
+  function signInUser(login: string, password: string) {
     setIsLoading(true);
     setError('');
     apiFetch('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ login, password }),
     })
       .then((response) => response.json())
       .then(async (data) => {
@@ -83,12 +83,10 @@ function SignIn() {
 
   function signUpUser({
     name,
-    email,
     password,
     phone,
   }: {
     name: string;
-    email: string;
     password: string;
     phone: string;
   }) {
@@ -96,7 +94,7 @@ function SignIn() {
     setError('');
     apiFetch('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ email, password, phone, name }),
+      body: JSON.stringify({ password, phone, name }),
     })
       .then((response) => response.json())
       .then(async (data) => {
