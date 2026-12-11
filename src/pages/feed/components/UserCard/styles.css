@@ -84,11 +84,12 @@
   background: transparent;
 }
 
-/* Fixed frame so every card’s hero + overlays land in the same box. */
+/* Fixed frame so every card’s hero + overlays land in the same box.
+   ~10% taller than 4/5 (4 / 5.5 ≈ +10% height). */
 .pp-user-card__hero-media {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 4 / 5.5;
   height: auto;
   overflow: hidden;
   border-radius: 0;
@@ -497,7 +498,7 @@
   width: 100%;
   margin: 0;
   /* Match hero (image 1) frame so photos 2/3 share the same height. */
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 4 / 5.5;
   overflow: hidden;
   border-radius: 0;
   background: #111;
