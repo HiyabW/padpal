@@ -90,6 +90,8 @@ function FeedSettingsSheet({
   const [error, setError] = useState('');
   const enterFrameRef = useRef<number | null>(null);
   const wasOpenRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const scheduleEntered = (apply: () => void) => {
     if (enterFrameRef.current != null) {
@@ -116,7 +118,7 @@ function FeedSettingsSheet({
       document.body.style.overflow = 'hidden';
 
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') onClose();
+        if (event.key === 'Escape') onCloseRef.current();
       };
       window.addEventListener('keydown', onKeyDown);
       scheduleEntered(() => setEntered(true));
@@ -140,7 +142,7 @@ function FeedSettingsSheet({
       setSaving(false);
     }, SHEET_MOTION_MS);
     return () => window.clearTimeout(timer);
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (!open || panel === 'menu') return;
