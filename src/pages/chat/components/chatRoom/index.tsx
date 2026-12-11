@@ -51,6 +51,8 @@ const ChatRoom = ({
   const loadingOlderRef = useRef(false);
   const needsInitialScrollRef = useRef(true);
   const previousUserIdRef = useRef<string | number | null>(null);
+  const seenTailRef = useRef('');
+  const [arrivingId, setArrivingId] = React.useState<string | null>(null);
   const sortedMessages = getSortedMessages(user);
   const displayMessages = [...sortedMessages].reverse();
   const hasMore = user.hasMore !== false;
@@ -198,6 +200,14 @@ const ChatRoom = ({
     backRef.current?.focus({ preventScroll: true });
   }, [active, user.id]);
 
+  const newestMessage = displayMessages[displayMessages.length - 1];
+  const newestId = newestMessage
+    ? String(newestMessage._id || `idx-${displayMessages.length - 1}`)
+    : '';
+  const newestFrom =
+    newestMessage?.from != null ? String(newestMessage.from) : '';
+  const tailKey = `${user.id}:${displayMessages.length}:${newestId}:${justSent ?? ''}`;
+
   useLayoutEffect(() => {
     const isNewChat = previousUserIdRef.current !== user.id;
     if (isNewChat) {
@@ -207,23 +217,52 @@ const ChatRoom = ({
       loadingOlderRef.current = false;
       setIsLoadingOlder(false);
       needsInitialScrollRef.current = true;
+      seenTailRef.current = '';
     }
 
     const container = messagesRef.current;
-    if (!container || displayMessages.length === 0) return;
+    if (!container || (displayMessages.length === 0 && !justSent)) return;
 
     if (scrollRestoreRef.current) {
       const { scrollHeight, scrollTop } = scrollRestoreRef.current;
       container.scrollTop = container.scrollHeight - scrollHeight + scrollTop;
       scrollRestoreRef.current = null;
+      seenTailRef.current = tailKey;
       return;
     }
 
     if (needsInitialScrollRef.current) {
       container.scrollTop = container.scrollHeight;
       needsInitialScrollRef.current = false;
+      seenTailRef.current = tailKey;
+      return;
     }
-  }, [user.id, displayMessages.length]);
+
+    if (seenTailRef.current === tailKey) return;
+    seenTailRef.current = tailKey;
+
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const top = container.scrollHeight;
+    if (!reduceMotion && typeof container.scrollTo === 'function') {
+      container.scrollTo({ top, behavior: 'smooth' });
+    } else {
+      container.scrollTop = top;
+    }
+
+    const fromOther =
+      !justSent && newestId && newestFrom !== String(currentUserId);
+    setArrivingId(fromOther ? newestId : null);
+  }, [
+    currentUserId,
+    displayMessages.length,
+    justSent,
+    newestFrom,
+    newestId,
+    tailKey,
+    user.id,
+  ]);
 
   function handleInput(e: React.ChangeEvent<HTMLTextAreaElement>) {
     setCurrMessage(e.target.value);
@@ -232,7 +271,8 @@ const ChatRoom = ({
   function createAndAddMessage(
     message: string | undefined,
     outgoingOrIncoming: string,
-    date: Date
+    date: Date,
+    messageId: string
   ) {
     let dateIfOverHourApart: Date | null = null;
 
@@ -272,7 +312,9 @@ const ChatRoom = ({
       <>
         {dateObj}
         <div
-          className={`ChatRoomDiv__message ${outgoingOrIncoming}`}
+          className={`ChatRoomDiv__message ${outgoingOrIncoming}${
+            arrivingId && messageId === arrivingId ? ' is-arriving' : ''
+          }`}
           title={title}
         >
           <p>{message}</p>
@@ -282,12 +324,16 @@ const ChatRoom = ({
   }
 
   function sendMessage() {
-    if (!currMessage.trim() || previewMode) return;
+    if (!currMessage.trim()) return;
 
     const text = currMessage;
     const now = new Date();
     setJustSent(text);
     setCurrMessage('');
+
+    // Preview rooms have no API. Still show the outgoing bubble so the slide
+    // can be checked locally.
+    if (previewMode) return;
 
     apiFetch('/chat/sendMessage', {
       method: 'POST',
@@ -368,7 +414,8 @@ const ChatRoom = ({
                   String(currentUserId) === String(value.from)
                     ? 'outgoing'
                     : 'incoming',
-                  date
+                  date,
+                  String(value._id || `idx-${messageIndex}`)
                 )}
               </React.Fragment>
             );
@@ -383,7 +430,7 @@ const ChatRoom = ({
               </div>
             )}
           {justSent && (
-            <div className="ChatRoomDiv__message outgoing is-pending">
+            <div className="ChatRoomDiv__message outgoing is-pending is-arriving">
               <p>{justSent}</p>
             </div>
           )}
@@ -405,13 +452,12 @@ const ChatRoom = ({
           rows={1}
           onChange={handleInput}
           onKeyDown={handleKeyDown}
-          disabled={previewMode}
         />
         <button
           type="submit"
           className="ChatRoomDiv__send"
           aria-label="Send"
-          disabled={previewMode || !currMessage.trim()}
+          disabled={!currMessage.trim()}
         >
           <NorthRoundedIcon sx={{ fontSize: 'var(--pp-icon-sm)' }} />
         </button>
