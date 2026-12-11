@@ -9,20 +9,21 @@ import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 import DialogActions from "@mui/material/DialogActions";
+import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../../../../../../utils/apiFetch";
 
-export default function Settings({user}) {
+export default function Settings({ user }) {
+  const navigate = useNavigate();
   const [anchorEl, setAnchorEl] = React.useState(null);
   const open = Boolean(anchorEl);
-  
+
   const [show, setShow] = React.useState(false);
   const handleCloseModal = () => setShow(false);
   const handleShowModal = () => {
     setAnchorEl(null);
     setShow(true);
-  }
+  };
 
-  
   const handleClick = (event) => {
     setAnchorEl(event.currentTarget);
   };
@@ -34,23 +35,28 @@ export default function Settings({user}) {
     apiFetch("/match/unmatch", {
       method: "POST",
       body: JSON.stringify({
-        to: user.id
+        to: user.id,
       }),
     })
       .then((response) => response.json())
       .then((data) => {
-        console.log(data)
+        console.log(data);
       })
       .catch((err) => {
         console.log(err);
       });
 
-      window.location="/chat"
+    setShow(false);
+    navigate("/chat", { replace: true });
   }
 
   const viewProfile = () => {
-    window.location=`/viewProfile?id=${user.id}`
-  }
+    handleClose();
+    const chatUserId = String(user.id);
+    navigate(`/viewProfile?id=${chatUserId}&from=chat`, {
+      state: { returnTo: `/chat?user=${chatUserId}` },
+    });
+  };
 
   return (
     <div>
@@ -58,11 +64,16 @@ export default function Settings({user}) {
         <DialogTitle>Unmatch with {user.name}</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Are you sure you want to unmatch with {user.name}? This action cannot be undone.
+            Are you sure you want to unmatch with {user.name}? This action
+            cannot be undone.
           </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button variant="outlined" sx={{ marginRight: '0.5rem' }} onClick={handleCloseModal}>
+          <Button
+            variant="outlined"
+            sx={{ marginRight: "0.5rem" }}
+            onClick={handleCloseModal}
+          >
             Nevermind
           </Button>
           <Button variant="contained" disableElevation onClick={unmatch}>
@@ -70,7 +81,6 @@ export default function Settings({user}) {
           </Button>
         </DialogActions>
       </Dialog>
-
 
       <IconButton
         color="inherit"
