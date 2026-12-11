@@ -727,7 +727,7 @@
   box-sizing: border-box;
   padding: var(--pp-space-3) var(--pp-space-4);
   border: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--pp-color-hairline);
   background: transparent;
   color: var(--pp-color-text-primary);
   font: inherit;
