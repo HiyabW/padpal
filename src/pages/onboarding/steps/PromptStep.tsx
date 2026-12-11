@@ -1,5 +1,7 @@
-import React from 'react';
-import { FormField } from '../../../components/ui';
+import React, { useEffect, useState } from 'react';
+import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import { PrimaryButton } from '../../../components/ui';
 import { Skeleton } from '../../../components/skeleton';
 import type { PromptCatalogEntry } from '../../../api/prompts';
 import './steps.css';
@@ -23,11 +25,58 @@ function PromptStep({
   onSelect,
   onChange,
 }: PromptStepProps) {
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [draftEntry, setDraftEntry] = useState<PromptCatalogEntry | null>(null);
+  const [draftAnswer, setDraftAnswer] = useState('');
+  const [entered, setEntered] = useState(false);
+
   const selected =
     catalog.find((entry) => entry.id === selectedId) || catalog[0] || null;
-  const label = selected
-    ? `${selected.emoji ? `${selected.emoji} ` : ''}${selected.prompt}`
-    : 'Fun question';
+  const hasAnswer = Boolean(value.trim()) && Boolean(selectedId);
+
+  useEffect(() => {
+    if (!sheetOpen) {
+      setEntered(false);
+      return undefined;
+    }
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeSheet();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    const frame = window.requestAnimationFrame(() => setEntered(true));
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [sheetOpen]);
+
+  const openSheet = (entry: PromptCatalogEntry) => {
+    setDraftEntry(entry);
+    setDraftAnswer(entry.id === selectedId ? value : '');
+    setSheetOpen(true);
+  };
+
+  const closeSheet = () => {
+    setSheetOpen(false);
+    setDraftEntry(null);
+    setDraftAnswer('');
+  };
+
+  const submitAnswer = () => {
+    if (!draftEntry) return;
+    const next = draftAnswer.trim();
+    if (!next) return;
+    onSelect(draftEntry);
+    onChange(next);
+    closeSheet();
+  };
+
+  const sheetTitle = draftEntry
+    ? `${draftEntry.emoji ? `${draftEntry.emoji} ` : ''}${draftEntry.prompt}`
+    : 'Your answer';
 
   return (
     <div className="pp-onboarding-step pp-onboarding-step--stack">
@@ -55,8 +104,6 @@ function PromptStep({
               </div>
             ))}
           </div>
-          <Skeleton className="pp-onboarding-prompt__skeleton-label" />
-          <Skeleton className="pp-onboarding-prompt__skeleton-textarea" />
         </div>
       ) : (
         <>
@@ -66,7 +113,7 @@ function PromptStep({
             aria-label="Choose a fun question"
           >
             {catalog.map((entry) => {
-              const active = entry.id === selected?.id;
+              const active = hasAnswer && entry.id === selected?.id;
               return (
                 <button
                   key={entry.id}
@@ -76,7 +123,7 @@ function PromptStep({
                   className={`pp-onboarding-prompt__choice${
                     active ? ' pp-onboarding-prompt__choice--active' : ''
                   }`}
-                  onClick={() => onSelect(entry)}
+                  onClick={() => openSheet(entry)}
                 >
                   <span aria-hidden="true">{entry.emoji || '💬'}</span>
                   <span>{entry.prompt}</span>
@@ -85,26 +132,94 @@ function PromptStep({
             })}
           </div>
 
-          <FormField id="fun-prompt" label={label} error={error}>
-            <textarea
-              id="fun-prompt"
-              className={`pp-onboarding-prompt__textarea${
-                error ? ' pp-onboarding-prompt__textarea--error' : ''
-              }`}
-              value={value}
-              rows={4}
-              maxLength={280}
-              placeholder="Your answer"
-              aria-invalid={Boolean(error) || undefined}
-              onChange={(event) => onChange(event.target.value)}
-            />
-          </FormField>
+          {hasAnswer && selected ? (
+            <button
+              type="button"
+              className="pp-onboarding-prompt__preview"
+              onClick={() => openSheet(selected)}
+            >
+              <span className="pp-onboarding-prompt__preview-label">
+                Your answer
+              </span>
+              <span className="pp-onboarding-prompt__preview-text">{value}</span>
+            </button>
+          ) : null}
+
+          {error ? (
+            <p className="pp-onboarding-step__error" role="alert">
+              {error}
+            </p>
+          ) : null}
         </>
       )}
       <p className="pp-onboarding-step__hint">
         Required — pick any question. Your answer shows on your feed card between
         photos.
       </p>
+
+      {sheetOpen && draftEntry ? (
+        <div
+          className={`pp-onboarding-prompt-sheet${entered ? ' is-entered' : ''}`}
+          role="presentation"
+        >
+          <button
+            type="button"
+            className="pp-onboarding-prompt-sheet__backdrop"
+            aria-label="Close answer"
+            onClick={closeSheet}
+          />
+          <div
+            className="pp-onboarding-prompt-sheet__panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pp-onboarding-prompt-sheet-title"
+          >
+            <header className="pp-onboarding-prompt-sheet__header">
+              <button
+                type="button"
+                className="pp-onboarding-prompt-sheet__icon"
+                aria-label="Back to questions"
+                onClick={closeSheet}
+              >
+                <ArrowBackIosNewRoundedIcon
+                  sx={{ fontSize: 'var(--pp-icon-sm)' }}
+                />
+              </button>
+              <h2 id="pp-onboarding-prompt-sheet-title">Your answer</h2>
+              <button
+                type="button"
+                className="pp-onboarding-prompt-sheet__icon"
+                aria-label="Close answer"
+                onClick={closeSheet}
+              >
+                <CloseRoundedIcon sx={{ fontSize: 'var(--pp-icon-md)' }} />
+              </button>
+            </header>
+
+            <div className="pp-onboarding-prompt-sheet__body">
+              <p className="pp-onboarding-prompt-sheet__prompt">{sheetTitle}</p>
+              <textarea
+                id="fun-prompt"
+                className="pp-onboarding-prompt__textarea"
+                value={draftAnswer}
+                rows={5}
+                maxLength={280}
+                placeholder="Your answer"
+                autoFocus
+                onChange={(event) => setDraftAnswer(event.target.value)}
+              />
+              <PrimaryButton
+                type="button"
+                fullWidth
+                disabled={!draftAnswer.trim()}
+                onClick={submitAnswer}
+              >
+                Submit
+              </PrimaryButton>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
