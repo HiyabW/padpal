@@ -12,9 +12,40 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--pp-space-2);
   flex-shrink: 0;
   padding-bottom: var(--pp-space-3);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ChatRoomDiv__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: calc(-1 * var(--pp-space-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--pp-radius-full);
+  background: transparent;
+  color: var(--pp-color-text-primary);
+  cursor: pointer;
+}
+
+.ChatRoomDiv__back:hover {
+  background: var(--pp-color-bg-elevated);
+}
+
+.ChatRoomDiv__back:focus-visible {
+  background: var(--pp-color-bg-elevated);
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 2px;
+}
+
+.ChatRoomDiv__header > .ChatSettings {
+  flex-shrink: 0;
 }
 
 .ChatRoomDiv__identity {

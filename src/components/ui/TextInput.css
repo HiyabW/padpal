@@ -49,6 +49,7 @@
 .pp-input-wrapper {
   display: inline-flex;
   align-items: center;
+  overflow: hidden;
   border-radius: var(--pp-radius-full);
   background-color: var(--pp-color-bg-input);
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
@@ -113,4 +114,56 @@
   padding-left: var(--pp-space-4);
   padding-right: 0;
   color: var(--pp-color-text-primary);
+}
+
+/* Chrome/Safari autofill paints a yellow box on the input only, which
+   splits adorned fields (password + eye) into two colors. */
+.pp-input:-webkit-autofill,
+.pp-input:-webkit-autofill:hover,
+.pp-input:-webkit-autofill:focus,
+.pp-input:-webkit-autofill:focus-visible,
+.pp-input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--pp-color-text-primary) !important;
+  caret-color: var(--pp-color-text-primary);
+  transition: background-color 9999s ease-out 0s;
+  box-shadow: inset 0 0 0 1000px var(--pp-color-bg-input) !important;
+}
+
+.pp-input:hover:-webkit-autofill {
+  box-shadow: inset 0 0 0 1000px var(--pp-color-bg-input-hover) !important;
+}
+
+.pp-input:-webkit-autofill:focus,
+.pp-input:-webkit-autofill:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--pp-color-border-focus),
+    inset 0 0 0 1000px var(--pp-color-bg-input) !important;
+}
+
+.pp-input--error:-webkit-autofill,
+.pp-input--error:-webkit-autofill:hover,
+.pp-input--error:-webkit-autofill:focus,
+.pp-input--error:-webkit-autofill:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--pp-color-danger),
+    inset 0 0 0 1000px var(--pp-color-bg-input) !important;
+}
+
+.pp-input--error:-webkit-autofill:focus,
+.pp-input--error:-webkit-autofill:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--pp-color-danger),
+    inset 0 0 0 1000px var(--pp-color-bg-input) !important;
+}
+
+.pp-input-wrapper .pp-input:-webkit-autofill,
+.pp-input-wrapper .pp-input:-webkit-autofill:hover,
+.pp-input-wrapper .pp-input:-webkit-autofill:focus,
+.pp-input-wrapper .pp-input:-webkit-autofill:focus-visible,
+.pp-input-wrapper .pp-input:-webkit-autofill:active {
+  box-shadow: inset 0 0 0 1000px var(--pp-color-bg-input) !important;
+}
+
+.pp-input-wrapper:hover .pp-input:-webkit-autofill {
+  box-shadow: inset 0 0 0 1000px var(--pp-color-bg-input-hover) !important;
 }
