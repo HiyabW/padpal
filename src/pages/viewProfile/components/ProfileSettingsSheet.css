@@ -294,6 +294,116 @@
   gap: var(--pp-space-3);
 }
 
+.pp-profile-settings__pin-spotlight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  width: calc(100% - 2 * var(--pp-space-4));
+  margin: 0.25rem var(--pp-space-4) var(--pp-space-4);
+  padding: 1rem 1rem 0.95rem;
+  border: 0;
+  border-radius: 1.15rem;
+  text-align: left;
+  cursor: pointer;
+  color: #1a1a1a;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(230, 0, 35, 0.18), transparent 58%),
+    #fff;
+  box-shadow: 0 12px 32px rgba(230, 0, 35, 0.22);
+  font-family: var(--pp-font-body);
+}
+
+.pp-profile-settings__pin-spotlight:active {
+  transform: scale(0.985);
+}
+
+.pp-profile-settings__pin-kicker {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.25rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: #e60023;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pp-profile-settings__pin-title {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.pp-profile-settings__pin-copy {
+  color: rgba(17, 17, 17, 0.72);
+  font-size: var(--pp-text-sm);
+  line-height: 1.4;
+}
+
+.pp-profile-settings__pin-cta {
+  margin-top: 0.25rem;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.95rem;
+  border-radius: 999px;
+  background: #e60023;
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--pp-text-sm);
+}
+
+.pp-profile-settings__pin-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: #e60023;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pp-profile-settings__pin-preview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: 0 0 var(--pp-space-4);
+}
+
+.pp-profile-settings__pin-preview img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 0.45rem;
+  display: block;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.pp-profile-settings__pin-remove {
+  margin-top: var(--pp-space-3);
+  min-height: 44px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--pp-color-danger);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  cursor: pointer;
+}
+
+.pp-profile-settings__pin-remove:disabled {
+  opacity: var(--pp-opacity-disabled);
+  cursor: default;
+}
+
 .pp-profile-settings__hint {
   margin: 0 0 var(--pp-space-4);
   color: #a8a8a8;

@@ -101,6 +101,56 @@ describe('Instagram feed snapshot on the user card', () => {
   });
 });
 
+describe('Pinterest board on the user card', () => {
+  test('renders the latest pins at the bottom of the card', () => {
+    render(
+      <UserCardContent
+        user={{
+          ...baseUser,
+          pinterestBoard: {
+            url: 'https://www.pinterest.com/jordan/mood-board/',
+            name: 'Roommate mood',
+            pins: [
+              {
+                id: '1',
+                imageUrl: 'https://i.pinimg.com/236x/1.jpg',
+                link: 'https://www.pinterest.com/pin/1/',
+                description: 'A lamp',
+              },
+              {
+                id: '2',
+                imageUrl: 'https://i.pinimg.com/236x/2.jpg',
+                link: 'https://www.pinterest.com/pin/2/',
+              },
+              {
+                id: '3',
+                imageUrl: 'https://evil.example/3.jpg',
+                link: 'https://www.pinterest.com/pin/3/',
+              },
+            ],
+          },
+        }}
+        images={[]}
+        feedOrViewProfile="feed"
+      />
+    );
+
+    const board = screen.getByLabelText('Pinterest board');
+    expect(board).toHaveTextContent('Roommate mood');
+    expect(screen.getByRole('link', { name: 'Open board' })).toHaveAttribute(
+      'href',
+      'https://www.pinterest.com/jordan/mood-board/'
+    );
+    expect(screen.getByRole('link', { name: 'A lamp' })).toHaveAttribute(
+      'href',
+      'https://www.pinterest.com/pin/1/'
+    );
+    expect(document.querySelectorAll('.pp-user-card__pin')).toHaveLength(2);
+    expect(board.compareDocumentPosition(screen.getByRole('heading', { name: 'About Me' })) &
+      Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+});
+
 describe('move-in date on the user card', () => {
   test('shows abbreviated move-in beside budget', () => {
     render(

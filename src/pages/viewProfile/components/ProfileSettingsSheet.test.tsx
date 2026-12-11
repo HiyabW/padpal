@@ -252,4 +252,92 @@ describe('profile match preferences', () => {
     expect(screen.getByRole('button', { name: /Cleanliness/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Change email/ })).toBeTruthy();
   });
+
+  test('offers a Pinterest board at the top of settings and saves the link', async () => {
+    const onUserUpdated = jest.fn();
+    apiFetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        user: {
+          email: 'heyabw@gmail.com',
+          pinterestBoard: {
+            url: 'https://www.pinterest.com/padpal/mood-board/',
+            name: 'Roommate mood',
+            pins: [
+              {
+                id: '1',
+                imageUrl: 'https://i.pinimg.com/236x/1.jpg',
+                link: 'https://www.pinterest.com/pin/1/',
+              },
+            ],
+          },
+        },
+      }),
+    });
+
+    const view = render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        onClose={() => undefined}
+        user={{ email: 'heyabw@gmail.com' }}
+        onUserUpdated={onUserUpdated}
+      />
+    );
+
+    const spotlight = screen.getByRole('button', { name: /Add a Pinterest board/ });
+    const match = screen.getByRole('heading', { name: 'Match preferences' });
+    expect(
+      spotlight.compareDocumentPosition(match) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    fireEvent.click(spotlight);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Board link' }), {
+      target: { value: 'https://www.pinterest.com/padpal/mood-board/' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save board' }));
+
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
+    expect(apiFetchMock).toHaveBeenCalledWith('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        pinterestBoardUrl: 'https://www.pinterest.com/padpal/mood-board/',
+      }),
+    });
+    await waitFor(() =>
+      expect(onUserUpdated).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pinterestBoard: expect.objectContaining({ name: 'Roommate mood' }),
+        })
+      )
+    );
+
+    view.unmount();
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        onClose={() => undefined}
+        user={{
+          email: 'heyabw@gmail.com',
+          pinterestBoard: {
+            url: 'https://www.pinterest.com/padpal/mood-board/',
+            name: 'Roommate mood',
+            pins: [
+              {
+                id: '1',
+                imageUrl: 'https://i.pinimg.com/236x/1.jpg',
+                link: 'https://www.pinterest.com/pin/1/',
+              },
+            ],
+          },
+        }}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: /Add a Pinterest board/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Pinterest board/ })).toHaveTextContent(
+      'Roommate mood · 1 pin'
+    );
+  });
 });

@@ -560,6 +560,53 @@
   color: rgba(17, 17, 17, 0.55);
 }
 
+.pp-user-card__pin-board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-3);
+  padding: 0 var(--pp-space-4) var(--pp-space-6);
+}
+
+.pp-user-card__pin-board .pp-user-card__section-head {
+  margin-bottom: 0;
+}
+
+.pp-user-card__pin-board-link {
+  color: rgba(17, 17, 17, 0.55);
+  font-size: var(--pp-text-sm);
+  text-decoration: none;
+}
+
+.pp-user-card__pin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pp-space-2);
+}
+
+.pp-user-card__pin {
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--pp-radius-sm);
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.pp-user-card__pin img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pp-user-card__pin-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: var(--pp-text-sm);
+  color: rgba(17, 17, 17, 0.55);
+}
+
 @media screen and (max-width: 768px) {
   .userFeedCardDiv {
     width: 100%;
