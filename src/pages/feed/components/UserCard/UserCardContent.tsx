@@ -65,10 +65,22 @@ function toSocialHref(raw: string, kind: SocialKind): string {
   return `https://www.tiktok.com/@${handle}`;
 }
 
+function readConnectionHandle(user: FeedUser): string {
+  const handle = user.socialConnections?.instagram?.handle;
+  return typeof handle === 'string' ? handle.trim().replace(/^@/, '') : '';
+}
+
 function socialLinksFromUser(user: FeedUser): SocialLink[] {
   const links: SocialLink[] = [];
-  const ig = user.instagram ?? user.instagramUrl;
-  const x = user.twitter ?? user.x ?? user.twitterUrl;
+  const ig =
+    user.socialConnections?.instagram?.profileUrl ||
+    user.instagram ||
+    user.instagramUrl;
+  const x =
+    user.socialConnections?.twitter?.profileUrl ||
+    user.twitter ||
+    user.x ||
+    user.twitterUrl;
   const tiktok = user.tiktok ?? user.tiktokUrl;
   if (typeof ig === 'string' && ig.trim()) {
     links.push({
@@ -128,6 +140,12 @@ function UserCardContent({
     [onFeed, user.hobbies, viewerHobbies]
   );
   const socials = useMemo(() => socialLinksFromUser(user), [user]);
+  const igSnapshot = useMemo(() => {
+    const items = user.socialConnections?.instagram?.feedSnapshot;
+    if (!Array.isArray(items)) return [];
+    return items.filter((item) => item && typeof item.permalink === 'string' && item.permalink);
+  }, [user.socialConnections?.instagram?.feedSnapshot]);
+  const igHandle = readConnectionHandle(user);
   const budgetMax = readBudgetMax(user);
   const moveInLabel = formatMoveInCardLabel(user.expectedMoveOut);
   const showNewHere = isAccountNewHere(user);
@@ -373,6 +391,35 @@ function UserCardContent({
           </div>
         );
       })}
+
+      {igSnapshot.length > 0 ? (
+        <section className="pp-user-card__ig-feed" aria-label="Instagram snapshot">
+          <div className="pp-user-card__section-head">
+            <h3 className="pp-user-card__section-title">Instagram</h3>
+            {igHandle ? (
+              <p className="pp-user-card__ig-feed-handle">@{igHandle}</p>
+            ) : null}
+          </div>
+          <div className="pp-user-card__ig-feed-strip">
+            {igSnapshot.map((item) => (
+              <a
+                key={item.id || item.permalink}
+                className="pp-user-card__ig-feed-item"
+                href={item.permalink}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {item.thumbnailUrl ? (
+                  <img src={item.thumbnailUrl} alt="" loading="lazy" draggable={false} />
+                ) : (
+                  <span className="pp-user-card__ig-feed-fallback">View</span>
+                )}
+              </a>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

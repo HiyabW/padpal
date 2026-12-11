@@ -254,18 +254,9 @@ function PhotoThumb({ src, alt }: { src: string; alt: string }) {
   );
 }
 
-type OAuthProvider = 'instagram' | 'twitter';
+type SocialProvider = 'instagram' | 'twitter';
 
-const OAUTH_PROVIDERS: Array<{
-  id: OAuthProvider;
-  label: string;
-  connectLabel: string;
-}> = [
-  { id: 'instagram', label: 'Instagram', connectLabel: 'Connect Instagram' },
-  { id: 'twitter', label: 'X', connectLabel: 'Connect X' },
-];
-
-function readConnection(user: FeedUser | null, provider: OAuthProvider) {
+function readConnection(user: FeedUser | null, provider: SocialProvider) {
   const connection = user?.socialConnections?.[provider];
   if (
     connection &&
@@ -279,15 +270,15 @@ function readConnection(user: FeedUser | null, provider: OAuthProvider) {
 }
 
 function socialSublabel(user: FeedUser | null): string {
-  const verified = OAUTH_PROVIDERS.filter((entry) =>
-    Boolean(readConnection(user, entry.id))
+  const verified = (['instagram', 'twitter'] as const).filter((key) =>
+    Boolean(readConnection(user, key))
   ).length;
   if (verified) return `${verified} verified`;
   const legacy = (['instagram', 'twitter'] as const).filter((key) =>
     Boolean(String(user?.[key] || '').trim())
   ).length;
   if (legacy) return `${legacy} linked`;
-  return 'Connect Instagram or X';
+  return 'Verify Instagram or X';
 }
 
 function isIdentityIncomplete(user: FeedUser | null): boolean {
@@ -446,9 +437,12 @@ function ProfileSettingsSheet({
   const [moveFlexibility, setMoveFlexibility] = useState(() =>
     normalizeFlexibilityMonths(user?.moveInFlexibilityMonths)
   );
-  const [connectingProvider, setConnectingProvider] = useState<OAuthProvider | null>(
+  const [connectingProvider, setConnectingProvider] = useState<SocialProvider | null>(
     null
   );
+  const [igHandle, setIgHandle] = useState('');
+  const [igCode, setIgCode] = useState<string | null>(null);
+  const [igExpiresAt, setIgExpiresAt] = useState<string | null>(null);
   const [lifestyleValue, setLifestyleValue] = useState('');
   const [photos, setPhotos] = useState<EditablePhoto[]>([]);
   const [photosLoading, setPhotosLoading] = useState(false);
@@ -521,6 +515,9 @@ function ProfileSettingsSheet({
       setDeleteConfirm(false);
       setSettingsQuery('');
       setConnectingProvider(null);
+      setIgHandle('');
+      setIgCode(null);
+      setIgExpiresAt(null);
 
       const oauthStatus = new URLSearchParams(window.location.search).get('status');
       const oauthProvider = new URLSearchParams(window.location.search).get('social');
@@ -945,15 +942,15 @@ function ProfileSettingsSheet({
     }
   }
 
-  async function connectSocial(provider: OAuthProvider) {
+  async function connectTwitter() {
     setBusy(true);
-    setConnectingProvider(provider);
+    setConnectingProvider('twitter');
     setStatus(null);
     try {
-      const response = await apiFetch(`/auth/social/${provider}/start`);
+      const response = await apiFetch('/auth/social/twitter/start');
       const data = (await response.json()) as { url?: string };
       if (!response.ok || !data.url) {
-        throw new ApiError('Could not start social verification.', {
+        throw new ApiError('Could not start X verification.', {
           status: response.status,
         });
       }
@@ -961,14 +958,121 @@ function ProfileSettingsSheet({
     } catch (err) {
       setStatus({
         type: 'error',
-        message: apiErrorMessage(err, 'Could not start social verification.'),
+        message: apiErrorMessage(err, 'Could not start X verification.'),
       });
       setBusy(false);
       setConnectingProvider(null);
     }
   }
 
-  async function disconnectSocial(provider: OAuthProvider) {
+  async function startInstagramBio() {
+    const handle = igHandle.trim().replace(/^@/, '');
+    if (!handle) {
+      setStatus({ type: 'error', message: 'Enter your Instagram handle first.' });
+      return;
+    }
+    setBusy(true);
+    setConnectingProvider('instagram');
+    setStatus(null);
+    try {
+      const response = await apiFetch('/auth/social/instagram/bio/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ handle }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        code?: string;
+        handle?: string;
+        expiresAt?: string;
+        error?: { message?: string };
+      };
+      if (!response.ok || !data.code) {
+        throw new ApiError(data.error?.message || 'Could not start Instagram verification.', {
+          status: response.status,
+        });
+      }
+      setIgHandle(data.handle || handle);
+      setIgCode(data.code);
+      setIgExpiresAt(data.expiresAt || null);
+      setStatus({
+        type: 'success',
+        message: 'Add this code to your public Instagram bio, then tap Verify.',
+      });
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not start Instagram verification.'),
+      });
+    } finally {
+      setBusy(false);
+      setConnectingProvider(null);
+    }
+  }
+
+  async function verifyInstagramBio() {
+    setBusy(true);
+    setConnectingProvider('instagram');
+    setStatus(null);
+    try {
+      const response = await apiFetch('/auth/social/instagram/bio/verify', {
+        method: 'POST',
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        user?: Partial<FeedUser>;
+        error?: { message?: string };
+      };
+      if (!response.ok) {
+        throw new ApiError(data.error?.message || 'Could not verify Instagram.', {
+          status: response.status,
+        });
+      }
+      const updatedUser = mergeUserUpdate(user, data.user || {});
+      setIgCode(null);
+      setIgExpiresAt(null);
+      setStatus({ type: 'success', message: 'Instagram verified.' });
+      onUserUpdated?.(updatedUser);
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not verify Instagram.'),
+      });
+    } finally {
+      setBusy(false);
+      setConnectingProvider(null);
+    }
+  }
+
+  async function refreshInstagramSnapshot() {
+    setBusy(true);
+    setConnectingProvider('instagram');
+    setStatus(null);
+    try {
+      const response = await apiFetch('/auth/social/instagram/bio/refresh-snapshot', {
+        method: 'POST',
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        user?: Partial<FeedUser>;
+        error?: { message?: string };
+      };
+      if (!response.ok) {
+        throw new ApiError(data.error?.message || 'Could not refresh Instagram snapshot.', {
+          status: response.status,
+        });
+      }
+      onUserUpdated?.(mergeUserUpdate(user, data.user || {}));
+      setStatus({ type: 'success', message: 'Instagram feed snapshot updated.' });
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not refresh Instagram snapshot.'),
+      });
+    } finally {
+      setBusy(false);
+      setConnectingProvider(null);
+    }
+  }
+
+  async function disconnectSocial(provider: SocialProvider) {
     setBusy(true);
     setStatus(null);
     try {
@@ -2023,20 +2127,127 @@ function ProfileSettingsSheet({
         {panel === 'socials' ? (
           <div className="pp-profile-settings__panel">
             <p className="pp-profile-settings__hint">
-              Connect Instagram or X with OAuth so PadPal can confirm you own
-              the account. Handles can no longer be pasted manually.
+              Instagram no longer allows consumer OAuth, so PadPal verifies IG
+              with a bio code and a one-time feed snapshot. X still uses OAuth.
             </p>
             <ul className="pp-profile-settings__social-list">
-              {OAUTH_PROVIDERS.map((entry) => {
-                const connected = readConnection(user, entry.id);
-                const legacy = String(user?.[entry.id] || '').trim();
-                const busyForRow = busy && connectingProvider === entry.id;
+              {(() => {
+                const connected = readConnection(user, 'instagram');
+                const legacy = String(user?.instagram || '').trim();
+                const snapshotCount = connected?.feedSnapshot?.length || 0;
+                const busyIg = busy && connectingProvider === 'instagram';
                 return (
-                  <li key={entry.id} className="pp-profile-settings__social-row">
+                  <li className="pp-profile-settings__social-row pp-profile-settings__social-row--stack">
                     <div className="pp-profile-settings__social-copy">
                       <span className="pp-profile-settings__social-label">
-                        {entry.label}
+                        Instagram
                       </span>
+                      {connected ? (
+                        <span className="pp-profile-settings__social-meta">
+                          Verified @{connected.handle}
+                          {snapshotCount
+                            ? ` · ${snapshotCount} post snapshot`
+                            : ' · no feed snapshot yet'}
+                        </span>
+                      ) : legacy ? (
+                        <span className="pp-profile-settings__social-meta">
+                          Linked (verify with bio code)
+                        </span>
+                      ) : (
+                        <span className="pp-profile-settings__social-meta">
+                          Not connected
+                        </span>
+                      )}
+                    </div>
+                    {connected ? (
+                      <div className="pp-profile-settings__social-actions">
+                        {!snapshotCount ? (
+                          <button
+                            type="button"
+                            className="pp-profile-settings__social-action pp-profile-settings__social-action--primary"
+                            disabled={busy}
+                            onClick={() => void refreshInstagramSnapshot()}
+                          >
+                            {busyIg ? 'Refreshing…' : 'Retry snapshot'}
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          className="pp-profile-settings__social-action"
+                          disabled={busy}
+                          onClick={() => void disconnectSocial('instagram')}
+                        >
+                          Disconnect
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="pp-profile-settings__ig-verify">
+                        <label className="pp-profile-settings__field">
+                          <span>Instagram handle</span>
+                          <input
+                            type="text"
+                            inputMode="text"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            placeholder="@yourhandle"
+                            value={igHandle}
+                            disabled={busy}
+                            onChange={(e) => setIgHandle(e.target.value)}
+                          />
+                        </label>
+                        {igCode ? (
+                          <div className="pp-profile-settings__ig-code">
+                            <p className="pp-profile-settings__ig-code-label">
+                              Put this in your public Instagram bio
+                            </p>
+                            <code className="pp-profile-settings__ig-code-value">
+                              {igCode}
+                            </code>
+                            {igExpiresAt ? (
+                              <p className="pp-profile-settings__social-meta">
+                                Expires {new Date(igExpiresAt).toLocaleTimeString()}
+                              </p>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        <div className="pp-profile-settings__social-actions">
+                          <button
+                            type="button"
+                            className="pp-profile-settings__social-action pp-profile-settings__social-action--primary"
+                            disabled={busy}
+                            onClick={() => void startInstagramBio()}
+                          >
+                            {busyIg && !igCode
+                              ? 'Starting…'
+                              : igCode
+                                ? 'Get new code'
+                                : 'Get bio code'}
+                          </button>
+                          {igCode ? (
+                            <button
+                              type="button"
+                              className="pp-profile-settings__social-action pp-profile-settings__social-action--primary"
+                              disabled={busy}
+                              onClick={() => void verifyInstagramBio()}
+                            >
+                              {busyIg ? 'Verifying…' : 'Verify'}
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })()}
+              {(() => {
+                const connected = readConnection(user, 'twitter');
+                const legacy = String(user?.twitter || '').trim();
+                const busyX = busy && connectingProvider === 'twitter';
+                return (
+                  <li className="pp-profile-settings__social-row">
+                    <div className="pp-profile-settings__social-copy">
+                      <span className="pp-profile-settings__social-label">X</span>
                       {connected ? (
                         <span className="pp-profile-settings__social-meta">
                           Verified @{connected.handle}
@@ -2056,7 +2267,7 @@ function ProfileSettingsSheet({
                         type="button"
                         className="pp-profile-settings__social-action"
                         disabled={busy}
-                        onClick={() => void disconnectSocial(entry.id)}
+                        onClick={() => void disconnectSocial('twitter')}
                       >
                         Disconnect
                       </button>
@@ -2065,14 +2276,14 @@ function ProfileSettingsSheet({
                         type="button"
                         className="pp-profile-settings__social-action pp-profile-settings__social-action--primary"
                         disabled={busy}
-                        onClick={() => void connectSocial(entry.id)}
+                        onClick={() => void connectTwitter()}
                       >
-                        {busyForRow ? 'Opening…' : entry.connectLabel}
+                        {busyX ? 'Opening…' : 'Connect X'}
                       </button>
                     )}
                   </li>
                 );
-              })}
+              })()}
             </ul>
             {status ? (
               <p
