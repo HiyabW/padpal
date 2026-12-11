@@ -563,38 +563,84 @@
 .pp-user-card__pin-board {
   display: flex;
   flex-direction: column;
-  gap: var(--pp-space-3);
-  padding: 0 var(--pp-space-4) var(--pp-space-6);
+  gap: 0.625rem;
+  padding: 0.875rem var(--pp-space-4) var(--pp-space-5);
 }
 
-.pp-user-card__pin-board .pp-user-card__section-head {
-  margin-bottom: 0;
+.pp-user-card__pin-head {
+  margin: 0;
+  min-width: 0;
 }
 
-.pp-user-card__pin-board-link {
-  color: rgba(17, 17, 17, 0.55);
-  font-size: var(--pp-text-sm);
+.pp-user-card__pin-title-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  color: #111;
   text-decoration: none;
+  font-family: var(--pp-font-body);
+  font-size: 0.9375rem;
+  font-weight: var(--pp-font-semibold);
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+.pp-user-card__pin-title-link::after {
+  content: '';
+  position: absolute;
+  inset: -0.7rem -0.4rem;
+}
+
+.pp-user-card__pin-title-link:active {
+  opacity: 0.55;
+}
+
+.pp-user-card__pin-title-link:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 3px;
+  border-radius: 0.4rem;
+}
+
+.pp-user-card__pin-mark {
+  width: 0.95em;
+  height: 0.95em;
+  flex-shrink: 0;
+  display: block;
+}
+
+.pp-user-card__pin-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pp-user-card__pin-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--pp-space-2);
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.pp-user-card__pin-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
 }
 
 .pp-user-card__pin {
   display: block;
-  aspect-ratio: 3 / 4;
-  border-radius: var(--pp-radius-sm);
+  border-radius: var(--pp-radius-md);
   overflow: hidden;
   background: rgba(0, 0, 0, 0.06);
 }
 
 .pp-user-card__pin img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
   display: block;
 }
 
@@ -602,7 +648,7 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: 100%;
+  min-height: 9rem;
   font-size: var(--pp-text-sm);
   color: rgba(17, 17, 17, 0.55);
 }
