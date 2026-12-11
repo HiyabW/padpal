@@ -36,11 +36,11 @@ export type OnboardingAnswers = {
   verifiedPhone: string;
   /** Uploaded profile image URLs (1–3) for finish PATCH (KAN-123). */
   photoUrls: string[];
-  /** Chosen catalog fun prompt answer (any catalog id is fine — KAN-123). */
-  funPromptAnswer: string;
-  funPromptId: string;
-  funPromptEmoji: string;
-  funPromptLabel: string;
+  /**
+   * Fun prompt answers keyed by catalog id.
+   * At least one required; at most three (shared with profile settings).
+   */
+  funPromptAnswers: Record<string, string>;
 };
 
 export type OnboardingStepKind =

@@ -14,6 +14,18 @@ export type PromptAnswer = {
   answer: string;
 };
 
+/** At least one answered prompt to continue; never more than three at once. */
+export const MIN_PROMPT_ANSWERS = 1;
+export const MAX_PROMPT_ANSWERS = 3;
+
+export function countAnsweredPrompts(
+  answersById: Record<string, string>
+): number {
+  return Object.values(answersById).filter((value) =>
+    Boolean(String(value || '').trim())
+  ).length;
+}
+
 /** Matches palpal-api KAN-66 catalog so onboarding still works if the endpoint is down. */
 export const FALLBACK_PROMPT_CATALOG: PromptCatalogEntry[] = [
   {
@@ -109,10 +121,12 @@ export async function fetchPromptCatalog(): Promise<PromptCatalogResponse> {
 /** Build survey `prompts` payload from catalog ids → answers map (skips blanks). */
 export function buildPromptAnswersPayload(
   catalog: PromptCatalogEntry[],
-  answersById: Record<string, string>
+  answersById: Record<string, string>,
+  maxAnswers: number = MAX_PROMPT_ANSWERS
 ): PromptAnswer[] {
   const out: PromptAnswer[] = [];
   for (const entry of catalog) {
+    if (out.length >= maxAnswers) break;
     const answer = String(answersById[entry.id] || '').trim();
     if (!answer) continue;
     out.push({

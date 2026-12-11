@@ -1,4 +1,11 @@
 import { apiFetch } from '../../api/client';
+import {
+  FALLBACK_PROMPT_CATALOG,
+  MAX_PROMPT_ANSWERS,
+  MIN_PROMPT_ANSWERS,
+  buildPromptAnswersPayload,
+  countAnsweredPrompts,
+} from '../../api/prompts';
 import { checkUsernameAvailable } from '../../api/username';
 import { ageFromBirthday, MAX_ONBOARDING_PHOTOS, MIN_ONBOARDING_PHOTOS } from './steps';
 import {
@@ -10,7 +17,10 @@ import type { OnboardingAnswers, SlimSurveyPayload } from './types';
 
 export { checkUsernameAvailable };
 
-export function buildSlimSurveyPayload(answers: OnboardingAnswers): SlimSurveyPayload {
+export function buildSlimSurveyPayload(
+  answers: OnboardingAnswers,
+  catalog = FALLBACK_PROMPT_CATALOG
+): SlimSurveyPayload {
   if (!answers.age) {
     throw new Error('Birthday is required');
   }
@@ -18,11 +28,21 @@ export function buildSlimSurveyPayload(answers: OnboardingAnswers): SlimSurveyPa
     throw new Error('Move-in date is required');
   }
 
-  const promptId = answers.funPromptId.trim();
-  const promptLabel = answers.funPromptLabel.trim();
-  const promptAnswer = answers.funPromptAnswer.trim();
-  if (!promptId || !promptLabel || !promptAnswer) {
-    throw new Error('Pick a fun question and answer it');
+  const answered = countAnsweredPrompts(answers.funPromptAnswers);
+  if (answered < MIN_PROMPT_ANSWERS) {
+    throw new Error('Answer at least one fun question');
+  }
+  if (answered > MAX_PROMPT_ANSWERS) {
+    throw new Error(`You can answer up to ${MAX_PROMPT_ANSWERS} fun questions`);
+  }
+
+  const prompts = buildPromptAnswersPayload(
+    catalog,
+    answers.funPromptAnswers,
+    MAX_PROMPT_ANSWERS
+  );
+  if (prompts.length < MIN_PROMPT_ANSWERS) {
+    throw new Error('Answer at least one fun question');
   }
 
   return {
@@ -44,14 +64,7 @@ export function buildSlimSurveyPayload(answers: OnboardingAnswers): SlimSurveyPa
     genderPreferences: answers.genderPreferences,
     username: answers.username.replace(/^@/, '').toLowerCase(),
     phone: answers.phone,
-    prompts: [
-      {
-        id: promptId,
-        emoji: answers.funPromptEmoji || '',
-        prompt: promptLabel,
-        answer: promptAnswer,
-      },
-    ],
+    prompts,
   };
 }
 
@@ -111,8 +124,11 @@ export async function verifyPhoneCode(phone: string, code: string): Promise<void
   }
 }
 
-export async function submitSlimSurvey(answers: OnboardingAnswers): Promise<void> {
-  const payload = buildSlimSurveyPayload(answers);
+export async function submitSlimSurvey(
+  answers: OnboardingAnswers,
+  catalog = FALLBACK_PROMPT_CATALOG
+): Promise<void> {
+  const payload = buildSlimSurveyPayload(answers, catalog);
   const response = await apiFetch('/auth/survey', {
     method: 'POST',
     body: JSON.stringify(payload),

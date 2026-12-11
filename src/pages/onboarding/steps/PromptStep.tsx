@@ -3,26 +3,28 @@ import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRound
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { PrimaryButton } from '../../../components/ui';
 import { Skeleton } from '../../../components/skeleton';
-import type { PromptCatalogEntry } from '../../../api/prompts';
+import {
+  MAX_PROMPT_ANSWERS,
+  countAnsweredPrompts,
+  type PromptCatalogEntry,
+} from '../../../api/prompts';
 import './steps.css';
 
 export type PromptStepProps = {
   catalog: PromptCatalogEntry[];
-  selectedId: string;
-  value: string;
+  answers: Record<string, string>;
   loading?: boolean;
   error?: string;
-  onSelect: (entry: PromptCatalogEntry) => void;
-  onChange: (value: string) => void;
+  maxAnswers?: number;
+  onChange: (answers: Record<string, string>) => void;
 };
 
 function PromptStep({
   catalog,
-  selectedId,
-  value,
+  answers,
   loading = false,
   error = '',
-  onSelect,
+  maxAnswers = MAX_PROMPT_ANSWERS,
   onChange,
 }: PromptStepProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -30,9 +32,11 @@ function PromptStep({
   const [draftAnswer, setDraftAnswer] = useState('');
   const [entered, setEntered] = useState(false);
 
-  const selected =
-    catalog.find((entry) => entry.id === selectedId) || catalog[0] || null;
-  const hasAnswer = Boolean(value.trim()) && Boolean(selectedId);
+  const answeredCount = countAnsweredPrompts(answers);
+  const atMax = answeredCount >= maxAnswers;
+  const answeredEntries = catalog.filter((entry) =>
+    Boolean(String(answers[entry.id] || '').trim())
+  );
 
   useEffect(() => {
     if (!sheetOpen) {
@@ -54,8 +58,10 @@ function PromptStep({
   }, [sheetOpen]);
 
   const openSheet = (entry: PromptCatalogEntry) => {
+    const existing = String(answers[entry.id] || '').trim();
+    if (!existing && atMax) return;
     setDraftEntry(entry);
-    setDraftAnswer(entry.id === selectedId ? value : '');
+    setDraftAnswer(existing);
     setSheetOpen(true);
   };
 
@@ -69,7 +75,19 @@ function PromptStep({
     if (!draftEntry) return;
     const next = draftAnswer.trim();
     if (!next) return;
-    onSelect(draftEntry);
+    const alreadyAnswered = Boolean(String(answers[draftEntry.id] || '').trim());
+    if (!alreadyAnswered && atMax) return;
+    onChange({
+      ...answers,
+      [draftEntry.id]: next,
+    });
+    closeSheet();
+  };
+
+  const clearAnswer = () => {
+    if (!draftEntry) return;
+    const next = { ...answers };
+    delete next[draftEntry.id];
     onChange(next);
     closeSheet();
   };
@@ -77,6 +95,9 @@ function PromptStep({
   const sheetTitle = draftEntry
     ? `${draftEntry.emoji ? `${draftEntry.emoji} ` : ''}${draftEntry.prompt}`
     : 'Your answer';
+  const editingExisting = Boolean(
+    draftEntry && String(answers[draftEntry.id] || '').trim()
+  );
 
   return (
     <div className="pp-onboarding-step pp-onboarding-step--stack">
@@ -110,19 +131,23 @@ function PromptStep({
           <div
             className="pp-onboarding-prompt__choices"
             role="listbox"
-            aria-label="Choose a fun question"
+            aria-label="Choose fun questions"
+            aria-multiselectable="true"
           >
             {catalog.map((entry) => {
-              const active = hasAnswer && entry.id === selected?.id;
+              const answered = Boolean(String(answers[entry.id] || '').trim());
+              const lockedOut = !answered && atMax;
               return (
                 <button
                   key={entry.id}
                   type="button"
                   role="option"
-                  aria-selected={active}
+                  aria-selected={answered}
+                  aria-disabled={lockedOut}
+                  disabled={lockedOut}
                   className={`pp-onboarding-prompt__choice${
-                    active ? ' pp-onboarding-prompt__choice--active' : ''
-                  }`}
+                    answered ? ' pp-onboarding-prompt__choice--active' : ''
+                  }${lockedOut ? ' pp-onboarding-prompt__choice--disabled' : ''}`}
                   onClick={() => openSheet(entry)}
                 >
                   <span aria-hidden="true">{entry.emoji || '💬'}</span>
@@ -132,17 +157,25 @@ function PromptStep({
             })}
           </div>
 
-          {hasAnswer && selected ? (
-            <button
-              type="button"
-              className="pp-onboarding-prompt__preview"
-              onClick={() => openSheet(selected)}
-            >
-              <span className="pp-onboarding-prompt__preview-label">
-                Your answer
-              </span>
-              <span className="pp-onboarding-prompt__preview-text">{value}</span>
-            </button>
+          {answeredEntries.length > 0 ? (
+            <div className="pp-onboarding-prompt__previews">
+              {answeredEntries.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  className="pp-onboarding-prompt__preview"
+                  onClick={() => openSheet(entry)}
+                >
+                  <span className="pp-onboarding-prompt__preview-label">
+                    {entry.emoji ? `${entry.emoji} ` : ''}
+                    {entry.prompt}
+                  </span>
+                  <span className="pp-onboarding-prompt__preview-text">
+                    {answers[entry.id]}
+                  </span>
+                </button>
+              ))}
+            </div>
           ) : null}
 
           {error ? (
@@ -153,8 +186,9 @@ function PromptStep({
         </>
       )}
       <p className="pp-onboarding-step__hint">
-        Required — pick any question. Your answer shows on your feed card between
-        photos.
+        Answer at least one (up to {maxAnswers}). They show on your feed card
+        between photos.
+        {atMax ? ` You’ve hit the ${maxAnswers}-question limit.` : ''}
       </p>
 
       {sheetOpen && draftEntry ? (
@@ -216,6 +250,15 @@ function PromptStep({
               >
                 Submit
               </PrimaryButton>
+              {editingExisting ? (
+                <button
+                  type="button"
+                  className="pp-onboarding-prompt-sheet__clear"
+                  onClick={clearAnswer}
+                >
+                  Clear answer
+                </button>
+              ) : null}
             </div>
           </div>
         </div>
