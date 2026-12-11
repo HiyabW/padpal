@@ -50,6 +50,7 @@ import {
   utcPayloadToLocalDate,
 } from '../../onboarding/steps/datePillHelpers';
 import { summarizePreference } from '../../feed/components/feedPreferenceHelpers';
+import ChatListSearch from '../../chat/components/chatListSearch';
 import IdentityVerifyFlow from './identity/IdentityVerifyFlow';
 import './ProfileSettingsSheet.css';
 
@@ -93,6 +94,24 @@ export type ProfileSettingsSheetProps = {
   onImagesUpdated?: (images: FeedImageEntry[]) => void;
   /** Deep links cover the page immediately. The gear icon still slides in. */
   entrance?: 'slide' | 'immediate';
+  /** Open a nested editor when settings load from a deep link (e.g. OAuth return). */
+  initialPanel?:
+    | 'menu'
+    | 'email'
+    | 'verify'
+    | 'password'
+    | 'profile'
+    | 'photos'
+    | 'prompts'
+    | 'socials'
+    | 'neighborhood'
+    | 'moveIn'
+    | 'notifications'
+    | 'privacy'
+    | 'cleanlinessPreferences'
+    | 'guestPreferences'
+    | 'smokerPreferences'
+    | 'petPreferences';
 };
 
 const LIFESTYLE_PREFS = [
@@ -169,6 +188,15 @@ function lifestyleField(panel: Panel) {
   return LIFESTYLE_PREFS.find((field) => field.id === panel);
 }
 
+function settingsHit(
+  query: string,
+  ...parts: Array<string | false | null | undefined>
+) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  return parts.some((part) => String(part || '').toLowerCase().includes(needle));
+}
+
 function lifestyleValueOf(user: FeedUser | null, field: LifestyleField): string {
   const value = user?.[field];
   return typeof value === 'string' ? value.trim() : '';
@@ -226,24 +254,40 @@ function PhotoThumb({ src, alt }: { src: string; alt: string }) {
   );
 }
 
-type SocialNetwork = 'instagram' | 'twitter' | 'tiktok';
+type OAuthProvider = 'instagram' | 'twitter';
 
-function normalizeSocialInput(value: string, network: SocialNetwork): string {
-  const raw = String(value || '').trim();
-  if (!raw) return '';
-  if (/^https?:\/\//i.test(raw)) return raw;
-  const handle = raw.replace(/^@/, '');
-  if (network === 'instagram') return `https://instagram.com/${handle}`;
-  if (network === 'twitter') return `https://x.com/${handle}`;
-  return `https://tiktok.com/@${handle}`;
+const OAUTH_PROVIDERS: Array<{
+  id: OAuthProvider;
+  label: string;
+  connectLabel: string;
+}> = [
+  { id: 'instagram', label: 'Instagram', connectLabel: 'Connect Instagram' },
+  { id: 'twitter', label: 'X', connectLabel: 'Connect X' },
+];
+
+function readConnection(user: FeedUser | null, provider: OAuthProvider) {
+  const connection = user?.socialConnections?.[provider];
+  if (
+    connection &&
+    typeof connection === 'object' &&
+    typeof connection.handle === 'string' &&
+    connection.handle.trim()
+  ) {
+    return connection;
+  }
+  return null;
 }
 
 function socialSublabel(user: FeedUser | null): string {
-  const linked = (['instagram', 'twitter', 'tiktok'] as const).filter((key) =>
+  const verified = OAUTH_PROVIDERS.filter((entry) =>
+    Boolean(readConnection(user, entry.id))
+  ).length;
+  if (verified) return `${verified} verified`;
+  const legacy = (['instagram', 'twitter'] as const).filter((key) =>
     Boolean(String(user?.[key] || '').trim())
-  );
-  if (!linked.length) return 'Instagram, X, and TikTok';
-  return `${linked.length} linked`;
+  ).length;
+  if (legacy) return `${legacy} linked`;
+  return 'Connect Instagram or X';
 }
 
 function isIdentityIncomplete(user: FeedUser | null): boolean {
@@ -302,10 +346,6 @@ function mergeUserUpdate(
     ...(user || {}),
     ...patch,
   };
-}
-
-function displaySocialValue(value: unknown): string {
-  return String(value || '');
 }
 
 type RowProps = {
@@ -376,9 +416,12 @@ function ProfileSettingsSheet({
   onUserUpdated,
   onImagesUpdated,
   entrance = 'slide',
+  initialPanel = 'menu',
 }: ProfileSettingsSheetProps) {
   const { clearUser } = useAuth();
-  const [panel, setPanel] = useState<Panel>('menu');
+  const [panel, setPanel] = useState<Panel>(
+    (initialPanel as Panel) || 'menu'
+  );
   const [email, setEmail] = useState(String(user?.email || ''));
   const [password, setPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -394,7 +437,6 @@ function ProfileSettingsSheet({
   );
   const [promptAnswers, setPromptAnswers] = useState<Record<string, string>>({});
   const [catalogLoading, setCatalogLoading] = useState(false);
-  const [instagram, setInstagram] = useState(displaySocialValue(user?.instagram));
   const [neighborhoodId, setNeighborhoodId] = useState(
     typeof user?.neighborhoodId === 'string' ? user.neighborhoodId : ''
   );
@@ -404,8 +446,9 @@ function ProfileSettingsSheet({
   const [moveFlexibility, setMoveFlexibility] = useState(() =>
     normalizeFlexibilityMonths(user?.moveInFlexibilityMonths)
   );
-  const [twitter, setTwitter] = useState(displaySocialValue(user?.twitter));
-  const [tiktok, setTiktok] = useState(displaySocialValue(user?.tiktok));
+  const [connectingProvider, setConnectingProvider] = useState<OAuthProvider | null>(
+    null
+  );
   const [lifestyleValue, setLifestyleValue] = useState('');
   const [photos, setPhotos] = useState<EditablePhoto[]>([]);
   const [photosLoading, setPhotosLoading] = useState(false);
@@ -424,6 +467,7 @@ function ProfileSettingsSheet({
   const [menuInstant, setMenuInstant] = useState(coverOnFirstPaint);
   const [appearance, setAppearance] = useState(readStoredTheme);
   const [appearanceError, setAppearanceError] = useState('');
+  const [settingsQuery, setSettingsQuery] = useState('');
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const editorBackTimerRef = useRef<number | null>(null);
   const enterFrameRef = useRef<number | null>(null);
@@ -468,17 +512,61 @@ function ProfileSettingsSheet({
         entrance === 'immediate' && (arriving || coveredFromUrlRef.current);
       if (coverImmediately) coveredFromUrlRef.current = true;
       setRendered(true);
-      setPanel('menu');
-      setEditorEntered(false);
-      setMenuInstant(coverImmediately);
-      setMenuEntered(coverImmediately);
-      setStatus(null);
+      const startPanel = (initialPanel as Panel) || 'menu';
       setBusy(false);
       setPassword('');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setDeleteConfirm(false);
+      setSettingsQuery('');
+      setConnectingProvider(null);
+
+      const oauthStatus = new URLSearchParams(window.location.search).get('status');
+      const oauthProvider = new URLSearchParams(window.location.search).get('social');
+      const oauthDetail = new URLSearchParams(window.location.search).get('detail');
+      if (oauthProvider && oauthStatus === 'connected') {
+        setStatus({
+          type: 'success',
+          message: `${oauthProvider === 'twitter' ? 'X' : 'Instagram'} connected.`,
+        });
+        void (async () => {
+          try {
+            const response = await apiFetch('/auth/me');
+            const body = (await response.json()) as { user?: Partial<FeedUser> };
+            if (response.ok && body.user) {
+              onUserUpdated?.(mergeUserUpdate(user, body.user));
+            }
+          } catch {
+            // Status message still shows; profile refresh can happen on next open.
+          }
+        })();
+      } else if (oauthProvider && oauthStatus && oauthStatus !== 'connected') {
+        setStatus({
+          type: 'error',
+          message: oauthDetail || 'Could not connect that account.',
+        });
+      } else {
+        setStatus(null);
+      }
+
+      if (startPanel !== 'menu') {
+        setPanel(startPanel);
+        setMenuEntered(false);
+        setMenuInstant(false);
+        setEditorEntered(coverImmediately);
+        if (!coverImmediately) {
+          scheduleEntered(() => setEditorEntered(true));
+        }
+      } else {
+        setPanel('menu');
+        setEditorEntered(false);
+        setMenuInstant(coverImmediately);
+        setMenuEntered(coverImmediately);
+        if (!coverImmediately) {
+          scheduleEntered(() => setMenuEntered(true));
+        }
+      }
 
       const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
@@ -486,9 +574,6 @@ function ProfileSettingsSheet({
         if (event.key === 'Escape') onClose();
       };
       window.addEventListener('keydown', onKeyDown);
-      if (!coverImmediately) {
-        scheduleEntered(() => setMenuEntered(true));
-      }
       return () => {
         if (enterFrameRef.current != null) {
           window.cancelAnimationFrame(enterFrameRef.current);
@@ -515,9 +600,10 @@ function ProfileSettingsSheet({
       setNewPassword('');
       setConfirmPassword('');
       setDeleteConfirm(false);
+      setSettingsQuery('');
     }, SHEET_MOTION_MS);
     return () => window.clearTimeout(timer);
-  }, [open, onClose, entrance]);
+  }, [open, onClose, entrance, initialPanel]);
 
   useEffect(() => {
     if (!open || panel !== 'prompts') return undefined;
@@ -675,11 +761,6 @@ function ProfileSettingsSheet({
     }
     if (next === 'prompts') {
       setPromptAnswers(answersFromUserPrompts(promptCatalog, user?.prompts));
-    }
-    if (next === 'socials') {
-      setInstagram(displaySocialValue(user?.instagram));
-      setTwitter(displaySocialValue(user?.twitter));
-      setTiktok(displaySocialValue(user?.tiktok));
     }
     if (next === 'neighborhood') {
       setNeighborhoodId(typeof user?.neighborhoodId === 'string' ? user.neighborhoodId : '');
@@ -864,30 +945,59 @@ function ProfileSettingsSheet({
     }
   }
 
-  async function submitSocials(event: React.FormEvent) {
-    event.preventDefault();
-    const next = {
-      instagram: normalizeSocialInput(instagram, 'instagram'),
-      twitter: normalizeSocialInput(twitter, 'twitter'),
-      tiktok: normalizeSocialInput(tiktok, 'tiktok'),
-    };
+  async function connectSocial(provider: OAuthProvider) {
+    setBusy(true);
+    setConnectingProvider(provider);
+    setStatus(null);
+    try {
+      const response = await apiFetch(`/auth/social/${provider}/start`);
+      const data = (await response.json()) as { url?: string };
+      if (!response.ok || !data.url) {
+        throw new ApiError('Could not start social verification.', {
+          status: response.status,
+        });
+      }
+      window.location.assign(data.url);
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not start social verification.'),
+      });
+      setBusy(false);
+      setConnectingProvider(null);
+    }
+  }
+
+  async function disconnectSocial(provider: OAuthProvider) {
     setBusy(true);
     setStatus(null);
     try {
-      const data = await patchProfile(next, 'Could not save social links.');
-      setInstagram(next.instagram);
-      setTwitter(next.twitter);
-      setTiktok(next.tiktok);
+      const response = await apiFetch(`/auth/social/${provider}`, {
+        method: 'DELETE',
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        user?: Partial<FeedUser>;
+      };
+      if (!response.ok) {
+        throw new ApiError('Could not disconnect account.', {
+          status: response.status,
+        });
+      }
       const updatedUser = mergeUserUpdate(user, {
         ...(data.user || {}),
-        ...next,
+        [provider]: '',
+        socialConnections: {
+          ...(user?.socialConnections || {}),
+          ...(data.user?.socialConnections || {}),
+          [provider]: null,
+        },
       });
-      setStatus({ type: 'success', message: 'Social links updated.' });
+      setStatus({ type: 'success', message: `${provider === 'twitter' ? 'X' : 'Instagram'} disconnected.` });
       onUserUpdated?.(updatedUser);
     } catch (err) {
       setStatus({
         type: 'error',
-        message: apiErrorMessage(err, 'Could not save social links.'),
+        message: apiErrorMessage(err, 'Could not disconnect account.'),
       });
     } finally {
       setBusy(false);
@@ -1044,6 +1154,122 @@ function ProfileSettingsSheet({
     }
   }
 
+  const emailSublabel = user?.email
+    ? `Password, email, and account info · ${String(user.email)}`
+    : 'Password, email, and account info';
+  const verifySublabel = identityIncomplete
+    ? 'Verify your identity with Stripe'
+    : 'Verified';
+  const neighborhoodSublabel =
+    typeof user?.neighborhood === 'string' && user.neighborhood
+      ? user.neighborhood
+      : 'Los Angeles or New York';
+  const photosSublabel = 'Add, remove, or reorder your pictures';
+  const promptsRowSublabel = promptsSublabel(user);
+  const moveInRowSublabel = moveInSublabel(user);
+  const socialsRowSublabel = socialSublabel(user);
+
+  const lifestyleRows = LIFESTYLE_PREFS.filter((field) =>
+    settingsHit(
+      settingsQuery,
+      'Match preferences',
+      field.label,
+      lifestyleValueOf(user, field.id) || 'Not set'
+    )
+  );
+  const showEmail = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Change email',
+    emailSublabel
+  );
+  const showVerify = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Complete your profile',
+    verifySublabel
+  );
+  const showPassword = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Change password'
+  );
+  const showProfile = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Edit bio & details'
+  );
+  const showPhotos = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Edit photos',
+    photosSublabel
+  );
+  const showPrompts = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Fun questions',
+    promptsRowSublabel
+  );
+  const showNeighborhood = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Neighborhood',
+    neighborhoodSublabel
+  );
+  const showMoveIn = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Move-in date',
+    moveInRowSublabel
+  );
+  const showSocials = settingsHit(
+    settingsQuery,
+    'Your account',
+    'Social links',
+    socialsRowSublabel
+  );
+  const showAccount =
+    showEmail ||
+    showVerify ||
+    showPassword ||
+    showProfile ||
+    showPhotos ||
+    showPrompts ||
+    showNeighborhood ||
+    showMoveIn ||
+    showSocials;
+  const showDarkMode = settingsHit(
+    settingsQuery,
+    'How you use PadPal',
+    'Dark mode',
+    'light mode',
+    'theme'
+  );
+  const showNotifications = settingsHit(
+    settingsQuery,
+    'How you use PadPal',
+    'Notifications'
+  );
+  const showPrivacy = settingsHit(
+    settingsQuery,
+    'How you use PadPal',
+    'Privacy & safety'
+  );
+  const showUsage = showDarkMode || showNotifications || showPrivacy;
+  const showDelete = settingsHit(
+    settingsQuery,
+    'Account actions',
+    'Delete account'
+  );
+  const showSignOut = settingsHit(settingsQuery, 'Sign out');
+  const hasSettingsMatch =
+    lifestyleRows.length > 0 ||
+    showAccount ||
+    showUsage ||
+    showDelete ||
+    showSignOut;
+
   const isEditor = panel !== 'menu';
 
   return (
@@ -1091,13 +1317,22 @@ function ProfileSettingsSheet({
 
         {panel === 'menu' ? (
           <div className="pp-profile-settings__scroll">
+            <div className="pp-profile-settings__search">
+              <ChatListSearch
+                value={settingsQuery}
+                onChange={setSettingsQuery}
+                placeholder="Search"
+                label="Search settings"
+              />
+            </div>
+            {lifestyleRows.length ? (
             <section className="pp-profile-settings__section">
               <h3 className="pp-profile-settings__section-title">Match preferences</h3>
               <p className="pp-profile-settings__section-note">
                 These shape who you match with. Fill them in for a better fit.
               </p>
               <div className="pp-profile-settings__section-list">
-                {LIFESTYLE_PREFS.map((field) => {
+                {lifestyleRows.map((field) => {
                   const current = lifestyleValueOf(user, field.id);
                   return (
                     <SettingsRow
@@ -1112,83 +1347,94 @@ function ProfileSettingsSheet({
                 })}
               </div>
             </section>
+            ) : null}
 
+            {showAccount ? (
             <section className="pp-profile-settings__section">
               <h3 className="pp-profile-settings__section-title">Your account</h3>
               <div className="pp-profile-settings__section-list">
+                {showEmail ? (
                 <SettingsRow
                   label="Change email"
-                  sublabel={
-                    user?.email
-                      ? `Password, email, and account info · ${String(user.email)}`
-                      : 'Password, email, and account info'
-                  }
+                  sublabel={emailSublabel}
                   icon={<EmailOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('email')}
                 />
+                ) : null}
+                {showVerify ? (
                 <SettingsRow
                   label="Complete your profile"
-                  sublabel={
-                    identityIncomplete
-                      ? 'Verify your identity with Stripe'
-                      : 'Verified'
-                  }
+                  sublabel={verifySublabel}
                   icon={<VerifiedUserOutlinedIcon fontSize="small" />}
                   alert={identityIncomplete}
                   onClick={() => openPanel('verify')}
                 />
+                ) : null}
+                {showPassword ? (
                 <SettingsRow
                   label="Change password"
                   icon={<LockOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('password')}
                 />
+                ) : null}
+                {showProfile ? (
                 <SettingsRow
                   label="Edit bio & details"
                   icon={<PhotoCameraOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('profile')}
                 />
+                ) : null}
+                {showPhotos ? (
                 <SettingsRow
                   label="Edit photos"
-                  sublabel="Add, remove, or reorder your pictures"
+                  sublabel={photosSublabel}
                   icon={<CollectionsOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('photos')}
                 />
+                ) : null}
+                {showPrompts ? (
                 <SettingsRow
                   label="Fun questions"
-                  sublabel={promptsSublabel(user)}
+                  sublabel={promptsRowSublabel}
                   icon={<ChatBubbleOutlineRoundedIcon fontSize="small" />}
                   onClick={() => openPanel('prompts')}
                 />
+                ) : null}
+                {showNeighborhood ? (
                 <SettingsRow
                   label="Neighborhood"
-                  sublabel={
-                    typeof user?.neighborhood === 'string' && user.neighborhood
-                      ? user.neighborhood
-                      : 'Los Angeles or New York'
-                  }
+                  sublabel={neighborhoodSublabel}
                   icon={<LocationOnOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('neighborhood')}
                 />
+                ) : null}
+                {showMoveIn ? (
                 <SettingsRow
                   label="Move-in date"
-                  sublabel={moveInSublabel(user)}
+                  sublabel={moveInRowSublabel}
                   icon={<EventOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('moveIn')}
                 />
+                ) : null}
+                {showSocials ? (
                 <SettingsRow
                   label="Social links"
-                  sublabel={socialSublabel(user)}
+                  sublabel={socialsRowSublabel}
                   icon={<LinkOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('socials')}
                 />
+                ) : null}
               </div>
             </section>
+            ) : null}
 
+            {showUsage ? (
             <section className="pp-profile-settings__section">
               <h3 className="pp-profile-settings__section-title">
                 How you use PadPal
               </h3>
               <div className="pp-profile-settings__section-list">
+                {showDarkMode ? (
                 <label className="pp-profile-settings__row pp-profile-settings__row--switch">
                   <span className="pp-profile-settings__row-leading">
                     <span className="pp-profile-settings__row-icon">
@@ -1205,22 +1451,29 @@ function ProfileSettingsSheet({
                     inputProps={{ 'aria-label': 'Dark mode' }}
                   />
                 </label>
-                {appearanceError ? (
+                ) : null}
+                {showDarkMode && appearanceError ? (
                   <p className="pp-profile-settings__row-error">{appearanceError}</p>
                 ) : null}
+                {showNotifications ? (
                 <SettingsRow
                   label="Notifications"
                   icon={<NotificationsNoneOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('notifications')}
                 />
+                ) : null}
+                {showPrivacy ? (
                 <SettingsRow
                   label="Privacy & safety"
                   icon={<PrivacyTipOutlinedIcon fontSize="small" />}
                   onClick={() => openPanel('privacy')}
                 />
+                ) : null}
               </div>
             </section>
+            ) : null}
 
+            {showDelete ? (
             <section className="pp-profile-settings__section">
               <h3 className="pp-profile-settings__section-title">
                 Account actions
@@ -1238,7 +1491,9 @@ function ProfileSettingsSheet({
                 />
               </div>
             </section>
+            ) : null}
 
+            {showSignOut ? (
             <div className="pp-profile-settings__signout">
               <SettingsRow
                 label="Sign out"
@@ -1247,6 +1502,13 @@ function ProfileSettingsSheet({
                 onClick={signOut}
               />
             </div>
+            ) : null}
+
+            {settingsQuery.trim() && !hasSettingsMatch ? (
+              <p className="pp-profile-settings__empty" role="status">
+                {`No settings for “${settingsQuery.trim()}”.`}
+              </p>
+            ) : null}
 
             {deleteConfirm ? (
               <div className="pp-profile-settings__confirm">
@@ -1759,47 +2021,59 @@ function ProfileSettingsSheet({
         ) : null}
 
         {panel === 'socials' ? (
-          <form className="pp-profile-settings__panel" onSubmit={submitSocials}>
+          <div className="pp-profile-settings__panel">
             <p className="pp-profile-settings__hint">
-              Link Instagram, X, or TikTok so icons show on your feed card and
-              profile. Leave a field blank to clear it.
+              Connect Instagram or X with OAuth so PadPal can confirm you own
+              the account. Handles can no longer be pasted manually.
             </p>
-            <label className="pp-profile-settings__field">
-              <span>Instagram</span>
-              <input
-                type="text"
-                value={instagram}
-                placeholder="@handle or URL"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(e) => setInstagram(e.target.value)}
-              />
-            </label>
-            <label className="pp-profile-settings__field">
-              <span>X (Twitter)</span>
-              <input
-                type="text"
-                value={twitter}
-                placeholder="@handle or URL"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(e) => setTwitter(e.target.value)}
-              />
-            </label>
-            <label className="pp-profile-settings__field">
-              <span>TikTok</span>
-              <input
-                type="text"
-                value={tiktok}
-                placeholder="@handle or URL"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(e) => setTiktok(e.target.value)}
-              />
-            </label>
+            <ul className="pp-profile-settings__social-list">
+              {OAUTH_PROVIDERS.map((entry) => {
+                const connected = readConnection(user, entry.id);
+                const legacy = String(user?.[entry.id] || '').trim();
+                const busyForRow = busy && connectingProvider === entry.id;
+                return (
+                  <li key={entry.id} className="pp-profile-settings__social-row">
+                    <div className="pp-profile-settings__social-copy">
+                      <span className="pp-profile-settings__social-label">
+                        {entry.label}
+                      </span>
+                      {connected ? (
+                        <span className="pp-profile-settings__social-meta">
+                          Verified @{connected.handle}
+                        </span>
+                      ) : legacy ? (
+                        <span className="pp-profile-settings__social-meta">
+                          Linked (reconnect to verify)
+                        </span>
+                      ) : (
+                        <span className="pp-profile-settings__social-meta">
+                          Not connected
+                        </span>
+                      )}
+                    </div>
+                    {connected ? (
+                      <button
+                        type="button"
+                        className="pp-profile-settings__social-action"
+                        disabled={busy}
+                        onClick={() => void disconnectSocial(entry.id)}
+                      >
+                        Disconnect
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="pp-profile-settings__social-action pp-profile-settings__social-action--primary"
+                        disabled={busy}
+                        onClick={() => void connectSocial(entry.id)}
+                      >
+                        {busyForRow ? 'Opening…' : entry.connectLabel}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
             {status ? (
               <p
                 className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
@@ -1807,8 +2081,7 @@ function ProfileSettingsSheet({
                 {status.message}
               </p>
             ) : null}
-            <SettingsPrimaryButton busy={busy}>Save social links</SettingsPrimaryButton>
-          </form>
+          </div>
         ) : null}
 
         {panel === 'password' ? (

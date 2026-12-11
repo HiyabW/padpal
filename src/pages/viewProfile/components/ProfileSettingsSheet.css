@@ -120,6 +120,23 @@
   padding-bottom: calc(var(--pp-space-6) + var(--pp-safe-bottom));
 }
 
+.pp-profile-settings__search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: var(--pp-space-3) var(--pp-space-5) var(--pp-space-2);
+  background: var(--pp-color-bg-app);
+}
+
+.pp-profile-settings__empty {
+  margin: var(--pp-space-6) var(--pp-space-5);
+  text-align: center;
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  line-height: 1.4;
+  color: var(--pp-color-text-muted);
+}
+
 .pp-profile-settings__section {
   margin-top: var(--pp-space-4);
 }
@@ -525,6 +542,70 @@
 .pp-profile-settings__add-photo:disabled {
   opacity: var(--pp-opacity-disabled);
   cursor: default;
+}
+
+.pp-profile-settings__social-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-3);
+}
+
+.pp-profile-settings__social-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pp-space-3);
+  padding: var(--pp-space-3) 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pp-profile-settings__social-row:last-child {
+  border-bottom: none;
+}
+
+.pp-profile-settings__social-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.pp-profile-settings__social-label {
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-md);
+  color: #f5f5f5;
+}
+
+.pp-profile-settings__social-meta {
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  color: rgba(245, 245, 245, 0.62);
+}
+
+.pp-profile-settings__social-action {
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: #f5f5f5;
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  cursor: pointer;
+}
+
+.pp-profile-settings__social-action:disabled {
+  opacity: var(--pp-opacity-disabled);
+  cursor: default;
+}
+
+.pp-profile-settings__social-action--primary {
+  background: #f5f5f5;
+  color: #111;
+  border-color: #f5f5f5;
 }
 
 @media screen and (min-width: 769px) {

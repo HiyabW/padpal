@@ -6,12 +6,19 @@ import './styles.css';
 export type ChatListSearchProps = {
   value: string;
   onChange: (value: string) => void;
+  placeholder?: string;
+  label?: string;
 };
 
 /**
  * Instagram / iOS Messages-style pill search for the Matches list.
  */
-function ChatListSearch({ value, onChange }: ChatListSearchProps) {
+function ChatListSearch({
+  value,
+  onChange,
+  placeholder = 'Search',
+  label = 'Search matches',
+}: ChatListSearchProps) {
   return (
     <label className="ChatListSearch">
       <SearchRoundedIcon
@@ -22,14 +29,14 @@ function ChatListSearch({ value, onChange }: ChatListSearchProps) {
       <input
         type="search"
         className="ChatListSearch__input"
-        placeholder="Search"
+        placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         enterKeyHint="search"
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-        aria-label="Search matches"
+        aria-label={label}
       />
       {value ? (
         <button

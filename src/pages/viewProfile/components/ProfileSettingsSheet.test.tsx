@@ -86,4 +86,128 @@ describe('profile match preferences', () => {
     expect(document.querySelector('.pp-profile-settings.is-menu-entered')).toBeTruthy();
     expect(document.querySelector('.pp-profile-settings.is-menu-instant')).toBeTruthy();
   });
+
+  test('socials panel is OAuth-only without free-text fields', async () => {
+    const assign = jest.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...originalLocation, assign },
+    });
+
+    apiFetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        url: 'https://www.instagram.com/oauth/authorize?client_id=ig',
+      }),
+    });
+
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        initialPanel="socials"
+        onClose={() => undefined}
+        user={{
+          email: 'heyabw@gmail.com',
+          socialConnections: { instagram: null, twitter: null },
+        }}
+      />
+    );
+
+    expect(screen.queryByPlaceholderText(/@handle or URL/i)).toBeNull();
+    expect(screen.queryByText(/TikTok/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Instagram' }));
+
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
+    expect(apiFetchMock).toHaveBeenCalledWith('/auth/social/instagram/start');
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith(
+        'https://www.instagram.com/oauth/authorize?client_id=ig'
+      )
+    );
+
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: originalLocation,
+    });
+  });
+
+  test('disconnect clears a verified Instagram connection', async () => {
+    const onUserUpdated = jest.fn();
+    apiFetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        user: {
+          instagram: '',
+          socialConnections: { instagram: null, twitter: null },
+        },
+      }),
+    });
+
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        initialPanel="socials"
+        onClose={() => undefined}
+        onUserUpdated={onUserUpdated}
+        user={{
+          email: 'heyabw@gmail.com',
+          instagram: 'https://instagram.com/padpal.ig',
+          socialConnections: {
+            instagram: {
+              handle: 'padpal.ig',
+              profileUrl: 'https://instagram.com/padpal.ig',
+              verifiedAt: '2026-12-11T00:00:00.000Z',
+            },
+            twitter: null,
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByText(/Verified @padpal.ig/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith('/auth/social/instagram', {
+        method: 'DELETE',
+      })
+    );
+    await waitFor(() =>
+      expect(onUserUpdated).toHaveBeenCalledWith(
+        expect.objectContaining({
+          instagram: '',
+          socialConnections: expect.objectContaining({ instagram: null }),
+        })
+      )
+    );
+  });
+
+  test('filters the settings list from the search field', () => {
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        onClose={() => undefined}
+        user={{ email: 'heyabw@gmail.com' }}
+      />
+    );
+
+    const search = screen.getByRole('searchbox', { name: 'Search settings' });
+    fireEvent.change(search, { target: { value: 'dark' } });
+
+    expect(screen.getByRole('checkbox', { name: 'Dark mode' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Cleanliness/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Change email/ })).toBeNull();
+
+    fireEvent.change(search, { target: { value: 'not a setting' } });
+    expect(screen.getByText('No settings for “not a setting”.')).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: 'Dark mode' })).toBeNull();
+
+    fireEvent.change(search, { target: { value: '' } });
+    expect(screen.getByRole('button', { name: /Cleanliness/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Change email/ })).toBeTruthy();
+  });
 });
