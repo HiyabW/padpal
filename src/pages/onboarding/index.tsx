@@ -2,9 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   FALLBACK_PROMPT_CATALOG,
-  REQUIRED_SIGNUP_PROMPT_ID,
   fetchPromptCatalog,
-  getRequiredCatalogEntry,
   type PromptCatalogEntry,
 } from '../../api/prompts';
 import { useAuth } from '../../context/AuthContext';
@@ -12,6 +10,8 @@ import OnboardingShell from './OnboardingShell';
 import {
   DEFAULT_AGE_PREFS,
   DEFAULT_BUDGET,
+  MAX_ONBOARDING_PHOTOS,
+  MIN_ONBOARDING_PHOTOS,
   ONBOARDING_STEPS,
   ageFromBirthday,
   isValidPhone,
@@ -24,6 +24,7 @@ import GenderPrefsStep from './steps/GenderPrefsStep';
 import GenderStep from './steps/GenderStep';
 import PhoneStep from './steps/PhoneStep';
 import PhoneVerifyStep from './steps/PhoneVerifyStep';
+import PhotosStep from './steps/PhotosStep';
 import PromptStep from './steps/PromptStep';
 import RangeStep from './steps/RangeStep';
 import UsernameStep from './steps/UsernameStep';
@@ -35,7 +36,7 @@ import {
 } from './submit';
 import type { OnboardingAnswers } from './types';
 
-const INITIAL_REQUIRED = getRequiredCatalogEntry(FALLBACK_PROMPT_CATALOG);
+const INITIAL_PROMPT = FALLBACK_PROMPT_CATALOG[0];
 
 const INITIAL_ANSWERS: OnboardingAnswers = {
   age: null,
@@ -50,10 +51,11 @@ const INITIAL_ANSWERS: OnboardingAnswers = {
   phoneCode: '',
   phoneVerified: false,
   verifiedPhone: '',
+  photoUrls: [],
   funPromptAnswer: '',
-  funPromptId: INITIAL_REQUIRED.id,
-  funPromptEmoji: INITIAL_REQUIRED.emoji,
-  funPromptLabel: INITIAL_REQUIRED.prompt,
+  funPromptId: INITIAL_PROMPT.id,
+  funPromptEmoji: INITIAL_PROMPT.emoji,
+  funPromptLabel: INITIAL_PROMPT.prompt,
 };
 
 function advancePastPhoneVerify(fromIndex: number): number {
@@ -87,10 +89,11 @@ function Onboarding() {
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(0);
-  const [requiredPrompt, setRequiredPrompt] = useState<PromptCatalogEntry | null>(
-    INITIAL_REQUIRED
+  const [promptCatalog, setPromptCatalog] = useState<PromptCatalogEntry[]>(
+    FALLBACK_PROMPT_CATALOG
   );
   const [catalogLoading, setCatalogLoading] = useState(true);
+  const [photosError, setPhotosError] = useState('');
 
   const step = ONBOARDING_STEPS[stepIndex];
   const progress = ((stepIndex + 1) / ONBOARDING_STEPS.length) * 100;
@@ -129,17 +132,21 @@ function Onboarding() {
       setCatalogLoading(true);
       const catalog = await fetchPromptCatalog();
       if (cancelled) return;
-      const required = getRequiredCatalogEntry(
-        catalog.prompts,
-        catalog.requiredPromptId || REQUIRED_SIGNUP_PROMPT_ID
-      );
-      setRequiredPrompt(required);
-      setAnswers((prev) => ({
-        ...prev,
-        funPromptId: required.id,
-        funPromptEmoji: required.emoji,
-        funPromptLabel: required.prompt,
-      }));
+      const prompts = catalog.prompts.length
+        ? catalog.prompts
+        : FALLBACK_PROMPT_CATALOG;
+      setPromptCatalog(prompts);
+      setAnswers((prev) => {
+        const stillValid = prompts.some((entry) => entry.id === prev.funPromptId);
+        if (stillValid) return prev;
+        const next = prompts[0] || INITIAL_PROMPT;
+        return {
+          ...prev,
+          funPromptId: next.id,
+          funPromptEmoji: next.emoji,
+          funPromptLabel: next.prompt,
+        };
+      });
       setCatalogLoading(false);
     })();
     return () => {
@@ -169,6 +176,11 @@ function Onboarding() {
           answers.budget.max <= 10000 &&
           answers.budget.min <= answers.budget.max
         );
+      case 'photos':
+        return (
+          answers.photoUrls.length >= MIN_ONBOARDING_PHOTOS &&
+          answers.photoUrls.length <= MAX_ONBOARDING_PHOTOS
+        );
       case 'username':
         return isValidUsername(answers.username);
       case 'phone':
@@ -176,7 +188,9 @@ function Onboarding() {
       case 'phoneVerify':
         return isValidPhoneCode(answers.phoneCode) || answers.phoneVerified;
       case 'funPrompt':
-        return answers.funPromptAnswer.trim().length > 0;
+        return (
+          Boolean(answers.funPromptId) && answers.funPromptAnswer.trim().length > 0
+        );
       default:
         return false;
     }
@@ -331,8 +345,13 @@ function Onboarding() {
       return;
     }
 
-    if (!answers.funPromptAnswer.trim()) {
-      setSubmitError('Answer the fun question before finishing.');
+    if (!answers.funPromptId || !answers.funPromptAnswer.trim()) {
+      setSubmitError('Pick a fun question and answer it before finishing.');
+      return;
+    }
+
+    if (answers.photoUrls.length < MIN_ONBOARDING_PHOTOS) {
+      setSubmitError(`Add at least ${MIN_ONBOARDING_PHOTOS} photo before finishing.`);
       return;
     }
 
@@ -422,6 +441,17 @@ function Onboarding() {
         />
       ) : null}
 
+      {step.kind === 'photos' ? (
+        <PhotosStep
+          value={answers.photoUrls}
+          error={photosError}
+          onChange={(photoUrls) => {
+            setPhotosError('');
+            setAnswers((prev) => ({ ...prev, photoUrls }));
+          }}
+        />
+      ) : null}
+
       {step.kind === 'username' ? (
         <UsernameStep
           value={answers.username}
@@ -478,9 +508,20 @@ function Onboarding() {
 
       {step.kind === 'funPrompt' ? (
         <PromptStep
-          catalogEntry={requiredPrompt}
+          catalog={promptCatalog}
+          selectedId={answers.funPromptId}
           value={answers.funPromptAnswer}
           loading={catalogLoading}
+          onSelect={(entry) =>
+            setAnswers((prev) => ({
+              ...prev,
+              funPromptId: entry.id,
+              funPromptEmoji: entry.emoji,
+              funPromptLabel: entry.prompt,
+              funPromptAnswer:
+                prev.funPromptId === entry.id ? prev.funPromptAnswer : '',
+            }))
+          }
           onChange={(funPromptAnswer) =>
             setAnswers((prev) => ({ ...prev, funPromptAnswer }))
           }

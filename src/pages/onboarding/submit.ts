@@ -1,7 +1,6 @@
 import { apiFetch } from '../../api/client';
-import { REQUIRED_SIGNUP_PROMPT_ID } from '../../api/prompts';
 import { checkUsernameAvailable } from '../../api/username';
-import { ageFromBirthday } from './steps';
+import { ageFromBirthday, MAX_ONBOARDING_PHOTOS, MIN_ONBOARDING_PHOTOS } from './steps';
 import type { OnboardingAnswers, SlimSurveyPayload } from './types';
 
 export { checkUsernameAvailable };
@@ -11,19 +10,24 @@ export function buildSlimSurveyPayload(answers: OnboardingAnswers): SlimSurveyPa
     throw new Error('Birthday is required');
   }
 
-  const promptId = answers.funPromptId || REQUIRED_SIGNUP_PROMPT_ID;
-  const promptLabel = answers.funPromptLabel || 'My biggest hear me out...';
+  const promptId = answers.funPromptId.trim();
+  const promptLabel = answers.funPromptLabel.trim();
   const promptAnswer = answers.funPromptAnswer.trim();
-  if (!promptAnswer) {
-    throw new Error('Fun prompt answer is required');
+  if (!promptId || !promptLabel || !promptAnswer) {
+    throw new Error('Pick a fun question and answer it');
   }
 
   return {
     age: String(ageFromBirthday(answers.age)),
-    agePreferences: [answers.agePreferences.min, answers.agePreferences.max],
+    agePreferences: [
+      {
+        min: answers.agePreferences.min,
+        max: answers.agePreferences.max,
+      },
+    ],
     city: answers.city,
     ...(answers.neighborhoodId ? { neighborhoodId: answers.neighborhoodId } : {}),
-    budget: answers.budget,
+    budget: [{ min: answers.budget.min, max: answers.budget.max }],
     gender: answers.gender,
     genderPreferences: answers.genderPreferences,
     username: answers.username.replace(/^@/, '').toLowerCase(),
@@ -31,12 +35,31 @@ export function buildSlimSurveyPayload(answers: OnboardingAnswers): SlimSurveyPa
     prompts: [
       {
         id: promptId,
-        emoji: answers.funPromptEmoji || '🌶️',
+        emoji: answers.funPromptEmoji || '',
         prompt: promptLabel,
         answer: promptAnswer,
       },
     ],
   };
+}
+
+export async function saveOnboardingPhotos(photoUrls: string[]): Promise<void> {
+  const urls = photoUrls.filter(Boolean);
+  if (urls.length < MIN_ONBOARDING_PHOTOS) {
+    throw new Error(`Add at least ${MIN_ONBOARDING_PHOTOS} photo`);
+  }
+  if (urls.length > MAX_ONBOARDING_PHOTOS) {
+    throw new Error(`You can upload up to ${MAX_ONBOARDING_PHOTOS} photos`);
+  }
+
+  const response = await apiFetch('/auth/profile', {
+    method: 'PATCH',
+    body: JSON.stringify({ images: urls }),
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, 'Could not save photos'));
+  }
 }
 
 async function readApiError(
@@ -88,4 +111,6 @@ export async function submitSlimSurvey(answers: OnboardingAnswers): Promise<void
       await readApiError(response, 'Could not save onboarding answers')
     );
   }
+
+  await saveOnboardingPhotos(answers.photoUrls);
 }

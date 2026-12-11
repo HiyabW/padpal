@@ -4,46 +4,80 @@ import type { PromptCatalogEntry } from '../../../api/prompts';
 import './steps.css';
 
 export type PromptStepProps = {
-  catalogEntry: PromptCatalogEntry | null;
+  catalog: PromptCatalogEntry[];
+  selectedId: string;
   value: string;
   loading?: boolean;
   error?: string;
+  onSelect: (entry: PromptCatalogEntry) => void;
   onChange: (value: string) => void;
 };
 
 function PromptStep({
-  catalogEntry,
+  catalog,
+  selectedId,
   value,
   loading = false,
   error = '',
+  onSelect,
   onChange,
 }: PromptStepProps) {
-  const label = catalogEntry
-    ? `${catalogEntry.emoji ? `${catalogEntry.emoji} ` : ''}${catalogEntry.prompt}`
+  const selected =
+    catalog.find((entry) => entry.id === selectedId) || catalog[0] || null;
+  const label = selected
+    ? `${selected.emoji ? `${selected.emoji} ` : ''}${selected.prompt}`
     : 'Fun question';
 
   return (
     <div className="pp-onboarding-step pp-onboarding-step--stack">
-      {loading && !catalogEntry ? (
+      {loading && !catalog.length ? (
         <p className="pp-onboarding-step__hint">Loading fun questions…</p>
       ) : (
-        <FormField id="fun-prompt" label={label} error={error}>
-          <textarea
-            id="fun-prompt"
-            className={`pp-onboarding-prompt__textarea${
-              error ? ' pp-onboarding-prompt__textarea--error' : ''
-            }`}
-            value={value}
-            rows={4}
-            maxLength={280}
-            placeholder="Your answer"
-            aria-invalid={Boolean(error) || undefined}
-            onChange={(event) => onChange(event.target.value)}
-          />
-        </FormField>
+        <>
+          <div
+            className="pp-onboarding-prompt__choices"
+            role="listbox"
+            aria-label="Choose a fun question"
+          >
+            {catalog.map((entry) => {
+              const active = entry.id === selected?.id;
+              return (
+                <button
+                  key={entry.id}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  className={`pp-onboarding-prompt__choice${
+                    active ? ' pp-onboarding-prompt__choice--active' : ''
+                  }`}
+                  onClick={() => onSelect(entry)}
+                >
+                  <span aria-hidden="true">{entry.emoji || '💬'}</span>
+                  <span>{entry.prompt}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <FormField id="fun-prompt" label={label} error={error}>
+            <textarea
+              id="fun-prompt"
+              className={`pp-onboarding-prompt__textarea${
+                error ? ' pp-onboarding-prompt__textarea--error' : ''
+              }`}
+              value={value}
+              rows={4}
+              maxLength={280}
+              placeholder="Your answer"
+              aria-invalid={Boolean(error) || undefined}
+              onChange={(event) => onChange(event.target.value)}
+            />
+          </FormField>
+        </>
       )}
       <p className="pp-onboarding-step__hint">
-        Required — this shows on your feed card between photos.
+        Required — pick any question. Your answer shows on your feed card between
+        photos.
       </p>
     </div>
   );

@@ -20,7 +20,7 @@ export const FALLBACK_PROMPT_CATALOG: PromptCatalogEntry[] = [
     id: 'hear-me-out',
     emoji: '🌶️',
     prompt: 'My biggest hear me out...',
-    required: true,
+    required: false,
   },
   {
     id: 'home-vibe',

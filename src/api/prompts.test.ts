@@ -5,13 +5,15 @@ import {
   getRequiredCatalogEntry,
 } from './prompts';
 
-describe('prompt catalog helpers (KAN-67)', () => {
-  test('fallback catalog includes required hear-me-out prompt', () => {
+describe('prompt catalog helpers (KAN-67 / KAN-123)', () => {
+  test('fallback catalog lists hear-me-out as a default choice, not hard-required', () => {
     expect(FALLBACK_PROMPT_CATALOG).toHaveLength(5);
-    const required = getRequiredCatalogEntry(FALLBACK_PROMPT_CATALOG);
-    expect(required.id).toBe(REQUIRED_SIGNUP_PROMPT_ID);
-    expect(required.required).toBe(true);
-    expect(required.prompt).toMatch(/hear me out/i);
+    expect(FALLBACK_PROMPT_CATALOG.every((entry) => entry.required === false)).toBe(
+      true
+    );
+    const defaultEntry = getRequiredCatalogEntry(FALLBACK_PROMPT_CATALOG);
+    expect(defaultEntry.id).toBe(REQUIRED_SIGNUP_PROMPT_ID);
+    expect(defaultEntry.prompt).toMatch(/hear me out/i);
   });
 
   test('buildPromptAnswersPayload skips blanks and keeps catalog metadata', () => {

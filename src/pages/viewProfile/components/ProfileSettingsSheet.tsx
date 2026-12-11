@@ -21,7 +21,6 @@ import { useAuth } from '../../../context/AuthContext';
 import { apiFetch, ApiError } from '../../../api/client';
 import {
   FALLBACK_PROMPT_CATALOG,
-  REQUIRED_SIGNUP_PROMPT_ID,
   buildPromptAnswersPayload,
   fetchPromptCatalog,
   type PromptCatalogEntry,
@@ -598,12 +597,10 @@ function ProfileSettingsSheet({
   async function submitPrompts(event: React.FormEvent) {
     event.preventDefault();
     const prompts = buildPromptAnswersPayload(promptCatalog, promptAnswers);
-    const requiredId =
-      promptCatalog.find((entry) => entry.required)?.id || REQUIRED_SIGNUP_PROMPT_ID;
-    if (!prompts.some((entry) => entry.id === requiredId)) {
+    if (prompts.length < 1) {
       setStatus({
         type: 'error',
-        message: 'Keep an answer for the required fun question.',
+        message: 'Answer at least one fun question.',
       });
       return;
     }
@@ -1194,8 +1191,8 @@ function ProfileSettingsSheet({
         {panel === 'prompts' ? (
           <form className="pp-profile-settings__panel" onSubmit={submitPrompts}>
             <p className="pp-profile-settings__hint">
-              Answer prepicked funny questions for your feed card. The required
-              signup prompt must stay answered; leave others blank to hide them.
+              Answer at least one prepicked funny question for your feed card.
+              Leave others blank to hide them.
             </p>
             {catalogLoading ? (
               <p className="pp-profile-settings__hint">Loading catalog…</p>
@@ -1205,7 +1202,6 @@ function ProfileSettingsSheet({
                 <span>
                   {entry.emoji ? `${entry.emoji} ` : ''}
                   {entry.prompt}
-                  {entry.required ? ' (required)' : ''}
                 </span>
                 <textarea
                   value={promptAnswers[entry.id] || ''}
@@ -1218,7 +1214,6 @@ function ProfileSettingsSheet({
                       [entry.id]: e.target.value,
                     }))
                   }
-                  required={entry.required}
                 />
               </label>
             ))}
