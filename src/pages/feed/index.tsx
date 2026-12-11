@@ -64,6 +64,8 @@ const Feed = () => {
   const [searchParams] = useSearchParams();
   // `?preview=1` is intentional for mockup QA on Vercel previews as well as local.
   const previewMode = searchParams.get("preview") === "1";
+  // `?skeleton=1` pins the loading shimmer for layout QA (KAN-57).
+  const forceSkeleton = searchParams.get("skeleton") === "1";
   const { loading, isAuthenticated } = useAuth();
   const [loaded, setLoaded] = React.useState(false);
   const [feedError, setFeedError] = React.useState<string | null>(null);
@@ -230,9 +232,15 @@ const Feed = () => {
 
           <FeedStack
             items={userCards}
-            isLoading={!loaded}
-            isEmpty={loaded && userCards.length === 0}
-            loadingSlot={<FeedSkeleton />}
+            isLoading={!loaded || forceSkeleton}
+            isEmpty={loaded && !forceSkeleton && userCards.length === 0}
+            loadingSlot={
+              <div className="pp-feed-stack">
+                <div className="pp-feed-stack__cards">
+                  <FeedSkeleton />
+                </div>
+              </div>
+            }
             emptySlot={
               feedError ? (
                 <div className="pp-feed-stack__empty" style={{ textAlign: "center" }}>

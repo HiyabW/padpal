@@ -43,105 +43,131 @@ export const Skeleton = ({
   );
 };
 
-/** Stacked feed card: 4:5 hero + About + photo/prompt blocks (KAN-9 / KAN-57). */
+/** Stacked feed card: mirrors `userFeedCardDiv` inside FeedStack padding. */
 export const FeedSkeleton = () => (
   <div
-    className="pp-skeleton-feed"
+    className="pp-skeleton-feed-card userFeedCardDiv"
     role="status"
     aria-live="polite"
     aria-busy="true"
     aria-label="Loading profiles"
   >
-    <div className="pp-skeleton-feed-card">
-      <div className="pp-skeleton-feed-card__scroll">
-        <div className="pp-skeleton-feed-card__hero">
-          <Skeleton className="pp-skeleton-feed-card__hero-media" />
-          <div className="pp-skeleton-feed-card__hero-overlay">
-            <Skeleton className="pp-skeleton-feed-card__name" />
-            <Skeleton className="pp-skeleton-feed-card__budget" />
-          </div>
-          <Skeleton
-            className="pp-skeleton-feed-card__share"
-            variant="circle"
-            width="2.75rem"
-            height="2.75rem"
-          />
+    <div className="pp-skeleton-feed-card__scroll userFeedCardScroll">
+      <div className="pp-skeleton-feed-card__hero">
+        <Skeleton className="pp-skeleton-feed-card__hero-media" />
+        <div className="pp-skeleton-feed-card__hero-overlay">
+          <Skeleton className="pp-skeleton-feed-card__name" />
+          <Skeleton className="pp-skeleton-feed-card__budget" />
         </div>
-
-        <section className="pp-skeleton-feed-card__section">
-          <Skeleton className="pp-skeleton-feed-card__section-title" />
-          <Skeleton className="pp-skeleton-feed-card__bio" />
-          <Skeleton className="pp-skeleton-feed-card__bio pp-skeleton-feed-card__bio--short" />
-          <div className="pp-skeleton-feed-card__tags">
-            <Skeleton className="pp-skeleton-feed-card__tag" variant="pill" />
-            <Skeleton className="pp-skeleton-feed-card__tag" variant="pill" />
-            <Skeleton className="pp-skeleton-feed-card__tag" variant="pill" />
-          </div>
-        </section>
-
-        <Skeleton className="pp-skeleton-feed-card__photo" />
-
-        <section className="pp-skeleton-feed-card__prompt">
-          <Skeleton className="pp-skeleton-feed-card__prompt-title" />
-          <Skeleton className="pp-skeleton-feed-card__bio" />
-          <Skeleton className="pp-skeleton-feed-card__bio pp-skeleton-feed-card__bio--short" />
-        </section>
+        <Skeleton
+          className="pp-skeleton-feed-card__share"
+          variant="circle"
+          width="2.75rem"
+          height="2.75rem"
+        />
       </div>
+
+      <section className="pp-skeleton-feed-card__section">
+        <Skeleton className="pp-skeleton-feed-card__section-title" />
+        <Skeleton className="pp-skeleton-feed-card__bio" />
+        <Skeleton className="pp-skeleton-feed-card__bio pp-skeleton-feed-card__bio--short" />
+        <div className="pp-skeleton-feed-card__tags">
+          <Skeleton className="pp-skeleton-feed-card__tag" variant="pill" />
+          <Skeleton className="pp-skeleton-feed-card__tag" variant="pill" />
+          <Skeleton className="pp-skeleton-feed-card__tag" variant="pill" />
+        </div>
+      </section>
+
+      <Skeleton className="pp-skeleton-feed-card__photo" />
+
+      <section className="pp-skeleton-feed-card__prompt">
+        <Skeleton className="pp-skeleton-feed-card__prompt-title" />
+        <Skeleton className="pp-skeleton-feed-card__bio" />
+        <Skeleton className="pp-skeleton-feed-card__bio pp-skeleton-feed-card__bio--short" />
+      </section>
     </div>
   </div>
 );
 
-/** Matches list: search + new matches strip + message rows. */
+/**
+ * Matches list skeleton — reuses Chat panel/list layout classes so padding,
+ * max-width, and row metrics match the loaded UI exactly.
+ */
 export const ChatSkeleton = () => (
   <div
-    className="pp-skeleton-matches"
+    className="Chat__panel pp-skeleton-matches"
     role="status"
     aria-live="polite"
     aria-busy="true"
     aria-label="Loading matches"
   >
-    <Skeleton className="pp-skeleton-matches__title" />
-    <Skeleton className="pp-skeleton-matches__search" variant="rounded" />
+    {/*
+      Include Chat__stage so Chat__list stays at 50% of a 200% stage
+      (= full panel width), matching the loaded Matches layout.
+    */}
+    <div className="Chat__stage">
+      <section className="Chat__list has-new-matches">
+        <header className="Chat__header">
+          <Skeleton className="pp-skeleton-matches__title" />
+          <Skeleton className="pp-skeleton-matches__search" variant="rounded" />
+        </header>
 
-    <Skeleton className="pp-skeleton-matches__label" />
-    <div className="pp-skeleton-matches__strip">
-      {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="pp-skeleton-matches__strip-item">
-          <Skeleton variant="circle" width="4.5rem" height="4.5rem" />
-          <Skeleton className="pp-skeleton-matches__strip-name" />
-        </div>
-      ))}
-    </div>
-
-    <Skeleton className="pp-skeleton-matches__label" />
-    <div className="pp-skeleton-matches__list">
-      {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="pp-skeleton-matches__row">
-          <Skeleton variant="circle" width="4.25rem" height="4.25rem" />
-          <div className="pp-skeleton-matches__row-body">
-            <div className="pp-skeleton-matches__row-top">
-              <Skeleton className="pp-skeleton-matches__name" />
-              <Skeleton className="pp-skeleton-matches__time" />
-            </div>
-            <Skeleton className="pp-skeleton-matches__preview" />
+        <section className="MatchesStrip" aria-hidden="true">
+          <Skeleton className="pp-skeleton-matches__label MatchesStrip__label" />
+          <div className="MatchesStrip__row">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="MatchesStrip__item">
+                <Skeleton
+                  className="pp-skeleton-matches__avatar-lg"
+                  variant="circle"
+                  width="4.5rem"
+                  height="4.5rem"
+                />
+                <Skeleton className="pp-skeleton-matches__strip-name" />
+              </div>
+            ))}
           </div>
+        </section>
+
+        <div className="Chat__sectionLabel">
+          <Skeleton className="pp-skeleton-matches__label" />
         </div>
-      ))}
+
+        <div className="Chat__conversations">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="ChatPreview pp-skeleton-matches__row">
+              <Skeleton
+                className="pp-skeleton-matches__avatar"
+                variant="circle"
+                width="4.25rem"
+                height="4.25rem"
+              />
+              <div className="ChatPreview__body">
+                <div className="ChatPreview__row">
+                  <Skeleton className="pp-skeleton-matches__name" />
+                  <Skeleton className="pp-skeleton-matches__time" />
+                </div>
+                <Skeleton className="pp-skeleton-matches__preview" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   </div>
 );
 
-/** Own/other profile card under page chrome (stacked UserCard). */
+/** Own/other profile card under page chrome (same card shell as feed). */
 export const ViewProfileSkeleton = () => (
   <div
-    className="pp-skeleton-view-profile"
+    className="pp-view-profile__card"
     role="status"
     aria-live="polite"
     aria-busy="true"
     aria-label="Loading profile"
   >
-    <div className="pp-skeleton-feed-card pp-skeleton-feed-card--profile">
-      <div className="pp-skeleton-feed-card__scroll">
+    <div className="pp-skeleton-feed-card userFeedCardDiv">
+      <div className="pp-skeleton-feed-card__scroll userFeedCardScroll">
         <div className="pp-skeleton-feed-card__hero">
           <Skeleton className="pp-skeleton-feed-card__hero-media" />
           <div className="pp-skeleton-feed-card__hero-overlay">

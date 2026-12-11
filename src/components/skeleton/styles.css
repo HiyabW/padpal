@@ -1,7 +1,7 @@
 /* Base shimmer block — grey placeholder with a moving gradient sweep */
 .pp-skeleton {
   --pp-skeleton-base: rgba(255, 255, 255, 0.18);
-  --pp-skeleton-highlight: rgba(255, 255, 255, 0.45);
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.55);
   position: relative;
   display: block;
   overflow: hidden;
@@ -18,11 +18,11 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    var(--pp-skeleton-highlight) 45%,
-    var(--pp-skeleton-highlight) 55%,
+    var(--pp-skeleton-highlight) 40%,
+    var(--pp-skeleton-highlight) 60%,
     transparent 100%
   );
-  animation: pp-shimmer-sweep 1.4s ease-in-out infinite;
+  animation: pp-shimmer-sweep 1.25s ease-in-out infinite;
 }
 
 .pp-skeleton--circle {
@@ -30,7 +30,7 @@
 }
 
 .pp-skeleton--rounded {
-  border-radius: 1rem;
+  border-radius: var(--pp-radius-md, 16px);
 }
 
 .pp-skeleton--pill {
@@ -51,42 +51,28 @@
   }
 }
 
-/* Light surfaces (white feed/profile card body) need dark bones */
+/*
+ * Light surfaces need darker bones + a brighter sweep so shimmer reads as
+ * strongly as the dark-theme chat skeletons.
+ */
 .pp-skeleton-feed-card .pp-skeleton,
 .pp-skeleton-edit-profile .pp-skeleton {
-  --pp-skeleton-base: #e4e4e7;
-  --pp-skeleton-highlight: rgba(255, 255, 255, 0.7);
+  --pp-skeleton-base: #d4d4d8;
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.85);
 }
 
 /* ── Feed / profile card shell (stacked UserCard) ───────────────── */
-
-.pp-skeleton-feed {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  box-sizing: border-box;
-}
+/*
+ * Width/radius/background come from `.userFeedCardDiv` (loaded with feed /
+ * profile pages). FeedSkeleton is mounted inside `.pp-feed-stack__cards`
+ * so it inherits the same horizontal padding as live cards.
+ */
 
 .pp-skeleton-feed-card {
-  width: 100%;
-  max-width: var(--pp-layout-max-card, 480px);
   height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  background: var(--pp-color-bg-surface, #fff);
-  border-radius: var(--pp-radius-lg, 12px);
-  box-sizing: border-box;
-}
-
-.pp-skeleton-feed-card--profile {
-  flex: 1;
-  min-height: 0;
 }
 
 .pp-skeleton-feed-card__scroll {
@@ -112,35 +98,34 @@
   width: 100% !important;
   height: 100% !important;
   border-radius: 0;
-  --pp-skeleton-base: #2a2a2e;
-  --pp-skeleton-highlight: rgba(255, 255, 255, 0.14);
+  --pp-skeleton-base: #3f3f46;
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.28);
 }
 
 .pp-skeleton-feed-card__hero-overlay {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: var(--pp-space-4, 16px);
+  right: var(--pp-space-4, 16px);
+  bottom: var(--pp-space-3, 12px);
   z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--pp-space-2, 8px);
-  padding: var(--pp-space-5, 20px) var(--pp-space-5, 20px) var(--pp-space-6, 24px);
   pointer-events: none;
 }
 
 .pp-skeleton-feed-card__name {
   width: min(62%, 14rem) !important;
-  height: 1.75rem !important;
-  --pp-skeleton-base: rgba(255, 255, 255, 0.28);
-  --pp-skeleton-highlight: rgba(255, 255, 255, 0.5);
+  height: 1.85rem !important;
+  --pp-skeleton-base: rgba(255, 255, 255, 0.34);
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.7);
 }
 
 .pp-skeleton-feed-card__budget {
   width: min(42%, 9rem) !important;
   height: 0.95rem !important;
-  --pp-skeleton-base: rgba(255, 255, 255, 0.2);
-  --pp-skeleton-highlight: rgba(255, 255, 255, 0.4);
+  --pp-skeleton-base: rgba(255, 255, 255, 0.24);
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.55);
 }
 
 .pp-skeleton-feed-card__share {
@@ -148,13 +133,15 @@
   top: var(--pp-space-4, 16px);
   right: var(--pp-space-4, 16px);
   z-index: 1;
-  --pp-skeleton-base: rgba(255, 255, 255, 0.22);
-  --pp-skeleton-highlight: rgba(255, 255, 255, 0.4);
+  --pp-skeleton-base: rgba(255, 255, 255, 0.28);
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.6);
 }
 
+/* Match `.pp-user-card__section` / `__prompt` padding exactly */
 .pp-skeleton-feed-card__section,
 .pp-skeleton-feed-card__prompt {
-  padding: 2.5rem 2rem var(--pp-space-8, 32px);
+  padding: 3.5rem 3.5rem calc(var(--pp-space-6, 24px) * 2);
+  min-height: 12rem;
   box-sizing: border-box;
   flex-shrink: 0;
 }
@@ -184,7 +171,7 @@
 
 .pp-skeleton-feed-card__bio {
   width: 100% !important;
-  height: 1.35rem !important;
+  height: 1.5rem !important;
   margin-bottom: var(--pp-space-3, 12px);
 }
 
@@ -197,11 +184,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--pp-space-2, 8px);
+  margin-top: var(--pp-space-1, 4px);
 }
 
 .pp-skeleton-feed-card__tag {
   width: 5.5rem !important;
-  height: 1.75rem !important;
+  height: 2rem !important;
 }
 
 .pp-skeleton-feed-card__photo {
@@ -210,7 +198,8 @@
   height: auto !important;
   border-radius: 0;
   flex-shrink: 0;
-  --pp-skeleton-base: #d4d4d8;
+  --pp-skeleton-base: #c4c4c8;
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.75);
 }
 
 .pp-skeleton-feed-card__prompt-title {
@@ -220,110 +209,85 @@
 }
 
 /* ── Matches / chat list ────────────────────────────────────────── */
+/*
+ * ChatSkeleton root uses `.Chat__panel` + `.Chat__list` so width, height,
+ * and section padding match the loaded Matches UI. Only bone sizes live here.
+ */
 
-.pp-skeleton-matches {
-  width: 100%;
-  max-width: var(--pp-layout-max-card, 480px);
-  height: 100%;
-  margin: 0 auto;
-  padding: var(--pp-space-5, 20px) var(--pp-space-5, 20px) var(--pp-space-8, 32px);
-  box-sizing: border-box;
-  background: var(--pp-color-bg-app, #000);
+.pp-skeleton-matches .pp-skeleton {
+  --pp-skeleton-base: rgba(255, 255, 255, 0.18);
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.55);
 }
 
 .pp-skeleton-matches__title {
-  width: 9rem !important;
-  height: 2rem !important;
-  margin-bottom: var(--pp-space-4, 16px);
+  /* Matches `.Chat__title` (1.5rem / leading 1.2) */
+  width: 8.5rem !important;
+  height: calc(var(--pp-text-2xl, 1.5rem) * var(--pp-leading-tight, 1.2)) !important;
+  border-radius: var(--pp-radius-sm, 8px);
 }
 
 .pp-skeleton-matches__search {
+  /* Matches `.ChatListSearch` min-height + radius */
   width: 100% !important;
   height: 2.5rem !important;
-  margin-bottom: var(--pp-space-6, 24px);
+  border-radius: var(--pp-radius-md, 16px);
+  --pp-skeleton-base: var(--pp-color-bg-input, #1c1c1e);
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.22);
 }
 
 .pp-skeleton-matches__label {
-  width: 7rem !important;
-  height: 0.85rem !important;
-  margin-bottom: var(--pp-space-3, 12px);
+  display: block;
+  width: 7.5rem !important;
+  height: 0.75rem !important;
+  margin: 0;
+  border-radius: var(--pp-radius-sm, 8px);
 }
 
-.pp-skeleton-matches__strip {
-  display: flex;
-  gap: var(--pp-space-2, 8px);
-  overflow: hidden;
-  margin-bottom: var(--pp-space-6, 24px);
-  padding-bottom: var(--pp-space-2, 8px);
+/* When nested in MatchesStrip__label / Chat__sectionLabel, kill text styles */
+.MatchesStrip__label.pp-skeleton-matches__label,
+.Chat__sectionLabel .pp-skeleton-matches__label {
+  color: transparent;
 }
 
-.pp-skeleton-matches__strip-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--pp-space-2, 8px);
-  flex-shrink: 0;
-  width: 5.125rem;
+.pp-skeleton-matches__avatar-lg {
+  /* MatchesStrip__avatar is 4.5rem including 3px border */
+  box-sizing: border-box;
+  border: 3px solid transparent;
 }
 
 .pp-skeleton-matches__strip-name {
-  width: 3.25rem !important;
-  height: 0.7rem !important;
-}
-
-.pp-skeleton-matches__list {
-  display: flex;
-  flex-direction: column;
+  width: 3.5rem !important;
+  height: 0.75rem !important;
+  border-radius: var(--pp-radius-sm, 8px);
 }
 
 .pp-skeleton-matches__row {
-  display: flex;
-  align-items: center;
-  gap: var(--pp-space-4, 16px);
-  min-height: 5.25rem;
-  padding: var(--pp-space-2, 8px) 0;
+  /* ChatPreview already supplies padding / min-height / gap */
+  pointer-events: none;
 }
 
-.pp-skeleton-matches__row-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.pp-skeleton-matches__row-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--pp-space-3, 12px);
+.pp-skeleton-matches__avatar {
+  flex-shrink: 0;
 }
 
 .pp-skeleton-matches__name {
-  width: 40% !important;
-  height: 0.9rem !important;
+  width: 36% !important;
+  max-width: 9rem;
+  height: 0.875rem !important;
+  border-radius: var(--pp-radius-sm, 8px);
 }
 
 .pp-skeleton-matches__time {
-  width: 2.5rem !important;
-  height: 0.7rem !important;
+  width: 2.25rem !important;
+  height: 0.75rem !important;
   flex-shrink: 0;
+  border-radius: var(--pp-radius-sm, 8px);
 }
 
 .pp-skeleton-matches__preview {
   width: 78% !important;
-  height: 0.8rem !important;
-}
-
-/* ── View profile (fills under page chrome) ─────────────────────── */
-
-.pp-skeleton-view-profile {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+  height: 0.875rem !important;
+  border-radius: var(--pp-radius-sm, 8px);
 }
 
 /* ── Edit profile form ──────────────────────────────────────────── */
