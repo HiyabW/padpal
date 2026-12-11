@@ -7,6 +7,7 @@ export type OnboardingShellProps = {
   subtitle: string;
   canGoBack: boolean;
   canContinue: boolean;
+  dense?: boolean;
   onBack: () => void;
   onNext: () => void;
   children: ReactNode;
@@ -22,6 +23,7 @@ function OnboardingShell({
   subtitle,
   canGoBack,
   canContinue,
+  dense = false,
   onBack,
   onNext,
   children,
@@ -53,7 +55,7 @@ function OnboardingShell({
           </div>
         </header>
 
-        <div className="pp-onboarding__body">
+        <div className={`pp-onboarding__body${dense ? ' pp-onboarding__body--dense' : ''}`}>
           <h1 className="pp-onboarding__title">{title}</h1>
           <p className="pp-onboarding__subtitle">{subtitle}</p>
           <div className="pp-onboarding__content">{children}</div>
@@ -89,7 +91,7 @@ function ChevronLeft() {
 
 function ChevronRight() {
   return (
-    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
         d="M9 6l6 6-6 6"
         stroke="currentColor"

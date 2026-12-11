@@ -14,6 +14,10 @@ import './NeighborhoodPicker.css';
 
 const DEFAULT_ID = 'santa-monica';
 const OUT_OF_RANGE = 'PadPal is only available in Los Angeles and New York right now.';
+const CARTO_KEY = process.env.REACT_APP_CARTO_API_KEY;
+const TILE_URL = CARTO_KEY
+  ? `https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_KEY)}`
+  : 'https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png';
 
 type NeighborhoodPickerProps = {
   neighborhoodId?: string;
@@ -99,8 +103,8 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
   const choose = useCallback((neighborhood: Neighborhood, source: MoveSource) => {
     moveSource.current = source;
     setSelection(neighborhood);
+    setQuery(neighborhood.name);
     setSearchError('');
-    if (source === 'search') setQuery('');
     onChangeRef.current(neighborhood);
   }, []);
 
@@ -225,20 +229,25 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
 
   return (
     <div className="pp-neighborhood">
-      <TextInput
-        id="neighborhood-search"
-        value={query}
-        placeholder="Neighborhood or city"
-        aria-label="Search neighborhoods"
-        autoCapitalize="words"
-        autoCorrect="off"
-        enterKeyHint="search"
-        error={Boolean(searchError)}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setSearchError('');
-        }}
-      />
+      <div className="pp-neighborhood__search">
+        <TextInput
+          id="neighborhood-search"
+          value={query}
+          placeholder="Neighborhood or city"
+          aria-label="Search neighborhoods"
+          autoCapitalize="words"
+          autoCorrect="off"
+          enterKeyHint="search"
+          error={Boolean(searchError)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setSearchError('');
+          }}
+          onBlur={() => {
+            if (selection && !query.trim()) setQuery(selection.name);
+          }}
+        />
+      </div>
 
       {showSuggestions ? (
         <ul className="pp-neighborhood__list">
@@ -253,13 +262,6 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
         </ul>
       ) : null}
 
-      <div className="pp-neighborhood__readout">
-        <p className="pp-neighborhood__label" aria-live="polite">
-          {selection?.name || 'Find your neighborhood'}
-        </p>
-        {selection ? <p className="pp-neighborhood__city">{selection.city}</p> : null}
-      </div>
-
       <div className="pp-neighborhood__map">
         {neighborhoods.length ? (
           <MapContainer
@@ -273,7 +275,7 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
           >
             <TileLayer
               attribution="&copy; OpenStreetMap &copy; CARTO"
-              url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+              url={TILE_URL}
             />
             <MapBridge
               selection={selection}
@@ -283,6 +285,7 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
                 if (!neighborhood) {
                   moveSource.current = 'map';
                   setSelection(null);
+                  setQuery('');
                   setSearchError('Move the map back to Los Angeles or New York.');
                   onChangeRef.current(null);
                   return;

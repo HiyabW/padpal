@@ -357,6 +357,7 @@ function Onboarding() {
       title={step.title}
       subtitle={step.subtitle}
       canGoBack={stepIndex > 0}
+      dense={step.kind === 'city'}
       canContinue={canContinue && !submitting}
       onBack={goBack}
       onNext={() => {

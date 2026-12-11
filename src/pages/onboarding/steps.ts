@@ -52,7 +52,7 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     id: 'city',
     kind: 'city',
     title: 'Where do you want to move to?',
-    subtitle: 'Type a place, move the map, or use your location.',
+    subtitle: 'Search or move the map.',
   },
   {
     id: 'budget',
