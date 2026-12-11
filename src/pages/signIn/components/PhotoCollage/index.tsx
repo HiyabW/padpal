@@ -5,10 +5,10 @@ import './styles.css';
 function PhotoCollage() {
   return (
     <div className="pp-sign-in-collage" aria-hidden="true">
-      {LANDING_COLLAGE.map((item) => (
+      {LANDING_COLLAGE.map((item, index) => (
         <div
           key={`${item.src}-${item.top}-${item.left}`}
-          className="pp-sign-in-collage__bubble"
+          className={`pp-sign-in-collage__bubble pp-sign-in-collage__bubble--${index}`}
           style={{
             width: `${item.size}%`,
             top: `${item.top}%`,

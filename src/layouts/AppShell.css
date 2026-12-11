@@ -27,6 +27,26 @@
   padding-bottom: 0;
 }
 
+.pp-app-shell__main--enter {
+  animation: pp-route-fade 180ms ease;
+}
+
+@keyframes pp-route-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-app-shell__main--enter {
+    animation: none;
+  }
+}
+
 /* Feed owns scrolling inside the card; lock the shell so only the card moves. */
 .pp-app-shell:has(.feed) .pp-app-shell__main {
   overflow: hidden;

@@ -12,7 +12,11 @@
   font-weight: var(--pp-font-semibold);
   line-height: var(--pp-leading-tight);
   cursor: pointer;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
+  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
+}
+
+.pp-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .pp-btn--primary {
@@ -78,6 +82,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pp-btn:active:not(:disabled) {
+    transform: none;
+  }
+
   .pp-btn__spinner {
     animation: none;
     border-right-color: currentColor;
