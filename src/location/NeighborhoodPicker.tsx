@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import { apiFetch } from '../api/client';
+import { PrimaryButton, TextInput } from '../components/ui';
 import {
   SNAP_MAX_MILES,
   filterNeighborhoods,
@@ -12,10 +13,7 @@ import 'leaflet/dist/leaflet.css';
 import './NeighborhoodPicker.css';
 
 const DEFAULT_ID = 'santa-monica';
-const METRO_DEFAULTS: Record<string, string> = {
-  'los-angeles': 'santa-monica',
-  'new-york': 'williamsburg',
-};
+const OUT_OF_RANGE = 'PadPal is only available in Los Angeles and New York right now.';
 
 type NeighborhoodPickerProps = {
   neighborhoodId?: string;
@@ -73,8 +71,14 @@ function MapBridge({
   return selection ? (
     <CircleMarker
       center={[selection.lat, selection.lng]}
-      radius={10}
-      pathOptions={{ color: '#1d4ed8', fillColor: '#3b82f6', fillOpacity: 0.9, weight: 2 }}
+      radius={9}
+      pathOptions={{
+        className: 'pp-neighborhood__pin',
+        color: 'var(--pp-color-accent)',
+        fillColor: 'var(--pp-color-accent)',
+        fillOpacity: 1,
+        weight: 2,
+      }}
     />
   ) : null;
 }
@@ -86,6 +90,7 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
   const [loadError, setLoadError] = useState('');
   const [searchError, setSearchError] = useState('');
   const [searching, setSearching] = useState(false);
+  const [locating, setLocating] = useState(false);
   const moveSource = useRef<MoveSource>('search');
   const appliedDefault = useRef(false);
   const onChangeRef = useRef(onChange);
@@ -94,8 +99,8 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
   const choose = useCallback((neighborhood: Neighborhood, source: MoveSource) => {
     moveSource.current = source;
     setSelection(neighborhood);
-    setQuery(neighborhood.name);
     setSearchError('');
+    if (source === 'search') setQuery('');
     onChangeRef.current(neighborhood);
   }, []);
 
@@ -138,9 +143,11 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
   }, [choose, neighborhoodId, neighborhoods, selection]);
 
   const suggestions = useMemo(
-    () => filterNeighborhoods(neighborhoods, query),
+    () => filterNeighborhoods(neighborhoods, query).slice(0, 4),
     [neighborhoods, query]
   );
+  const showSuggestions =
+    suggestions.length > 0 && normalizePlace(query) !== normalizePlace(selection?.name || '');
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -165,10 +172,7 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
             error?: { message?: string };
           };
           if (!response.ok || !data.neighborhood) {
-            setSearchError(
-              data.error?.message ||
-                'PadPal is only available in Los Angeles and New York right now.'
-            );
+            setSearchError(data.error?.message || OUT_OF_RANGE);
             return;
           }
           const known =
@@ -186,11 +190,34 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
     return () => window.clearTimeout(timer);
   }, [choose, neighborhoods, query, selection]);
 
-  function focusMetro(metro: string) {
-    const id = METRO_DEFAULTS[metro];
-    const neighborhood = neighborhoods.find((place) => place.id === id);
-    if (neighborhood) choose(neighborhood, 'search');
-  }
+  const locateMe = () => {
+    setSearchError('');
+    if (!navigator.geolocation) {
+      setSearchError('Location is not available on this device.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const nearest = nearestNeighborhood(
+          neighborhoods,
+          position.coords.latitude,
+          position.coords.longitude
+        );
+        setLocating(false);
+        if (!nearest || nearest.miles > SNAP_MAX_MILES) {
+          setSearchError(OUT_OF_RANGE);
+          return;
+        }
+        choose(nearest.neighborhood, 'search');
+      },
+      () => {
+        setLocating(false);
+        setSearchError('Could not read your location. Search for a neighborhood instead.');
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+    );
+  };
 
   const center: [number, number] = selection
     ? [selection.lat, selection.lng]
@@ -198,46 +225,40 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
 
   return (
     <div className="pp-neighborhood">
-      <div className="pp-neighborhood__metros" role="group" aria-label="City">
-        <button type="button" onClick={() => focusMetro('los-angeles')}>
-          Los Angeles
-        </button>
-        <button type="button" onClick={() => focusMetro('new-york')}>
-          New York
-        </button>
-      </div>
+      <TextInput
+        id="neighborhood-search"
+        value={query}
+        placeholder="Neighborhood or city"
+        aria-label="Search neighborhoods"
+        autoCapitalize="words"
+        autoCorrect="off"
+        enterKeyHint="search"
+        error={Boolean(searchError)}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setSearchError('');
+        }}
+      />
 
-      <label className="pp-neighborhood__search">
-        <span className="pp-neighborhood__search-label">Search</span>
-        <input
-          value={query}
-          placeholder="Santa Monica, Williamsburg…"
-          aria-label="Search neighborhoods"
-          autoCapitalize="words"
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setSearchError('');
-          }}
-        />
-      </label>
-
-      {suggestions.length > 0 &&
-      normalizePlace(query) !== normalizePlace(selection?.name || '') ? (
+      {showSuggestions ? (
         <ul className="pp-neighborhood__list">
           {suggestions.map((neighborhood) => (
             <li key={neighborhood.id}>
               <button type="button" onClick={() => choose(neighborhood, 'search')}>
-                {neighborhood.name}
-                <span>{neighborhood.city}</span>
+                <span>{neighborhood.name}</span>
+                <span className="pp-neighborhood__list-city">{neighborhood.city}</span>
               </button>
             </li>
           ))}
         </ul>
       ) : null}
 
-      <p className="pp-neighborhood__label" aria-live="polite">
-        {selection?.name || 'Move the map to Los Angeles or New York'}
-      </p>
+      <div className="pp-neighborhood__readout">
+        <p className="pp-neighborhood__label" aria-live="polite">
+          {selection?.name || 'Find your neighborhood'}
+        </p>
+        {selection ? <p className="pp-neighborhood__city">{selection.city}</p> : null}
+      </div>
 
       <div className="pp-neighborhood__map">
         {neighborhoods.length ? (
@@ -246,12 +267,13 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
             zoom={13}
             minZoom={9}
             maxZoom={17}
+            zoomControl
             scrollWheelZoom
             style={{ width: '100%', height: '100%' }}
           >
             <TileLayer
-              attribution='&copy; OpenStreetMap &copy; CARTO'
-              url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+              attribution="&copy; OpenStreetMap &copy; CARTO"
+              url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
             />
             <MapBridge
               selection={selection}
@@ -273,6 +295,16 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
           <div className="pp-neighborhood__loading">{loadError || 'Loading map…'}</div>
         )}
       </div>
+
+      <PrimaryButton
+        variant="secondary"
+        fullWidth
+        loading={locating}
+        disabled={!neighborhoods.length}
+        onClick={locateMe}
+      >
+        Locate me
+      </PrimaryButton>
 
       {searching ? <p className="pp-neighborhood__hint">Finding the closest neighborhood…</p> : null}
       {searchError ? (
