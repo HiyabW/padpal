@@ -149,7 +149,10 @@ const Feed = () => {
 
   useEffect(() => {
     if (previewMode) {
-      if (searchParams.get("coach") === "1") setCoachOpen(true);
+      if (searchParams.get("coach") === "1") {
+        setIntroOpen(true);
+        setCoachOpen(true);
+      }
       return;
     }
     if (!authUser?.id) return;
@@ -164,24 +167,28 @@ const Feed = () => {
   }, [previewMode, authUser?.id, searchParams]);
 
   const dismissIntro = useCallback(() => {
-    if (authUser?.id) dismissFeedIntro(String(authUser.id));
+    if (!previewMode && authUser?.id) dismissFeedIntro(String(authUser.id));
     setIntroOpen(false);
     queueSwipeCoach();
-  }, [authUser?.id, queueSwipeCoach]);
+  }, [authUser?.id, previewMode, queueSwipeCoach]);
 
   const openIntroSettings = useCallback(() => {
+    if (previewMode) {
+      setIntroOpen(false);
+      return;
+    }
     if (authUser?.id) {
       dismissFeedIntro(String(authUser.id));
       markFeedCoachPending(String(authUser.id));
     }
     setIntroOpen(false);
     navigate("/viewProfile?settings=1");
-  }, [authUser?.id, navigate]);
+  }, [authUser?.id, navigate, previewMode]);
 
   const acknowledgeCoach = useCallback(() => {
-    if (authUser?.id) dismissFeedCoach(String(authUser.id));
+    if (!previewMode && authUser?.id) dismissFeedCoach(String(authUser.id));
     setCoachOpen(false);
-  }, [authUser?.id]);
+  }, [authUser?.id, previewMode]);
 
   useEffect(() => {
     if (previewMode) {
