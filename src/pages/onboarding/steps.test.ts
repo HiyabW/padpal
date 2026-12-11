@@ -56,6 +56,7 @@ describe('slim onboarding steps (KAN-11 / KAN-67)', () => {
       phone: '6619772543',
       phoneCode: '',
       phoneVerified: true,
+      verifiedPhone: '6619772543',
       funPromptAnswer: 'pineapple on pizza is elite',
       funPromptId: 'hear-me-out',
       funPromptEmoji: '🌶️',
