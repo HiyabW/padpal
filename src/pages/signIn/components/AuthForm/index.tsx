@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FormField, PrimaryButton, TextInput } from '../../../../components/ui';
+import { SIGN_IN_ASSETS } from '../../constants';
 import './styles.css';
 
 type PasswordToggleProps = {
@@ -135,17 +136,26 @@ function AuthForm({
 
   return (
     <div className="pp-sign-in-form">
-      <button type="button" className="pp-sign-in-form__back" onClick={onBack} aria-label="Back">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M15 18l-6-6 6-6"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
+      <div className="pp-sign-in-form__header">
+        <button type="button" className="pp-sign-in-form__back" onClick={onBack} aria-label="Back">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M15 18l-6-6 6-6"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+        <img
+          src={SIGN_IN_ASSETS.houseMark}
+          alt=""
+          className="pp-sign-in-form__mark"
+          width={38}
+          height={35}
+        />
+      </div>
 
       <div className="pp-sign-in-form__content">
         <h1 className="pp-sign-in__title pp-sign-in-form__title">

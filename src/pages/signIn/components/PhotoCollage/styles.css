@@ -1,12 +1,11 @@
 .pp-sign-in-collage {
   position: relative;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-height: 0;
-  width: auto;
-  height: 100%;
-  max-height: 100%;
-  max-width: 114%;
-  aspect-ratio: 1 / 1.18;
+  width: min(100%, 320px);
+  height: auto;
+  max-height: clamp(220px, 40vh, 340px);
+  aspect-ratio: 1 / 1.05;
   margin: 0 auto;
   overflow: visible;
 }
