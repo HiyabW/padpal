@@ -6,7 +6,9 @@ import {
   type PromptCatalogEntry,
 } from '../../api/prompts';
 import { useAuth } from '../../context/AuthContext';
-import OnboardingShell from './OnboardingShell';
+import OnboardingShell, {
+  type OnboardingStepDirection,
+} from './OnboardingShell';
 import {
   DEFAULT_AGE_PREFS,
   DEFAULT_BUDGET,
@@ -90,6 +92,8 @@ function Onboarding() {
     const index = ONBOARDING_STEPS.findIndex((entry) => entry.id === previewStepId);
     return index >= 0 ? index : 0;
   });
+  const [stepDirection, setStepDirection] =
+    useState<OnboardingStepDirection>('forward');
   const [answers, setAnswers] = useState<OnboardingAnswers>(INITIAL_ANSWERS);
   const [usernameError, setUsernameError] = useState('');
   const [phoneError, setPhoneError] = useState('');
@@ -216,6 +220,7 @@ function Onboarding() {
     if (stepIndex === 0) return;
     setSubmitError('');
     setPhoneCodeError('');
+    setStepDirection('back');
     setStepIndex((index) => index - 1);
   };
 
@@ -231,6 +236,7 @@ function Onboarding() {
   const goNext = async () => {
     if (!canContinue || submitting) return;
     setSubmitError('');
+    setStepDirection('forward');
 
     if (step.kind === 'username') {
       setUsernameError('');
@@ -397,6 +403,8 @@ function Onboarding() {
       onNext={() => {
         void goNext();
       }}
+      stepKey={step.id}
+      stepDirection={stepDirection}
     >
       {step.kind === 'birthday' ? (
         <BirthdayStep
