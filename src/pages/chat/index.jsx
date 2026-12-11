@@ -35,7 +35,7 @@ const Chat = () => {
     try {
       apiFetch("/chat/getChats", {
         method: "POST",
-        body: JSON.stringify({}),
+        body: JSON.stringify({ id: Cookies.get("id") }),
       })
         .then((response) => response.json())
         .then((data) => {

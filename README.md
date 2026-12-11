@@ -67,3 +67,12 @@ npm run serve
 ```
 
 to run the application.
+
+### End-to-end tests (Playwright)
+
+Smoke tests live in `e2e/` and run in CI via `.github/workflows/e2e.yml`. API calls are mocked in-spec (no live credentials required), so the suite stays deterministic.
+
+```bash
+REACT_APP_API_URL=https://palpal-api.onrender.com npm run build:prod
+npm run test:e2e
+```
