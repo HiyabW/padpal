@@ -1002,7 +1002,7 @@ function ProfileSettingsSheet({
                   label="Complete your profile"
                   sublabel={
                     identityIncomplete
-                      ? 'Verify your identity with Face ID'
+                      ? 'Verify your identity with Stripe'
                       : 'Verified'
                   }
                   icon={<VerifiedUserOutlinedIcon fontSize="small" />}

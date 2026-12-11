@@ -2,14 +2,44 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import IdentityVerifyFlow from './IdentityVerifyFlow';
 
+const mockApiFetch = jest.fn();
+
+jest.mock('../../../../api/client', () => ({
+  ApiError: class ApiError extends Error {},
+  apiFetch: (...args: unknown[]) => mockApiFetch(...args),
+}));
+
 describe('IdentityVerifyFlow', () => {
-  test('explains the selfie and ID steps before opening the camera', () => {
+  beforeEach(() => {
+    mockApiFetch.mockReset();
+    window.history.replaceState({}, '', '/viewProfile');
+  });
+
+  test('sends the person to Stripe instead of opening a camera', async () => {
+    const assign = jest.fn();
+    const original = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...original, assign },
+    });
+    mockApiFetch.mockResolvedValue({
+      json: async () => ({ url: 'https://verify.stripe.com/start/vs_test' }),
+    });
+
     render(<IdentityVerifyFlow verified={false} onVerified={() => undefined} />);
-    expect(
-      screen.getByText(/compare them on this phone and don’t keep the photos/i)
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
+    expect(screen.getByText(/Stripe checks a government ID/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Take photo' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => {
+      expect(assign).toHaveBeenCalledWith('https://verify.stripe.com/start/vs_test');
+    });
+    expect(mockApiFetch).toHaveBeenCalledWith('/auth/identity/session', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+
+    Object.defineProperty(window, 'location', { configurable: true, value: original });
   });
 
   test('shows a confirmed state when the account is already verified', () => {
@@ -18,23 +48,24 @@ describe('IdentityVerifyFlow', () => {
     expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
   });
 
-  test('opens the selfie camera after Continue', async () => {
-    const stop = jest.fn();
-    Object.defineProperty(navigator, 'mediaDevices', {
-      configurable: true,
-      value: {
-        getUserMedia: jest.fn().mockResolvedValue({
-          getTracks: () => [{ stop }],
-        }),
-      },
+  test('polls after returning from Stripe', async () => {
+    window.history.replaceState({}, '', '/viewProfile?settings=1&identity=return');
+    const onVerified = jest.fn();
+    mockApiFetch.mockResolvedValue({
+      json: async () => ({
+        user: { isVerified: true, identityVerifiedAt: '2026-12-11T00:00:00.000Z' },
+      }),
     });
-    HTMLMediaElement.prototype.play = jest.fn().mockResolvedValue(undefined);
 
-    render(<IdentityVerifyFlow verified={false} onVerified={() => undefined} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    render(<IdentityVerifyFlow verified={false} onVerified={onVerified} />);
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Take photo' })).toBeEnabled();
+      expect(onVerified).toHaveBeenCalledWith({
+        isVerified: true,
+        identityVerified: true,
+        verificationStatus: 'complete',
+        identityVerifiedAt: '2026-12-11T00:00:00.000Z',
+      });
     });
-    expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
+    expect(mockApiFetch).toHaveBeenCalledWith('/auth/me');
   });
 });
