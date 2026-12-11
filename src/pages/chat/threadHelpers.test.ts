@@ -1,7 +1,12 @@
 import {
+  formatThreadTime,
   getLatestPreview,
   getMessageText,
+  isInboxThread,
+  isNewMatchThread,
+  isThreadUnread,
   sortThreads,
+  threadMatchesQuery,
 } from './threadHelpers';
 import type { ChatThread } from '../../types/chat';
 
@@ -34,5 +39,59 @@ describe('threadHelpers', () => {
       ['newer', newer],
     ]);
     expect(sorted.map(([key]) => key)).toEqual(['newer', 'older']);
+  });
+
+  it('treats empty previews as new matches', () => {
+    expect(isNewMatchThread({ id: '1', sortedMessages: [] })).toBe(true);
+    expect(
+      isNewMatchThread({
+        id: '2',
+        sortedMessages: [{ message: 'hey' }],
+      })
+    ).toBe(false);
+  });
+
+  it('keeps messaged threads in the inbox and respects unread flags', () => {
+    const messaged = {
+      id: '2',
+      sortedMessages: [{ message: 'hey' }],
+    };
+    expect(isInboxThread(messaged)).toBe(true);
+    expect(isInboxThread({ id: '1', sortedMessages: [] })).toBe(false);
+    expect(isThreadUnread({ ...messaged, hasUnread: true })).toBe(true);
+    expect(isThreadUnread({ ...messaged, unreadCount: 2 })).toBe(true);
+    expect(isThreadUnread(messaged, true)).toBe(true);
+    expect(isThreadUnread(messaged, false)).toBe(false);
+    expect(
+      isThreadUnread({ id: '1', sortedMessages: [], hasUnread: true })
+    ).toBe(false);
+  });
+
+  it('filters threads by name query', () => {
+    expect(threadMatchesQuery({ id: '1', name: 'Sydney' }, '')).toBe(true);
+    expect(threadMatchesQuery({ id: '1', name: 'Sydney' }, 'syd')).toBe(true);
+    expect(threadMatchesQuery({ id: '1', name: 'Sydney' }, 'ali')).toBe(false);
+  });
+
+  it('formats thread timestamps relative to today', () => {
+    const now = new Date('2026-12-10T20:00:00.000Z').getTime();
+    expect(
+      formatThreadTime(
+        {
+          id: '1',
+          sortedMessages: [{ date: '2026-12-10T18:30:00.000Z', message: 'hi' }],
+        },
+        now
+      )
+    ).toMatch(/\d/);
+    expect(
+      formatThreadTime(
+        {
+          id: '2',
+          sortedMessages: [{ date: '2026-12-09T18:30:00.000Z', message: 'hi' }],
+        },
+        now
+      )
+    ).toBe('Yesterday');
   });
 });

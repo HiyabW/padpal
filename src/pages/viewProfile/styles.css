@@ -28,13 +28,18 @@
   padding: var(--pp-space-3) var(--pp-space-1) var(--pp-space-3);
 }
 
-.pp-view-profile__brand {
+.pp-view-profile__username {
   margin: 0;
+  max-width: calc(100% - 3rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--pp-color-text-primary);
-  font-size: 1.7rem;
-  font-weight: var(--pp-font-bold);
-  letter-spacing: -0.03em;
-  line-height: 1;
+  font-family: var(--pp-font-body);
+  font-size: 1.15rem;
+  font-weight: var(--pp-font-semibold);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
 }
 
 .pp-view-profile__title {
@@ -50,13 +55,15 @@
 }
 
 .pp-view-profile__chrome-spacer,
-.pp-view-profile__back {
+.pp-view-profile__back,
+.pp-view-profile__settings {
   width: 2.25rem;
   height: 2.25rem;
   flex-shrink: 0;
 }
 
-.pp-view-profile__back {
+.pp-view-profile__back,
+.pp-view-profile__settings {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -68,26 +75,14 @@
   cursor: pointer;
 }
 
-.pp-view-profile__back:focus-visible {
+.pp-view-profile__back:focus-visible,
+.pp-view-profile__settings:focus-visible {
   outline: 2px solid var(--pp-color-border-focus);
   outline-offset: 2px;
 }
 
-.pp-view-profile__edit {
-  border: none;
-  border-radius: var(--pp-radius-full);
-  padding: var(--pp-space-2) var(--pp-space-4);
-  background: var(--pp-color-accent);
-  color: #111;
-  font-family: var(--pp-font-body);
-  font-size: var(--pp-text-sm);
-  font-weight: var(--pp-font-semibold);
-  cursor: pointer;
-}
-
-.pp-view-profile__edit:focus-visible {
-  outline: 2px solid var(--pp-color-border-focus);
-  outline-offset: 2px;
+.pp-view-profile__settings svg {
+  font-size: 1.55rem;
 }
 
 /* Card fills remaining height under chrome; internal scroll matches feed. */

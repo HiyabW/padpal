@@ -1,13 +1,16 @@
 .MatchesStrip {
-  padding: var(--pp-space-2) var(--pp-space-8) var(--pp-space-3);
+  flex-shrink: 0;
+  padding: var(--pp-space-2) var(--pp-space-5) var(--pp-space-3);
 }
 
 .MatchesStrip__label {
   margin: 0 0 var(--pp-space-3);
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--pp-color-text-muted);
   font-family: var(--pp-font-body);
-  font-size: var(--pp-text-sm);
-  font-weight: var(--pp-font-medium);
+  font-size: var(--pp-text-xs);
+  font-weight: var(--pp-font-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .MatchesStrip__row {
@@ -43,7 +46,7 @@
   height: 4.5rem;
   border-radius: var(--pp-radius-full);
   object-fit: cover;
-  border: 3px solid #2a2a2a;
+  border: 3px solid var(--pp-color-bg-input-hover);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
   background: var(--pp-color-bg-elevated);
   box-sizing: border-box;
@@ -56,7 +59,7 @@
   white-space: nowrap;
   color: var(--pp-color-text-primary);
   font-family: var(--pp-font-body);
-  font-size: 0.625rem;
+  font-size: var(--pp-text-xs);
   font-weight: var(--pp-font-medium);
   line-height: 1.2;
   text-align: center;
@@ -64,7 +67,7 @@
 
 .MatchesStrip__empty {
   margin: 0;
-  color: #9e9f9d;
+  color: var(--pp-color-text-muted);
   font-size: var(--pp-text-sm);
 }
 

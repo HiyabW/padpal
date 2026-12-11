@@ -17,6 +17,8 @@ export const PREVIEW_CHATS: ChatsResponse = {
         },
       ],
       hasMore: false,
+      hasUnread: true,
+      unreadCount: 1,
     },
     aliyah: {
       id: 'aliyah',
@@ -76,6 +78,14 @@ export const PREVIEW_CHATS: ChatsResponse = {
           date: '2026-12-09T18:00:00.000Z',
         },
       ],
+      hasMore: false,
+    },
+    /** Unmessaged match — strip only, not inbox. */
+    jordan: {
+      id: 'jordan',
+      name: 'Jordan',
+      pfp: '/sign-in/bubbles/card-0.jpeg',
+      sortedMessages: [],
       hasMore: false,
     },
   },

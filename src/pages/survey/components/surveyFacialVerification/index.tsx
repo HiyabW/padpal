@@ -1,60 +1,13 @@
 import React, { useState } from "react";
 import "./styles.css";
 import Grid from "@mui/material/Grid2";
-import Button from "@mui/material/Button";
 import styled from "@mui/material/styles/styled";
 import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
 import IconButton from "@mui/material/IconButton";
 import CancelIcon from "@mui/icons-material/Cancel";
-import Camera from "./components/Camera";
-import Modal from "react-bootstrap/Modal";
+import CameraCaptureSheet from "./CameraCaptureSheet";
 import type { SurveyQuestion } from "../../../../types/survey";
 import type { SurveyAnswerValue } from "../../../../types/survey";
-
-type ModalProps = {
-  show: boolean;
-  onHide: () => void;
-  url: string | null;
-  setUrl: React.Dispatch<React.SetStateAction<string | null>>;
-  setRealTimePhoto: React.Dispatch<React.SetStateAction<string | null>>;
-  setModalShow: React.Dispatch<React.SetStateAction<boolean>>;
-};
-
-function MyVerticallyCenteredModal(props: ModalProps) {
-  function saveRealTimePhoto() {
-    props.setRealTimePhoto(props.url);
-    props.setModalShow(false);
-  }
-
-  return (
-    <Modal
-      {...props}
-      size="lg"
-      aria-labelledby="contained-modal-title-vcenter"
-      centered
-    >
-      <Modal.Header closeButton>
-        <Modal.Title id="contained-modal-title-vcenter">
-          Say cheese!
-        </Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <p>Make sure you take a clear photo of youself in a well lit room</p>
-        <br></br>
-        <Camera url={props.url} setUrl={props.setUrl} />
-      </Modal.Body>
-      <Modal.Footer>
-        <Button
-          variant="contained"
-          disableElevation
-          onClick={saveRealTimePhoto}
-        >
-          Save
-        </Button>
-      </Modal.Footer>
-    </Modal>
-  );
-}
 
 type SurveyFacialVerificationProps = {
   question: SurveyQuestion;
@@ -111,7 +64,7 @@ const SurveyFacialVerification = ({
     e.target.classList.add("selected");
     setCurrSelectedElement(e.target);
 
-  const file = e.target.files?.[0];
+    const file = e.target.files?.[0];
     if (!file) {
       return;
     }
@@ -120,7 +73,6 @@ const SurveyFacialVerification = ({
     reader.readAsDataURL(file);
     reader.onload = () => {
       const result = typeof reader.result === "string" ? reader.result : null;
-      console.log(reader.result);
       if (imageNumber === 1) {
         setRealTimePhoto(result);
       }
@@ -133,15 +85,19 @@ const SurveyFacialVerification = ({
     };
   };
 
+  function saveRealTimePhoto() {
+    setRealTimePhoto(url);
+    setModalShow(false);
+  }
+
   return (
     <>
-      <MyVerticallyCenteredModal
-        show={modalShow}
-        onHide={() => setModalShow(false)}
+      <CameraCaptureSheet
+        open={modalShow}
+        onClose={() => setModalShow(false)}
         url={url}
         setUrl={setUrl}
-        setRealTimePhoto={setRealTimePhoto}
-        setModalShow={setModalShow}
+        onSave={saveRealTimePhoto}
       />
       <Grid container className="surveyPictureDiv" spacing={2}>
         <Grid
@@ -166,8 +122,9 @@ const SurveyFacialVerification = ({
         </Grid>
 
         <Grid
-          className={`surveyPictureDivItem ${identificationPhoto ? "selected" : ""
-            }`}
+          className={`surveyPictureDivItem ${
+            identificationPhoto ? "selected" : ""
+          }`}
           size={4}
         >
           {identificationPhoto && (

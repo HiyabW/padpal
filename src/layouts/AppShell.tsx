@@ -1,17 +1,38 @@
-import React, { useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import { BottomNavBar } from '../components/nav';
-import { destroyChatSocket, ensureChatSocketConnected } from '../api/socket';
+import {
+  clearChatUnreadHintHandler,
+  destroyChatSocket,
+  ensureChatSocketConnected,
+  setChatUnreadHintHandler,
+} from '../api/socket';
 import './AppShell.css';
 
-type AppShellProps = {
-  showChatBadge?: boolean;
-};
+function AppShell() {
+  const location = useLocation();
+  const pathnameRef = useRef(location.pathname);
+  const [showChatBadge, setShowChatBadge] = useState(false);
 
-function AppShell({ showChatBadge = false }: AppShellProps) {
+  useEffect(() => {
+    pathnameRef.current = location.pathname;
+    if (location.pathname === '/chat') {
+      setShowChatBadge(false);
+    }
+  }, [location.pathname]);
+
   useEffect(() => {
     ensureChatSocketConnected();
-    return () => destroyChatSocket();
+    setChatUnreadHintHandler(() => {
+      if (pathnameRef.current !== '/chat') {
+        setShowChatBadge(true);
+      }
+    });
+
+    return () => {
+      clearChatUnreadHintHandler();
+      destroyChatSocket();
+    };
   }, []);
 
   return (

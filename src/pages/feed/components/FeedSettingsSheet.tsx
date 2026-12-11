@@ -1,61 +1,366 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
-import { ROUTES } from '../../../navigation';
+import { apiFetch } from '../../../api/client';
+import { useAuth } from '../../../context/AuthContext';
+import GenderPrefsStep from '../../onboarding/steps/GenderPrefsStep';
+import CityStep from '../../onboarding/steps/CityStep';
+import RangeStep from '../../onboarding/steps/RangeStep';
+import { DEFAULT_AGE_PREFS } from '../../onboarding/steps';
+import type { SliderRangeAnswer } from '../../../types/survey';
+import {
+  type FeedPreferenceId,
+  moveDateToPayload,
+  readAgePreferences,
+  readMoveDateInput,
+  readStringList,
+  summarizePreference,
+} from './feedPreferenceHelpers';
 import './FeedSettingsSheet.css';
 
 export type FeedSettingsSheetProps = {
   open: boolean;
   onClose: () => void;
+  /** Called after a successful preference save so feed can reload. */
+  onPreferencesSaved?: () => void;
 };
 
-const PREFERENCE_ROWS = [
-  { id: 'gender', label: 'Gender Preferences', focus: 'gender' },
-  { id: 'city', label: 'City Preferences', focus: 'city' },
-  { id: 'move', label: 'Current Moving Date', focus: 'move' },
-  { id: 'age', label: 'Age Preferences', focus: 'age' },
-] as const;
+type PanelId = 'menu' | FeedPreferenceId;
+
+const PREFERENCE_ROWS: Array<{
+  id: FeedPreferenceId;
+  label: string;
+  subtitle: string;
+}> = [
+  {
+    id: 'gender',
+    label: 'Gender',
+    subtitle: 'Who you want to be matched with',
+  },
+  {
+    id: 'city',
+    label: 'City',
+    subtitle: 'Where you want to live',
+  },
+  {
+    id: 'move',
+    label: 'Move-in date',
+    subtitle: 'When you need a place',
+  },
+  {
+    id: 'age',
+    label: 'Age range',
+    subtitle: 'Roommate ages to include',
+  },
+];
+
+const PANEL_TITLES: Record<PanelId, string> = {
+  menu: 'Filters',
+  gender: 'Gender',
+  city: 'City',
+  move: 'Move-in date',
+  age: 'Age range',
+};
 
 /**
- * Preference picker opened from the feed filter/settings control (KAN-9 screenshots).
- * Rows deep-link into Edit Profile until dedicated preference sheets exist.
+ * Instagram-grade feed filter sheet (KAN-100).
+ * Bottom sheet + drill-in editors → PATCH /auth/profile.
  */
-function FeedSettingsSheet({ open, onClose }: FeedSettingsSheetProps) {
-  const navigate = useNavigate();
+function FeedSettingsSheet({
+  open,
+  onClose,
+  onPreferencesSaved,
+}: FeedSettingsSheetProps) {
+  const { user, refreshUser } = useAuth();
+  const userRecord = (user ?? null) as Record<string, unknown> | null;
+
+  const [panel, setPanel] = useState<PanelId>('menu');
+  const [entered, setEntered] = useState(false);
+  const [genderPreferences, setGenderPreferences] = useState<string[]>([]);
+  const [city, setCity] = useState<string[]>([]);
+  const [moveDate, setMoveDate] = useState('');
+  const [agePreferences, setAgePreferences] = useState<SliderRangeAnswer>({
+    ...DEFAULT_AGE_PREFS,
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!open) {
+      setPanel('menu');
+      setError('');
+      setSaving(false);
+      setEntered(false);
+      return undefined;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    const frame = window.requestAnimationFrame(() => setEntered(true));
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open, onClose]);
+
+  useEffect(() => {
+    if (!open || panel === 'menu') return;
+    setError('');
+    setGenderPreferences(readStringList(userRecord?.genderPreferences));
+    setCity(readStringList(userRecord?.city));
+    setMoveDate(readMoveDateInput(userRecord?.expectedMoveOut));
+    setAgePreferences(readAgePreferences(userRecord?.agePreferences));
+  }, [open, panel, userRecord]);
+
+  const minMoveDate = useMemo(() => {
+    const tomorrow = new Date();
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    return tomorrow.toISOString().slice(0, 10);
+  }, []);
 
   if (!open) return null;
 
+  async function savePayload(payload: Record<string, unknown>) {
+    setSaving(true);
+    setError('');
+    try {
+      const response = await apiFetch('/auth/profile', {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        message?: string;
+        error?: { message?: string } | string;
+      };
+      if (!response.ok) {
+        const nested =
+          typeof data.error === 'object' && data.error
+            ? data.error.message
+            : undefined;
+        throw new Error(
+          data.message ||
+            (typeof data.error === 'string' ? data.error : nested) ||
+            'Could not save preferences.'
+        );
+      }
+      await refreshUser();
+      onPreferencesSaved?.();
+      setPanel('menu');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save preferences.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleDone() {
+    if (panel === 'menu') {
+      onClose();
+      return;
+    }
+
+    if (panel === 'gender') {
+      if (genderPreferences.length === 0) {
+        setError('Select at least one option.');
+        return;
+      }
+      void savePayload({ genderPreferences });
+      return;
+    }
+
+    if (panel === 'city') {
+      if (city.length === 0 || !city[0]?.trim()) {
+        setError('Choose a city.');
+        return;
+      }
+      void savePayload({ city });
+      return;
+    }
+
+    if (panel === 'move') {
+      if (!moveDate) {
+        setError('Pick a move-in date.');
+        return;
+      }
+      if (moveDate < minMoveDate) {
+        setError('Move-in date must be in the future.');
+        return;
+      }
+      void savePayload({ expectedMoveOut: moveDateToPayload(moveDate) });
+      return;
+    }
+
+    if (
+      agePreferences.min < 18 ||
+      agePreferences.max > 60 ||
+      agePreferences.min > agePreferences.max
+    ) {
+      setError('Use an age range between 18 and 60.');
+      return;
+    }
+    void savePayload({
+      agePreferences: [{ min: agePreferences.min, max: agePreferences.max }],
+    });
+  }
+
+  function handleBack() {
+    if (panel === 'menu') {
+      onClose();
+      return;
+    }
+    setError('');
+    setPanel('menu');
+  }
+
+  const isEditor = panel !== 'menu';
+
   return (
-    <div className="pp-feed-settings" role="presentation">
+    <div
+      className={`pp-feed-settings${entered ? ' is-entered' : ''}`}
+      role="presentation"
+    >
       <button
         type="button"
         className="pp-feed-settings__backdrop"
-        aria-label="Close preferences"
+        aria-label="Close filters"
         onClick={onClose}
       />
       <div
-        className="pp-feed-settings__panel"
+        className="pp-feed-settings__sheet"
         role="dialog"
         aria-modal="true"
-        aria-label="Feed preferences"
+        aria-label={PANEL_TITLES[panel]}
       >
-        <ul className="pp-feed-settings__list">
-          {PREFERENCE_ROWS.map((row) => (
-            <li key={row.id}>
-              <button
-                type="button"
-                className="pp-feed-settings__row"
-                onClick={() => {
-                  onClose();
-                  navigate(`${ROUTES.EDIT_PROFILE}?focus=${row.focus}`);
-                }}
-              >
-                <span>{row.label}</span>
-                <ChevronRightRoundedIcon fontSize="small" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="pp-feed-settings__grabber" aria-hidden="true" />
+
+        <header className="pp-feed-settings__header">
+          {isEditor ? (
+            <button
+              type="button"
+              className="pp-feed-settings__iconBtn"
+              aria-label="Back to filters"
+              onClick={handleBack}
+            >
+              <ArrowBackIosNewRoundedIcon
+                sx={{ fontSize: 'var(--pp-icon-sm)' }}
+              />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="pp-feed-settings__iconBtn"
+              aria-label="Close filters"
+              onClick={onClose}
+            >
+              <CloseRoundedIcon sx={{ fontSize: 'var(--pp-icon-md)' }} />
+            </button>
+          )}
+
+          <h2>{PANEL_TITLES[panel]}</h2>
+
+          {isEditor ? (
+            <button
+              type="button"
+              className="pp-feed-settings__done"
+              onClick={handleDone}
+              disabled={saving}
+            >
+              {saving ? 'Saving' : 'Done'}
+            </button>
+          ) : (
+            <span className="pp-feed-settings__headerSpacer" aria-hidden="true" />
+          )}
+        </header>
+
+        <div className="pp-feed-settings__scroll" key={panel}>
+          {panel === 'menu' ? (
+            <section
+              className="pp-feed-settings__section pp-feed-settings__pane"
+              aria-label="Filter options"
+            >
+              <p className="pp-feed-settings__sectionTitle">Preferences</p>
+              <ul className="pp-feed-settings__list">
+                {PREFERENCE_ROWS.map((row) => (
+                  <li key={row.id}>
+                    <button
+                      type="button"
+                      className="pp-feed-settings__row"
+                      onClick={() => setPanel(row.id)}
+                    >
+                      <span className="pp-feed-settings__rowCopy">
+                        <span className="pp-feed-settings__rowLabel">
+                          {row.label}
+                        </span>
+                        <span className="pp-feed-settings__rowMeta">
+                          {summarizePreference(row.id, userRecord)}
+                        </span>
+                      </span>
+                      <ChevronRightRoundedIcon
+                        sx={{ fontSize: 'var(--pp-icon-md)' }}
+                        aria-hidden
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="pp-feed-settings__footnote">
+                These update who you see in Home. Changes save to your profile.
+              </p>
+            </section>
+          ) : (
+            <div className="pp-feed-settings__editor pp-feed-settings__pane">
+              <p className="pp-feed-settings__editorLead">
+                {PREFERENCE_ROWS.find((row) => row.id === panel)?.subtitle}
+              </p>
+
+              {panel === 'gender' ? (
+                <GenderPrefsStep
+                  value={genderPreferences}
+                  onChange={setGenderPreferences}
+                />
+              ) : null}
+              {panel === 'city' ? (
+                <CityStep value={city} onChange={setCity} />
+              ) : null}
+              {panel === 'move' ? (
+                <label className="pp-feed-settings__dateField">
+                  <span className="pp-feed-settings__dateLabel">Date</span>
+                  <input
+                    type="date"
+                    className="pp-feed-settings__dateInput"
+                    min={minMoveDate}
+                    value={moveDate}
+                    onChange={(event) => setMoveDate(event.target.value)}
+                  />
+                </label>
+              ) : null}
+              {panel === 'age' ? (
+                <RangeStep
+                  value={agePreferences}
+                  onChange={setAgePreferences}
+                  minBound={18}
+                  maxBound={60}
+                  minLabel="Minimum age"
+                  maxLabel="Maximum age"
+                />
+              ) : null}
+
+              {error ? (
+                <p className="pp-feed-settings__error" role="alert">
+                  {error}
+                </p>
+              ) : null}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

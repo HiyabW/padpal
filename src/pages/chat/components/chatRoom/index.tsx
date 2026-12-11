@@ -2,6 +2,7 @@ import React, { useCallback, useLayoutEffect, useRef } from 'react';
 import './styles.css';
 import { apiFetch } from '../../../../api/client';
 import { useAuth } from '../../../../context/AuthContext';
+import NorthRoundedIcon from '@mui/icons-material/NorthRounded';
 import Settings from './components/settings';
 import type { ChatMessage, ChatThread } from '../../../../types/chat';
 import { getMessageText, getSortedMessages } from '../../threadHelpers';
@@ -389,10 +390,10 @@ const ChatRoom = ({
         <button
           type="submit"
           className="ChatRoomDiv__send"
-          aria-label="Send message"
+          aria-label="Send"
           disabled={previewMode || !currMessage.trim()}
         >
-          Send
+          <NorthRoundedIcon sx={{ fontSize: 'var(--pp-icon-sm)' }} />
         </button>
       </form>
     </div>

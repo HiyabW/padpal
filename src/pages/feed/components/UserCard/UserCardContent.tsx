@@ -1,17 +1,43 @@
 import React, { useMemo, useState } from 'react';
-import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
+import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded';
-import { useAuth } from '../../../../context/AuthContext';
-import { appNavigate } from '../../../../navigation';
 import { normalizeFeedImages } from '../../../../utils/feedImages';
 import type { FeedImageEntry, FeedUser } from '../../../../types/feed';
+import SocialIcon, { type SocialKind } from './SocialIcon';
 import {
   ageFromBirthday,
   hobbyChipLabel,
+  isAccountNewHere,
   lifestyleTagsFromUser,
+  normalizePrompts,
   sharedHobbyTags,
+  splitLeadingIcon,
 } from './tagLabels';
 import './styles.css';
+
+function IconText({
+  label,
+  iconClassName,
+}: {
+  label: string;
+  iconClassName: string;
+}) {
+  const { icon, text } = splitLeadingIcon(label);
+  if (!icon) return <>{text}</>;
+  // Color emoji (Emoji_Presentation) vs text symbols (♀ ♂ ⚧) — symbols sit low.
+  const isColorEmoji = /\p{Emoji_Presentation}/u.test(icon);
+  const iconClass = isColorEmoji
+    ? iconClassName
+    : `${iconClassName} ${iconClassName}--symbol`;
+  return (
+    <>
+      <span className={iconClass} aria-hidden>
+        {icon}
+      </span>
+      <span>{text}</span>
+    </>
+  );
+}
 
 export type UserCardContentProps = {
   user: FeedUser;
@@ -22,7 +48,20 @@ export type UserCardContentProps = {
   viewerHobbies?: string[];
 };
 
-type SocialLink = { key: string; href: string; label: string; mark: string };
+type SocialLink = {
+  key: SocialKind;
+  href: string;
+  label: string;
+};
+
+function toSocialHref(raw: string, kind: SocialKind): string {
+  const value = raw.trim();
+  if (/^https?:\/\//i.test(value)) return value;
+  const handle = value.replace(/^@/, '');
+  if (kind === 'ig') return `https://instagram.com/${handle}`;
+  if (kind === 'x') return `https://x.com/${handle}`;
+  return `https://www.tiktok.com/@${handle}`;
+}
 
 function socialLinksFromUser(user: FeedUser): SocialLink[] {
   const links: SocialLink[] = [];
@@ -30,40 +69,34 @@ function socialLinksFromUser(user: FeedUser): SocialLink[] {
   const x = user.twitter ?? user.x ?? user.twitterUrl;
   const tiktok = user.tiktok ?? user.tiktokUrl;
   if (typeof ig === 'string' && ig.trim()) {
-    links.push({ key: 'ig', href: ig.trim(), label: 'Instagram', mark: 'IG' });
+    links.push({
+      key: 'ig',
+      href: toSocialHref(ig, 'ig'),
+      label: 'Instagram',
+    });
   }
   if (typeof x === 'string' && x.trim()) {
-    links.push({ key: 'x', href: x.trim(), label: 'X', mark: '𝕏' });
+    links.push({ key: 'x', href: toSocialHref(x, 'x'), label: 'X' });
   }
   if (typeof tiktok === 'string' && tiktok.trim()) {
     links.push({
       key: 'tiktok',
-      href: tiktok.trim(),
+      href: toSocialHref(tiktok, 'tiktok'),
       label: 'TikTok',
-      mark: 'TT',
     });
   }
   return links;
 }
 
-function readPoints(user: FeedUser): number | null {
-  const raw = user.points ?? user.score ?? user.padPoints;
-  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
-  if (typeof raw === 'string' && raw.trim() && Number.isFinite(Number(raw))) {
-    return Number(raw);
-  }
+function readBudgetMax(user: FeedUser): number | null {
+  const max = user.budget?.[0]?.max;
+  if (typeof max === 'number' && Number.isFinite(max)) return max;
   return null;
 }
 
-function isNewHere(user: FeedUser): boolean {
-  if (user.newHere === true || user.isNew === true) return true;
-  if (typeof user.badge === 'string' && /new here/i.test(user.badge)) return true;
-  return false;
-}
-
 /**
- * Home-feed / profile card body for KAN-9 screenshots.
- * Real feed fields only — badges/points/socials render when present on the user.
+ * Home-feed / profile card body matching the KAN-64 mockups:
+ * hero overlays → About Me → photos interleaved with prompts.
  */
 function UserCardContent({
   user,
@@ -71,8 +104,6 @@ function UserCardContent({
   feedOrViewProfile = 'feed',
   viewerHobbies = [],
 }: UserCardContentProps) {
-  const { user: authUser } = useAuth();
-  const currentUserId = authUser?.id;
   const [brokenSrcs, setBrokenSrcs] = useState<Record<string, true>>({});
 
   const safeImages = useMemo(() => {
@@ -87,6 +118,7 @@ function UserCardContent({
   const rest = safeImages.slice(1);
   const age = ageFromBirthday(user.age);
   const tags = useMemo(() => lifestyleTagsFromUser(user), [user]);
+  const prompts = useMemo(() => normalizePrompts(user.prompts), [user.prompts]);
   // Shared interests are a feed-only cue (“you + this candidate”), never own/other profile.
   const onFeed = feedOrViewProfile === 'feed';
   const commonHobbies = useMemo(
@@ -94,11 +126,8 @@ function UserCardContent({
     [onFeed, user.hobbies, viewerHobbies]
   );
   const socials = useMemo(() => socialLinksFromUser(user), [user]);
-  const points = readPoints(user);
-  const showNewHere = isNewHere(user);
-  const isOwnProfile = Boolean(
-    currentUserId && String(user._id) === String(currentUserId)
-  );
+  const budgetMax = readBudgetMax(user);
+  const showNewHere = isAccountNewHere(user);
   const hasCommon = onFeed && commonHobbies.length > 0;
 
   const markBroken = (src: string | undefined) => {
@@ -137,16 +166,54 @@ function UserCardContent({
     }
   };
 
+  const interleaved = useMemo(() => {
+    const blocks: Array<
+      | { type: 'photo'; entry: FeedImageEntry; key: string }
+      | { type: 'prompt'; prompt: (typeof prompts)[number]; key: string }
+    > = [];
+    const promptQueue = [...prompts];
+    rest.forEach((entry, index) => {
+      if (index > 0) {
+        const nextPrompt = promptQueue.shift();
+        if (nextPrompt) {
+          blocks.push({
+            type: 'prompt',
+            prompt: nextPrompt,
+            key: `prompt-${index}-${nextPrompt.prompt}`,
+          });
+        }
+      }
+      blocks.push({
+        type: 'photo',
+        entry,
+        key: `photo-${entry.image}-${index}`,
+      });
+    });
+    // First prompt sits between photo 2 and 3 in the mockup; if only one extra
+    // photo, still show prompts after the first follow-up image.
+    if (rest.length === 1) {
+      const nextPrompt = promptQueue.shift();
+      if (nextPrompt) {
+        blocks.push({
+          type: 'prompt',
+          prompt: nextPrompt,
+          key: `prompt-after-1-${nextPrompt.prompt}`,
+        });
+      }
+    }
+    promptQueue.forEach((prompt, index) => {
+      blocks.push({
+        type: 'prompt',
+        prompt,
+        key: `prompt-tail-${index}-${prompt.prompt}`,
+      });
+    });
+    return blocks;
+  }, [rest, prompts]);
+
   return (
     <div className="pp-user-card">
-      <div
-        className={[
-          'pp-user-card__hero',
-          hasCommon && 'pp-user-card__hero--with-common',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      >
+      <div className="pp-user-card__hero">
         <div className="pp-user-card__hero-media">
           {hero?.image ? (
             <img
@@ -175,19 +242,25 @@ function UserCardContent({
               <span className="pp-user-card__badge">New here</span>
             ) : null}
 
-            <div className="pp-user-card__hero-meta-row">
+            <div className="pp-user-card__hero-meta">
               <div className="pp-user-card__identity">
                 <h2 className="pp-user-card__name">
                   {nameLine}
-                  <PersonOutlineRoundedIcon
+                  <HowToRegRoundedIcon
                     className="pp-user-card__name-icon"
                     fontSize="small"
                     aria-hidden
                   />
                 </h2>
-                {points != null ? (
-                  <p className="pp-user-card__points" aria-label={`${points} points`}>
-                    <span aria-hidden>🐝</span> {points}
+                {budgetMax != null ? (
+                  <p
+                    className="pp-user-card__budget"
+                    aria-label={`Budget ${budgetMax}`}
+                  >
+                    <span className="pp-user-card__budget-icon" aria-hidden>
+                      💸
+                    </span>
+                    <span>{budgetMax}</span>
                   </p>
                 ) : null}
               </div>
@@ -203,66 +276,80 @@ function UserCardContent({
                       aria-label={s.label}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {s.mark}
+                      <SocialIcon kind={s.key} />
                     </a>
                   ))}
                 </div>
               ) : null}
             </div>
+
+            {hasCommon ? (
+              <div className="pp-user-card__common">
+                <span className="pp-user-card__common-label">
+                  You guys both like:
+                </span>
+                <div className="pp-user-card__common-tags">
+                  {commonHobbies.map((hobby) => (
+                    <span key={hobby} className="pp-user-card__common-tag">
+                      <IconText
+                        label={hobbyChipLabel(hobby)}
+                        iconClassName="pp-user-card__common-tag-icon"
+                      />
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
-
-        {hasCommon ? (
-          <div className="pp-user-card__common">
-            <span className="pp-user-card__common-label">
-              You guys both like:
-            </span>
-            <div className="pp-user-card__common-tags">
-              {commonHobbies.map((hobby) => (
-                <span key={hobby} className="pp-user-card__common-tag">
-                  {hobbyChipLabel(hobby)}
-                </span>
-              ))}
-            </div>
-          </div>
-        ) : null}
       </div>
 
       <section className="pp-user-card__section">
         <div className="pp-user-card__section-head">
           <h3 className="pp-user-card__section-title">About Me</h3>
-          {isOwnProfile && feedOrViewProfile !== 'feed' ? (
-            <button
-              type="button"
-              className="pp-user-card__edit"
-              onClick={() => appNavigate('/editProfile')}
-            >
-              Edit Profile
-            </button>
-          ) : null}
         </div>
         {user.bio ? <p className="pp-user-card__bio">{user.bio}</p> : null}
         {tags.length > 0 ? (
           <div className="pp-user-card__tags">
             {tags.map((tag) => (
               <span key={tag.key} className="pp-user-card__tag">
-                {tag.label}
+                <IconText
+                  label={tag.label}
+                  iconClassName="pp-user-card__tag-icon"
+                />
               </span>
             ))}
           </div>
         ) : null}
       </section>
 
-      {rest.map((entry, index) => (
-        <div key={`${entry.image}-${index}`} className="pp-user-card__photo">
-          <img
-            src={entry.image}
-            alt=""
-            draggable={false}
-            onError={() => markBroken(entry.image)}
-          />
-        </div>
-      ))}
+      {interleaved.map((block) => {
+        if (block.type === 'prompt') {
+          return (
+            <section key={block.key} className="pp-user-card__prompt">
+              <h3 className="pp-user-card__prompt-title">
+                {block.prompt.emoji ? (
+                  <span className="pp-user-card__prompt-emoji" aria-hidden>
+                    {block.prompt.emoji}
+                  </span>
+                ) : null}
+                <span>{block.prompt.prompt}</span>
+              </h3>
+              <p className="pp-user-card__prompt-answer">{block.prompt.answer}</p>
+            </section>
+          );
+        }
+        return (
+          <div key={block.key} className="pp-user-card__photo">
+            <img
+              src={block.entry.image}
+              alt=""
+              draggable={false}
+              onError={() => markBroken(block.entry.image)}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }

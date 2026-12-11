@@ -20,3 +20,8 @@ export type PresignUploadResponse = {
   uploadUrl?: string;
   imageUrl?: string;
 };
+
+export type ImageUploadResponse = {
+  imageUrl?: string;
+  key?: string;
+};

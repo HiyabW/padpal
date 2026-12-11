@@ -35,9 +35,21 @@ describe('BottomNavBar', () => {
     );
 
     expect(screen.getByRole('button', { name: /home/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /rooms/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /rooms/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /chat/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /profile/i })).toBeInTheDocument();
+  });
+
+  test('exposes unread chat badge in the accessible name', () => {
+    render(
+      <MemoryRouter initialEntries={['/feed']}>
+        <BottomNavBar showChatBadge />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByRole('button', { name: /chat, unread messages/i })
+    ).toBeInTheDocument();
   });
 
   test('navigates to chat and profile routes', () => {

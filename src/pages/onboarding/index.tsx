@@ -1,5 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  FALLBACK_PROMPT_CATALOG,
+  REQUIRED_SIGNUP_PROMPT_ID,
+  fetchPromptCatalog,
+  getRequiredCatalogEntry,
+  type PromptCatalogEntry,
+} from '../../api/prompts';
 import { useAuth } from '../../context/AuthContext';
 import OnboardingShell from './OnboardingShell';
 import {
@@ -8,6 +15,7 @@ import {
   ONBOARDING_STEPS,
   ageFromBirthday,
   isValidPhone,
+  isValidPhoneCode,
   isValidUsername,
 } from './steps';
 import BirthdayStep from './steps/BirthdayStep';
@@ -15,10 +23,19 @@ import CityStep from './steps/CityStep';
 import GenderPrefsStep from './steps/GenderPrefsStep';
 import GenderStep from './steps/GenderStep';
 import PhoneStep from './steps/PhoneStep';
+import PhoneVerifyStep from './steps/PhoneVerifyStep';
+import PromptStep from './steps/PromptStep';
 import RangeStep from './steps/RangeStep';
 import UsernameStep from './steps/UsernameStep';
-import { checkUsernameAvailable, submitSlimSurvey } from './submit';
+import {
+  checkUsernameAvailable,
+  sendPhoneCode,
+  submitSlimSurvey,
+  verifyPhoneCode,
+} from './submit';
 import type { OnboardingAnswers } from './types';
+
+const INITIAL_REQUIRED = getRequiredCatalogEntry(FALLBACK_PROMPT_CATALOG);
 
 const INITIAL_ANSWERS: OnboardingAnswers = {
   age: null,
@@ -29,7 +46,15 @@ const INITIAL_ANSWERS: OnboardingAnswers = {
   genderPreferences: [],
   username: '',
   phone: '',
+  phoneCode: '',
+  phoneVerified: false,
+  funPromptAnswer: '',
+  funPromptId: INITIAL_REQUIRED.id,
+  funPromptEmoji: INITIAL_REQUIRED.emoji,
+  funPromptLabel: INITIAL_REQUIRED.prompt,
 };
+
+const RESEND_COOLDOWN_SEC = 30;
 
 /**
  * Slim onboarding (KAN-11) — replaces the 16-step survey for new signups.
@@ -47,8 +72,15 @@ function Onboarding() {
   const [answers, setAnswers] = useState<OnboardingAnswers>(INITIAL_ANSWERS);
   const [usernameError, setUsernameError] = useState('');
   const [phoneError, setPhoneError] = useState('');
+  const [phoneCodeError, setPhoneCodeError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendSeconds, setResendSeconds] = useState(0);
+  const [requiredPrompt, setRequiredPrompt] = useState<PromptCatalogEntry | null>(
+    INITIAL_REQUIRED
+  );
+  const [catalogLoading, setCatalogLoading] = useState(true);
 
   const step = ONBOARDING_STEPS[stepIndex];
   const progress = ((stepIndex + 1) / ONBOARDING_STEPS.length) * 100;
@@ -62,9 +94,45 @@ function Onboarding() {
 
   useEffect(() => {
     if (user?.phone && !answers.phone) {
-      setAnswers((prev) => ({ ...prev, phone: String(user.phone) }));
+      setAnswers((prev) => ({
+        ...prev,
+        phone: String(user.phone),
+        phoneVerified: Boolean(user.phoneVerifiedAt),
+      }));
     }
   }, [user, answers.phone]);
+
+  useEffect(() => {
+    if (resendSeconds <= 0) return undefined;
+    const timer = window.setTimeout(() => {
+      setResendSeconds((seconds) => Math.max(0, seconds - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendSeconds]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setCatalogLoading(true);
+      const catalog = await fetchPromptCatalog();
+      if (cancelled) return;
+      const required = getRequiredCatalogEntry(
+        catalog.prompts,
+        catalog.requiredPromptId || REQUIRED_SIGNUP_PROMPT_ID
+      );
+      setRequiredPrompt(required);
+      setAnswers((prev) => ({
+        ...prev,
+        funPromptId: required.id,
+        funPromptEmoji: required.emoji,
+        funPromptLabel: required.prompt,
+      }));
+      setCatalogLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const canContinue = useMemo(() => {
     switch (step.kind) {
@@ -92,6 +160,10 @@ function Onboarding() {
         return isValidUsername(answers.username);
       case 'phone':
         return isValidPhone(answers.phone);
+      case 'phoneVerify':
+        return isValidPhoneCode(answers.phoneCode) || answers.phoneVerified;
+      case 'funPrompt':
+        return answers.funPromptAnswer.trim().length > 0;
       default:
         return false;
     }
@@ -100,7 +172,17 @@ function Onboarding() {
   const goBack = () => {
     if (stepIndex === 0) return;
     setSubmitError('');
+    setPhoneCodeError('');
     setStepIndex((index) => index - 1);
+  };
+
+  const startPhoneVerification = async (phone: string) => {
+    if (previewMode) {
+      setResendSeconds(RESEND_COOLDOWN_SEC);
+      return;
+    }
+    await sendPhoneCode(phone);
+    setResendSeconds(RESEND_COOLDOWN_SEC);
   };
 
   const goNext = async () => {
@@ -120,8 +202,59 @@ function Onboarding() {
       }
     }
 
-    if (step.kind === 'phone' && !isValidPhone(answers.phone)) {
-      setPhoneError('Enter a valid 10-digit phone number.');
+    if (step.kind === 'phone') {
+      if (!isValidPhone(answers.phone)) {
+        setPhoneError('Enter a valid 10-digit phone number.');
+        return;
+      }
+
+      if (answers.phoneVerified) {
+        setStepIndex((index) => index + 1);
+        return;
+      }
+
+      setSubmitting(true);
+      setPhoneError('');
+      try {
+        await startPhoneVerification(answers.phone);
+        setAnswers((prev) => ({ ...prev, phoneCode: '', phoneVerified: false }));
+        setStepIndex((index) => index + 1);
+      } catch (error) {
+        setPhoneError(
+          error instanceof Error ? error.message : 'Could not send verification code'
+        );
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    if (step.kind === 'phoneVerify') {
+      if (answers.phoneVerified) {
+        setStepIndex((index) => index + 1);
+        return;
+      }
+
+      if (previewMode) {
+        setAnswers((prev) => ({ ...prev, phoneVerified: true }));
+        setStepIndex((index) => index + 1);
+        return;
+      }
+
+      setSubmitting(true);
+      setPhoneCodeError('');
+      try {
+        await verifyPhoneCode(answers.phone, answers.phoneCode);
+        setAnswers((prev) => ({ ...prev, phoneVerified: true }));
+        await refreshUser();
+        setStepIndex((index) => index + 1);
+      } catch (error) {
+        setPhoneCodeError(
+          error instanceof Error ? error.message : 'Could not verify code'
+        );
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
@@ -133,6 +266,21 @@ function Onboarding() {
     setStepIndex((index) => index + 1);
   };
 
+  const handleResend = async () => {
+    if (resendSeconds > 0 || resending) return;
+    setPhoneCodeError('');
+    setResending(true);
+    try {
+      await startPhoneVerification(answers.phone);
+    } catch (error) {
+      setPhoneCodeError(
+        error instanceof Error ? error.message : 'Could not resend code'
+      );
+    } finally {
+      setResending(false);
+    }
+  };
+
   const finish = async () => {
     if (previewMode) {
       setSubmitError('Preview mode — submit disabled.');
@@ -141,6 +289,16 @@ function Onboarding() {
 
     if (!user?.id) {
       navigate('/', { replace: true });
+      return;
+    }
+
+    if (!answers.phoneVerified && !user.phoneVerifiedAt) {
+      setSubmitError('Verify your phone number before finishing.');
+      return;
+    }
+
+    if (!answers.funPromptAnswer.trim()) {
+      setSubmitError('Answer the fun question before finishing.');
       return;
     }
 
@@ -241,8 +399,41 @@ function Onboarding() {
           error={phoneError}
           onChange={(phone) => {
             setPhoneError('');
-            setAnswers((prev) => ({ ...prev, phone }));
+            setAnswers((prev) => ({
+              ...prev,
+              phone,
+              phoneVerified: false,
+              phoneCode: '',
+            }));
           }}
+        />
+      ) : null}
+
+      {step.kind === 'phoneVerify' ? (
+        <PhoneVerifyStep
+          phone={answers.phone}
+          value={answers.phoneCode}
+          error={phoneCodeError}
+          resendSeconds={resendSeconds}
+          resending={resending}
+          onChange={(phoneCode) => {
+            setPhoneCodeError('');
+            setAnswers((prev) => ({ ...prev, phoneCode, phoneVerified: false }));
+          }}
+          onResend={() => {
+            void handleResend();
+          }}
+        />
+      ) : null}
+
+      {step.kind === 'funPrompt' ? (
+        <PromptStep
+          catalogEntry={requiredPrompt}
+          value={answers.funPromptAnswer}
+          loading={catalogLoading}
+          onChange={(funPromptAnswer) =>
+            setAnswers((prev) => ({ ...prev, funPromptAnswer }))
+          }
         />
       ) : null}
 

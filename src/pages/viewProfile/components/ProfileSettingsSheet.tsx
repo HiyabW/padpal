@@ -1,0 +1,1277 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
+import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
+import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
+import AddCircleOutlineRoundedIcon from '@mui/icons-material/AddCircleOutlineRounded';
+import CollectionsOutlinedIcon from '@mui/icons-material/CollectionsOutlined';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
+import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
+import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
+import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
+import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
+import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
+import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
+import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import CircularProgress from '@mui/material/CircularProgress';
+import { useAuth } from '../../../context/AuthContext';
+import { apiFetch, ApiError } from '../../../api/client';
+import {
+  FALLBACK_PROMPT_CATALOG,
+  REQUIRED_SIGNUP_PROMPT_ID,
+  buildPromptAnswersPayload,
+  fetchPromptCatalog,
+  type PromptCatalogEntry,
+} from '../../../api/prompts';
+import { ROUTES, appNavigate } from '../../../navigation';
+import { uploadProfileImage } from '../../../utils/uploadImage';
+import { normalizeFeedImages } from '../../../utils/feedImages';
+import type { FeedImageEntry, FeedPrompt, FeedUser } from '../../../types/feed';
+import './ProfileSettingsSheet.css';
+
+const MAX_PROFILE_PHOTOS = 6;
+
+export type ProfileSettingsSheetProps = {
+  open: boolean;
+  onClose: () => void;
+  user: FeedUser | null;
+  onUserUpdated?: (user: FeedUser) => void;
+  onImagesUpdated?: (images: FeedImageEntry[]) => void;
+};
+
+type Panel =
+  | 'menu'
+  | 'email'
+  | 'verify'
+  | 'password'
+  | 'profile'
+  | 'photos'
+  | 'prompts'
+  | 'socials'
+  | 'notifications'
+  | 'privacy';
+
+const PANEL_TITLES: Record<Panel, string> = {
+  menu: 'Settings and activity',
+  email: 'Change email',
+  verify: 'Verify identity',
+  password: 'Change password',
+  profile: 'Edit bio & details',
+  photos: 'Edit photos',
+  prompts: 'Fun questions',
+  socials: 'Social links',
+  notifications: 'Notifications',
+  privacy: 'Privacy & safety',
+};
+
+type EditablePhoto = FeedImageEntry & {
+  _id?: string;
+  image: string;
+  order?: number;
+};
+
+type ProfilePatchResponse = {
+  message?: string;
+  error?: string | { message?: string };
+  user?: FeedUser;
+  images?: Array<{ image?: string; order?: number; _id?: string }>;
+};
+
+function sortPhotos(list: EditablePhoto[]): EditablePhoto[] {
+  return [...list].sort((a, b) => {
+    const orderA = Number.isFinite(a?.order) ? Number(a.order) : 0;
+    const orderB = Number.isFinite(b?.order) ? Number(b.order) : 0;
+    return orderA - orderB;
+  });
+}
+
+type SocialNetwork = 'instagram' | 'twitter' | 'tiktok';
+
+function normalizeSocialInput(value: string, network: SocialNetwork): string {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const handle = raw.replace(/^@/, '');
+  if (network === 'instagram') return `https://instagram.com/${handle}`;
+  if (network === 'twitter') return `https://x.com/${handle}`;
+  return `https://tiktok.com/@${handle}`;
+}
+
+function socialSublabel(user: FeedUser | null): string {
+  const linked = (['instagram', 'twitter', 'tiktok'] as const).filter((key) =>
+    Boolean(String(user?.[key] || '').trim())
+  );
+  if (!linked.length) return 'Instagram, X, and TikTok';
+  return `${linked.length} linked`;
+}
+
+function isIdentityIncomplete(user: FeedUser | null): boolean {
+  if (!user) return true;
+  return !(
+    user.identityVerified ||
+    user.isVerified ||
+    user.facialVerification === true ||
+    user.facialVerification === 'complete'
+  );
+}
+
+function apiErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ApiError) return err.message || fallback;
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
+function answersFromUserPrompts(
+  catalog: PromptCatalogEntry[],
+  prompts: FeedPrompt[] | undefined
+): Record<string, string> {
+  const next: Record<string, string> = {};
+  for (const entry of catalog) {
+    next[entry.id] = '';
+  }
+  if (!Array.isArray(prompts)) return next;
+  for (const item of prompts) {
+    if (!item) continue;
+    const byId =
+      typeof item.id === 'string'
+        ? catalog.find((entry) => entry.id === item.id)
+        : undefined;
+    const byPrompt = catalog.find((entry) => entry.prompt === item.prompt);
+    const match = byId || byPrompt;
+    if (!match) continue;
+    next[match.id] = String(item.answer || '');
+  }
+  return next;
+}
+
+function promptsSublabel(user: FeedUser | null): string {
+  const prompts: FeedPrompt[] = Array.isArray(user?.prompts)
+    ? user!.prompts!
+    : [];
+  const count = prompts.filter((p) => String(p?.answer || '').trim()).length;
+  if (!count) return 'Answer prepicked funny prompts';
+  return `${count} answered`;
+}
+
+function mergeUserUpdate(
+  user: FeedUser | null,
+  patch: Partial<FeedUser>
+): FeedUser {
+  return {
+    email: String(user?.email || patch.email || ''),
+    ...(user || {}),
+    ...patch,
+  };
+}
+
+function displaySocialValue(value: unknown): string {
+  return String(value || '');
+}
+
+type RowProps = {
+  label: string;
+  sublabel?: string;
+  icon?: React.ReactNode;
+  alert?: boolean;
+  onClick: () => void;
+  showChevron?: boolean;
+  danger?: boolean;
+  signOut?: boolean;
+};
+
+function SettingsRow({
+  label,
+  sublabel,
+  icon,
+  alert,
+  onClick,
+  showChevron = true,
+  danger = false,
+  signOut = false,
+}: RowProps) {
+  return (
+    <button
+      type="button"
+      className={`pp-profile-settings__row${
+        danger ? ' pp-profile-settings__row--danger' : ''
+      }${signOut ? ' pp-profile-settings__row--signout' : ''}`}
+      onClick={onClick}
+    >
+      <span className="pp-profile-settings__row-leading">
+        {icon ? (
+          <span className="pp-profile-settings__row-icon">{icon}</span>
+        ) : null}
+        <span className="pp-profile-settings__row-copy">
+          <span className="pp-profile-settings__row-label">
+            {alert ? (
+              <ErrorOutlineRoundedIcon
+                className="pp-profile-settings__alert"
+                fontSize="small"
+                aria-label="Action needed"
+              />
+            ) : null}
+            {label}
+          </span>
+          {sublabel ? (
+            <span className="pp-profile-settings__row-sublabel">{sublabel}</span>
+          ) : null}
+        </span>
+      </span>
+      {showChevron ? (
+        <ChevronRightRoundedIcon
+          className="pp-profile-settings__chevron"
+          fontSize="small"
+          aria-hidden
+        />
+      ) : null}
+    </button>
+  );
+}
+
+function ProfileSettingsSheet({
+  open,
+  onClose,
+  user,
+  onUserUpdated,
+  onImagesUpdated,
+}: ProfileSettingsSheetProps) {
+  const { clearUser } = useAuth();
+  const [panel, setPanel] = useState<Panel>('menu');
+  const [email, setEmail] = useState(String(user?.email || ''));
+  const [password, setPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [bio, setBio] = useState(String(user?.bio || ''));
+  const [name, setName] = useState(String(user?.name || ''));
+  const [username, setUsername] = useState(
+    String(user?.username || '').replace(/^@/, '')
+  );
+  const [promptCatalog, setPromptCatalog] = useState<PromptCatalogEntry[]>(
+    FALLBACK_PROMPT_CATALOG
+  );
+  const [promptAnswers, setPromptAnswers] = useState<Record<string, string>>({});
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [instagram, setInstagram] = useState(displaySocialValue(user?.instagram));
+  const [twitter, setTwitter] = useState(displaySocialValue(user?.twitter));
+  const [tiktok, setTiktok] = useState(displaySocialValue(user?.tiktok));
+  const [photos, setPhotos] = useState<EditablePhoto[]>([]);
+  const [photosLoading, setPhotosLoading] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [status, setStatus] = useState<{ type: 'error' | 'success'; message: string } | null>(
+    null
+  );
+  const [busy, setBusy] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const identityIncomplete = useMemo(
+    () => isIdentityIncomplete(user),
+    [user]
+  );
+
+  useEffect(() => {
+    if (!open || panel !== 'prompts') return undefined;
+    let cancelled = false;
+    (async () => {
+      setCatalogLoading(true);
+      const catalog = await fetchPromptCatalog();
+      if (cancelled) return;
+      setPromptCatalog(catalog.prompts);
+      setPromptAnswers(answersFromUserPrompts(catalog.prompts, user?.prompts));
+      setCatalogLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, panel, user?.prompts]);
+
+  if (!open) return null;
+
+  const resetTransient = () => {
+    setStatus(null);
+    setBusy(false);
+    setPassword('');
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setDeleteConfirm(false);
+  };
+
+  const handleClose = () => {
+    setPanel('menu');
+    resetTransient();
+    onClose();
+  };
+
+  const handleBack = () => {
+    if (panel === 'menu') {
+      handleClose();
+      return;
+    }
+    resetTransient();
+    setPanel('menu');
+  };
+
+  async function patchProfile(
+    payload: Record<string, unknown>,
+    fallbackMessage: string
+  ): Promise<ProfilePatchResponse> {
+    const response = await apiFetch('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+    const data = (await response.json().catch(() => ({}))) as ProfilePatchResponse;
+    if (!response.ok) {
+      const nested =
+        typeof data.error === 'object' && data.error
+          ? data.error.message
+          : undefined;
+      throw new Error(
+        data.message ||
+          (typeof data.error === 'string' ? data.error : nested) ||
+          fallbackMessage
+      );
+    }
+    return data;
+  }
+
+  async function loadPhotos() {
+    setPhotosLoading(true);
+    try {
+      const response = await apiFetch('/feed/getUser', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(
+          data.message || data.error || 'Could not load photos.'
+        );
+      }
+      const list = normalizeFeedImages(data?.images, user?.email).filter(
+        (entry): entry is EditablePhoto => Boolean(entry.image)
+      ) as EditablePhoto[];
+      setPhotos(sortPhotos(list));
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not load photos.'),
+      });
+    } finally {
+      setPhotosLoading(false);
+    }
+  }
+
+  const openPanel = (next: Panel) => {
+    resetTransient();
+    if (next === 'email') setEmail(String(user?.email || ''));
+    if (next === 'profile') {
+      setBio(String(user?.bio || ''));
+      setName(String(user?.name || ''));
+      setUsername(String(user?.username || '').replace(/^@/, ''));
+    }
+    if (next === 'photos') {
+      setPanel(next);
+      void loadPhotos();
+      return;
+    }
+    if (next === 'prompts') {
+      setPromptAnswers(answersFromUserPrompts(promptCatalog, user?.prompts));
+    }
+    if (next === 'socials') {
+      setInstagram(displaySocialValue(user?.instagram));
+      setTwitter(displaySocialValue(user?.twitter));
+      setTiktok(displaySocialValue(user?.tiktok));
+    }
+    setPanel(next);
+  };
+
+  async function signOut() {
+    try {
+      await apiFetch('/auth/logout', { method: 'DELETE' });
+    } catch {
+      // Still clear local session.
+    }
+    clearUser();
+    appNavigate(ROUTES.SIGN_IN);
+  }
+
+  async function submitChangeEmail(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setStatus(null);
+    try {
+      const response = await apiFetch('/auth/changeEmail', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.message || data.error || 'Could not change email.');
+      }
+      setStatus({
+        type: 'success',
+        message: data.message || 'Check your inbox to confirm the new email.',
+      });
+      if (user) onUserUpdated?.({ ...user, email: email.trim() });
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(
+          err,
+          'Email change isn’t available yet (KAN-63).'
+        ),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitChangePassword(event: React.FormEvent) {
+    event.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setStatus({ type: 'error', message: 'New passwords do not match.' });
+      return;
+    }
+    setBusy(true);
+    setStatus(null);
+    try {
+      const response = await apiFetch('/auth/changePassword', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(
+          data.message || data.error || 'Could not change password.'
+        );
+      }
+      setStatus({
+        type: 'success',
+        message: data.message || 'Password updated.',
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(
+          err,
+          'Password change isn’t available yet (KAN-61).'
+        ),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitBio(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setStatus(null);
+    const next = {
+      bio: bio.trim(),
+      name: name.trim(),
+      username: username.trim().replace(/^@/, ''),
+    };
+    try {
+      const data = await patchProfile(next, 'Could not save profile.');
+      const updatedUser = mergeUserUpdate(user, {
+        ...(data.user || {}),
+        ...next,
+      });
+      setStatus({ type: 'success', message: 'Profile updated.' });
+      onUserUpdated?.(updatedUser);
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not save profile details.'),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitPrompts(event: React.FormEvent) {
+    event.preventDefault();
+    const prompts = buildPromptAnswersPayload(promptCatalog, promptAnswers);
+    const requiredId =
+      promptCatalog.find((entry) => entry.required)?.id || REQUIRED_SIGNUP_PROMPT_ID;
+    if (!prompts.some((entry) => entry.id === requiredId)) {
+      setStatus({
+        type: 'error',
+        message: 'Keep an answer for the required fun question.',
+      });
+      return;
+    }
+
+    setBusy(true);
+    setStatus(null);
+    try {
+      const data = await patchProfile({ prompts }, 'Could not save prompts.');
+      const updatedUser = mergeUserUpdate(user, {
+        ...(data.user || {}),
+        prompts,
+      });
+      setStatus({ type: 'success', message: 'Fun questions updated.' });
+      onUserUpdated?.(updatedUser);
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not save fun questions.'),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitSocials(event: React.FormEvent) {
+    event.preventDefault();
+    const next = {
+      instagram: normalizeSocialInput(instagram, 'instagram'),
+      twitter: normalizeSocialInput(twitter, 'twitter'),
+      tiktok: normalizeSocialInput(tiktok, 'tiktok'),
+    };
+    setBusy(true);
+    setStatus(null);
+    try {
+      const data = await patchProfile(next, 'Could not save social links.');
+      setInstagram(next.instagram);
+      setTwitter(next.twitter);
+      setTiktok(next.tiktok);
+      const updatedUser = mergeUserUpdate(user, {
+        ...(data.user || {}),
+        ...next,
+      });
+      setStatus({ type: 'success', message: 'Social links updated.' });
+      onUserUpdated?.(updatedUser);
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not save social links.'),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const movePhoto = (index: number, direction: -1 | 1) => {
+    setPhotos((prev) => {
+      const next = [...prev];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return prev;
+      const tmp = next[index];
+      next[index] = next[target];
+      next[target] = tmp;
+      return next;
+    });
+  };
+
+  const removePhoto = (index: number) => {
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
+    setStatus(null);
+  };
+
+  async function handleAddPhoto(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (photos.length >= MAX_PROFILE_PHOTOS) {
+      setStatus({
+        type: 'error',
+        message: `You can upload up to ${MAX_PROFILE_PHOTOS} photos.`,
+      });
+      return;
+    }
+
+    setUploadingPhoto(true);
+    setStatus(null);
+    try {
+      const imageUrl = await uploadProfileImage(file);
+      setPhotos((prev) => [
+        ...prev,
+        {
+          _id: `pending-${Date.now()}`,
+          image: imageUrl,
+          order: prev.length,
+        },
+      ]);
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not upload photo.'),
+      });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
+  async function submitPhotos(event: React.FormEvent) {
+    event.preventDefault();
+    if (!photos.length) {
+      setStatus({
+        type: 'error',
+        message: 'Keep at least one photo on your profile.',
+      });
+      return;
+    }
+
+    setBusy(true);
+    setStatus(null);
+    try {
+      const imageUrls = photos
+        .map((photo) => String(photo.image || '').trim())
+        .filter(Boolean);
+      const data = await patchProfile(
+        { images: imageUrls },
+        'Could not save photos.'
+      );
+
+      let nextPhotos: EditablePhoto[];
+      try {
+        const response = await apiFetch('/feed/getUser', {
+          method: 'POST',
+          body: JSON.stringify({}),
+        });
+        const fresh = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error('reload failed');
+        nextPhotos = sortPhotos(
+          normalizeFeedImages(fresh?.images, user?.email).filter(
+            (entry): entry is EditablePhoto => Boolean(entry.image)
+          ) as EditablePhoto[]
+        );
+      } catch {
+        nextPhotos = Array.isArray(data.images)
+          ? sortPhotos(
+              data.images
+                .map((entry, index) => ({
+                  _id: entry._id || `saved-${index}`,
+                  image: String(entry.image || ''),
+                  order: Number.isFinite(entry.order) ? Number(entry.order) : index,
+                }))
+                .filter((entry) => entry.image)
+            )
+          : imageUrls.map((image, index) => ({
+              _id: `saved-${index}`,
+              image,
+              order: index,
+            }));
+      }
+
+      setPhotos(nextPhotos);
+      onImagesUpdated?.(nextPhotos);
+      if (data.user && user) {
+        onUserUpdated?.({ ...user, ...data.user });
+      }
+      setStatus({
+        type: 'success',
+        message: 'Photos saved. The first photo is your chat photo.',
+      });
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not save photos.'),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitDeleteAccount() {
+    setBusy(true);
+    setStatus(null);
+    try {
+      const response = await apiFetch('/auth/deleteAccount', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(
+          data.message || data.error || 'Could not delete account.'
+        );
+      }
+      await signOut();
+    } catch (err) {
+      setBusy(false);
+      setDeleteConfirm(false);
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(
+          err,
+          'Delete account isn’t available yet (KAN-61).'
+        ),
+      });
+    }
+  }
+
+  return (
+    <div className="pp-profile-settings" role="presentation">
+      <button
+        type="button"
+        className="pp-profile-settings__backdrop"
+        aria-label="Close settings"
+        onClick={handleClose}
+      />
+      <div
+        className="pp-profile-settings__sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={PANEL_TITLES[panel]}
+      >
+        <header className="pp-profile-settings__header">
+          <button
+            type="button"
+            className="pp-profile-settings__back"
+            aria-label={panel === 'menu' ? 'Close settings' : 'Back'}
+            onClick={handleBack}
+          >
+            <ArrowBackIosNewRoundedIcon fontSize="small" />
+          </button>
+          <h2>{PANEL_TITLES[panel]}</h2>
+          <span className="pp-profile-settings__header-spacer" aria-hidden />
+        </header>
+
+        {panel === 'menu' ? (
+          <div className="pp-profile-settings__scroll">
+            <section className="pp-profile-settings__section">
+              <h3 className="pp-profile-settings__section-title">Your account</h3>
+              <div className="pp-profile-settings__section-list">
+                <SettingsRow
+                  label="Change email"
+                  sublabel={
+                    user?.email
+                      ? `Password, email, and account info · ${String(user.email)}`
+                      : 'Password, email, and account info'
+                  }
+                  icon={<EmailOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel('email')}
+                />
+                <SettingsRow
+                  label="Complete your profile"
+                  sublabel="Verify your identity with Face ID"
+                  icon={<VerifiedUserOutlinedIcon fontSize="small" />}
+                  alert={identityIncomplete}
+                  onClick={() => openPanel('verify')}
+                />
+                <SettingsRow
+                  label="Change password"
+                  icon={<LockOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel('password')}
+                />
+                <SettingsRow
+                  label="Edit bio & details"
+                  icon={<PhotoCameraOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel('profile')}
+                />
+                <SettingsRow
+                  label="Edit photos"
+                  sublabel="Add, remove, or reorder your pictures"
+                  icon={<CollectionsOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel('photos')}
+                />
+                <SettingsRow
+                  label="Fun questions"
+                  sublabel={promptsSublabel(user)}
+                  icon={<ChatBubbleOutlineRoundedIcon fontSize="small" />}
+                  onClick={() => openPanel('prompts')}
+                />
+                <SettingsRow
+                  label="Social links"
+                  sublabel={socialSublabel(user)}
+                  icon={<LinkOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel('socials')}
+                />
+              </div>
+            </section>
+
+            <section className="pp-profile-settings__section">
+              <h3 className="pp-profile-settings__section-title">
+                How you use PadPal
+              </h3>
+              <div className="pp-profile-settings__section-list">
+                <SettingsRow
+                  label="Notifications"
+                  icon={<NotificationsNoneOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel('notifications')}
+                />
+                <SettingsRow
+                  label="Privacy & safety"
+                  icon={<PrivacyTipOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel('privacy')}
+                />
+              </div>
+            </section>
+
+            <section className="pp-profile-settings__section">
+              <h3 className="pp-profile-settings__section-title">
+                Account actions
+              </h3>
+              <div className="pp-profile-settings__section-list">
+                <SettingsRow
+                  label="Delete account"
+                  icon={<DeleteOutlineRoundedIcon fontSize="small" />}
+                  danger
+                  showChevron={false}
+                  onClick={() => {
+                    setStatus(null);
+                    setDeleteConfirm(true);
+                  }}
+                />
+              </div>
+            </section>
+
+            <div className="pp-profile-settings__signout">
+              <SettingsRow
+                label="Sign out"
+                signOut
+                showChevron={false}
+                onClick={signOut}
+              />
+            </div>
+
+            {deleteConfirm ? (
+              <div className="pp-profile-settings__confirm">
+                <p>Delete your account permanently? This can’t be undone.</p>
+                <div className="pp-profile-settings__confirm-actions">
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirm(false)}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="pp-profile-settings__confirm-danger"
+                    onClick={submitDeleteAccount}
+                    disabled={busy}
+                  >
+                    {busy ? 'Deleting…' : 'Delete'}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {status && panel === 'menu' ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {panel === 'email' ? (
+          <form className="pp-profile-settings__panel" onSubmit={submitChangeEmail}>
+            <p className="pp-profile-settings__hint">
+              We’ll send a confirmation link to your new address before it goes
+              live.
+            </p>
+            <label className="pp-profile-settings__field">
+              <span>New email</span>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </label>
+            <label className="pp-profile-settings__field">
+              <span>Current password</span>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </label>
+            {status ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              className="pp-profile-settings__submit"
+              disabled={busy}
+            >
+              {busy ? 'Saving…' : 'Update email'}
+            </button>
+          </form>
+        ) : null}
+
+        {panel === 'verify' ? (
+          <div className="pp-profile-settings__panel">
+            <p className="pp-profile-settings__hint">
+              Face ID verification keeps PadPal safer for everyone. Take a live
+              selfie and upload a photo ID when prompted.
+            </p>
+            {identityIncomplete ? (
+              <div className="pp-profile-settings__banner">
+                <ErrorOutlineRoundedIcon className="pp-profile-settings__alert" />
+                <span>Your identity still needs verification.</span>
+              </div>
+            ) : (
+              <div className="pp-profile-settings__banner pp-profile-settings__banner--ok">
+                Identity verified.
+              </div>
+            )}
+            <button
+              type="button"
+              className="pp-profile-settings__submit"
+              onClick={() => appNavigate(ROUTES.SURVEY)}
+            >
+              Start Face ID verification
+            </button>
+          </div>
+        ) : null}
+
+        {panel === 'profile' ? (
+          <form className="pp-profile-settings__panel" onSubmit={submitBio}>
+            <p className="pp-profile-settings__hint">
+              Update how you appear on your card.
+            </p>
+            <label className="pp-profile-settings__field">
+              <span>Name</span>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            <label className="pp-profile-settings__field">
+              <span>Username</span>
+              <input
+                type="text"
+                value={username}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </label>
+            <label className="pp-profile-settings__field">
+              <span>Bio</span>
+              <textarea
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                rows={5}
+              />
+            </label>
+            {status ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              className="pp-profile-settings__submit"
+              disabled={busy}
+            >
+              {busy ? 'Saving…' : 'Save profile'}
+            </button>
+          </form>
+        ) : null}
+
+        {panel === 'photos' ? (
+          <form className="pp-profile-settings__panel" onSubmit={submitPhotos}>
+            <p className="pp-profile-settings__hint">
+              Add, remove, or reorder photos. The first photo is your chat
+              profile picture and leads the feed carousel.
+            </p>
+            {photosLoading ? (
+              <p className="pp-profile-settings__hint">Loading photos…</p>
+            ) : null}
+            {!photosLoading && !photos.length && !uploadingPhoto ? (
+              <p className="pp-profile-settings__hint">
+                No photos yet — add one below.
+              </p>
+            ) : null}
+            <ul className="pp-profile-settings__photo-list">
+              {photos.map((photo, index) => (
+                <li
+                  key={String(photo._id || photo.image || index)}
+                  className="pp-profile-settings__photo-row"
+                >
+                  <img
+                    src={String(photo.image)}
+                    alt={`Profile photo ${index + 1}`}
+                    className="pp-profile-settings__photo-thumb"
+                  />
+                  <div className="pp-profile-settings__photo-meta">
+                    <span>
+                      {index === 0 ? 'Primary photo' : `Photo ${index + 1}`}
+                    </span>
+                    <div className="pp-profile-settings__photo-actions">
+                      <button
+                        type="button"
+                        aria-label="Move photo up"
+                        disabled={busy || uploadingPhoto || index === 0}
+                        onClick={() => movePhoto(index, -1)}
+                      >
+                        <ArrowUpwardRoundedIcon fontSize="inherit" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Move photo down"
+                        disabled={
+                          busy ||
+                          uploadingPhoto ||
+                          index === photos.length - 1
+                        }
+                        onClick={() => movePhoto(index, 1)}
+                      >
+                        <ArrowDownwardRoundedIcon fontSize="inherit" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Remove photo"
+                        disabled={busy || uploadingPhoto}
+                        onClick={() => removePhoto(index)}
+                      >
+                        <DeleteOutlineRoundedIcon fontSize="inherit" />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*,.heic,.heif,image/heic,image/heif"
+              className="pp-profile-settings__photo-file-input"
+              onChange={handleAddPhoto}
+            />
+            <button
+              type="button"
+              className="pp-profile-settings__add-photo"
+              disabled={
+                busy ||
+                uploadingPhoto ||
+                photosLoading ||
+                photos.length >= MAX_PROFILE_PHOTOS
+              }
+              onClick={() => photoInputRef.current?.click()}
+            >
+              {uploadingPhoto ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : (
+                <AddCircleOutlineRoundedIcon fontSize="small" />
+              )}
+              <span>
+                {uploadingPhoto
+                  ? 'Uploading…'
+                  : photos.length >= MAX_PROFILE_PHOTOS
+                    ? `Limit ${MAX_PROFILE_PHOTOS} photos`
+                    : 'Add photo'}
+              </span>
+            </button>
+            {status ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              className="pp-profile-settings__submit"
+              disabled={
+                busy || uploadingPhoto || photosLoading || !photos.length
+              }
+            >
+              {busy ? 'Saving…' : 'Save photos'}
+            </button>
+          </form>
+        ) : null}
+
+        {panel === 'prompts' ? (
+          <form className="pp-profile-settings__panel" onSubmit={submitPrompts}>
+            <p className="pp-profile-settings__hint">
+              Answer prepicked funny questions for your feed card. The required
+              signup prompt must stay answered; leave others blank to hide them.
+            </p>
+            {catalogLoading ? (
+              <p className="pp-profile-settings__hint">Loading catalog…</p>
+            ) : null}
+            {promptCatalog.map((entry) => (
+              <label key={entry.id} className="pp-profile-settings__field">
+                <span>
+                  {entry.emoji ? `${entry.emoji} ` : ''}
+                  {entry.prompt}
+                  {entry.required ? ' (required)' : ''}
+                </span>
+                <textarea
+                  value={promptAnswers[entry.id] || ''}
+                  rows={3}
+                  maxLength={280}
+                  placeholder="Your answer"
+                  onChange={(e) =>
+                    setPromptAnswers((prev) => ({
+                      ...prev,
+                      [entry.id]: e.target.value,
+                    }))
+                  }
+                  required={entry.required}
+                />
+              </label>
+            ))}
+            {status ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              className="pp-profile-settings__submit"
+              disabled={busy || catalogLoading}
+            >
+              {busy ? 'Saving…' : 'Save answers'}
+            </button>
+          </form>
+        ) : null}
+
+        {panel === 'socials' ? (
+          <form className="pp-profile-settings__panel" onSubmit={submitSocials}>
+            <p className="pp-profile-settings__hint">
+              Link Instagram, X, or TikTok so icons show on your feed card and
+              profile. Leave a field blank to clear it.
+            </p>
+            <label className="pp-profile-settings__field">
+              <span>Instagram</span>
+              <input
+                type="text"
+                value={instagram}
+                placeholder="@handle or URL"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={(e) => setInstagram(e.target.value)}
+              />
+            </label>
+            <label className="pp-profile-settings__field">
+              <span>X (Twitter)</span>
+              <input
+                type="text"
+                value={twitter}
+                placeholder="@handle or URL"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={(e) => setTwitter(e.target.value)}
+              />
+            </label>
+            <label className="pp-profile-settings__field">
+              <span>TikTok</span>
+              <input
+                type="text"
+                value={tiktok}
+                placeholder="@handle or URL"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={(e) => setTiktok(e.target.value)}
+              />
+            </label>
+            {status ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              className="pp-profile-settings__submit"
+              disabled={busy}
+            >
+              {busy ? 'Saving…' : 'Save social links'}
+            </button>
+          </form>
+        ) : null}
+
+        {panel === 'password' ? (
+          <form
+            className="pp-profile-settings__panel"
+            onSubmit={submitChangePassword}
+          >
+            <label className="pp-profile-settings__field">
+              <span>Current password</span>
+              <input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+              />
+            </label>
+            <label className="pp-profile-settings__field">
+              <span>New password</span>
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+              />
+            </label>
+            <label className="pp-profile-settings__field">
+              <span>Confirm new password</span>
+              <input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+            </label>
+            {status ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              className="pp-profile-settings__submit"
+              disabled={busy}
+            >
+              {busy ? 'Saving…' : 'Update password'}
+            </button>
+          </form>
+        ) : null}
+
+        {panel === 'notifications' ? (
+          <div className="pp-profile-settings__panel">
+            <p className="pp-profile-settings__hint">
+              Choose when PadPal pings you about matches and messages. Hooks up
+              once push (KAN-47) and account settings APIs are live.
+            </p>
+          </div>
+        ) : null}
+
+        {panel === 'privacy' ? (
+          <div className="pp-profile-settings__panel">
+            <p className="pp-profile-settings__hint">
+              Control who can find you and how your photos are used. Privacy
+              toggles land with the account settings API (KAN-61).
+            </p>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export default ProfileSettingsSheet;

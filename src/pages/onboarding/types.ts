@@ -1,4 +1,5 @@
 import type { SliderRangeAnswer } from '../../types/survey';
+import type { PromptAnswer } from '../../api/prompts';
 
 /** Labels submitted by the slim onboarding flow (KAN-11). */
 export type OnboardingField =
@@ -9,7 +10,9 @@ export type OnboardingField =
   | 'gender'
   | 'genderPreferences'
   | 'username'
-  | 'phone';
+  | 'phone'
+  | 'phoneVerify'
+  | 'funPrompt';
 
 export type OnboardingAnswers = {
   age: Date | null;
@@ -20,6 +23,13 @@ export type OnboardingAnswers = {
   genderPreferences: string[];
   username: string;
   phone: string;
+  phoneCode: string;
+  phoneVerified: boolean;
+  /** Required signup fun prompt answer (KAN-67). */
+  funPromptAnswer: string;
+  funPromptId: string;
+  funPromptEmoji: string;
+  funPromptLabel: string;
 };
 
 export type OnboardingStepKind =
@@ -30,7 +40,9 @@ export type OnboardingStepKind =
   | 'gender'
   | 'genderPreferences'
   | 'username'
-  | 'phone';
+  | 'phone'
+  | 'phoneVerify'
+  | 'funPrompt';
 
 export type OnboardingStep = {
   id: OnboardingField;
@@ -49,4 +61,5 @@ export type SlimSurveyPayload = {
   genderPreferences: string[];
   username: string;
   phone: string;
+  prompts: PromptAnswer[];
 };

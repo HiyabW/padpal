@@ -58,6 +58,11 @@
   --pp-leading-normal: 1.5;
   --pp-leading-relaxed: 1.625;
 
+  /* Icon sizes — use instead of sx/fontSize one-offs or CSS scale() */
+  --pp-icon-sm: 1.25rem; /* 20px */
+  --pp-icon-md: 1.5rem; /* 24px */
+  --pp-icon-lg: 1.75rem; /* 28px */
+
   /* Spacing */
   --pp-space-1: 4px;
   --pp-space-2: 8px;
