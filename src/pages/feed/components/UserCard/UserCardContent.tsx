@@ -4,6 +4,7 @@ import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded';
 import { normalizeFeedImages } from '../../../../utils/feedImages';
 import type { FeedImageEntry, FeedUser } from '../../../../types/feed';
 import SocialIcon, { type SocialKind } from './SocialIcon';
+import { formatMoveInCardLabel } from '../feedPreferenceHelpers';
 import {
   ageFromBirthday,
   hobbyChipLabel,
@@ -128,6 +129,7 @@ function UserCardContent({
   );
   const socials = useMemo(() => socialLinksFromUser(user), [user]);
   const budgetMax = readBudgetMax(user);
+  const moveInLabel = formatMoveInCardLabel(user.expectedMoveOut);
   const showNewHere = isAccountNewHere(user);
   const hasCommon = onFeed && commonHobbies.length > 0;
 
@@ -256,15 +258,30 @@ function UserCardContent({
                     />
                   ) : null}
                 </h2>
-                {budgetMax != null ? (
-                  <p
-                    className="pp-user-card__budget"
-                    aria-label={`Budget ${budgetMax}`}
-                  >
-                    <span className="pp-user-card__budget-icon" aria-hidden>
-                      💸
-                    </span>
-                    <span>{budgetMax}</span>
+                {budgetMax != null || moveInLabel ? (
+                  <p className="pp-user-card__stats">
+                    {budgetMax != null ? (
+                      <span
+                        className="pp-user-card__budget"
+                        aria-label={`Budget ${budgetMax}`}
+                      >
+                        <span className="pp-user-card__budget-icon" aria-hidden>
+                          💸
+                        </span>
+                        <span>{budgetMax}</span>
+                      </span>
+                    ) : null}
+                    {moveInLabel ? (
+                      <span
+                        className="pp-user-card__move-in"
+                        aria-label={`Move-in ${moveInLabel}`}
+                      >
+                        <span className="pp-user-card__budget-icon" aria-hidden>
+                          🗓️
+                        </span>
+                        <span>{moveInLabel}</span>
+                      </span>
+                    ) : null}
                   </p>
                 ) : null}
               </div>

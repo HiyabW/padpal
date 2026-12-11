@@ -55,6 +55,19 @@ export function moveDateToPayload(dateInput: string): string {
   return `${dateInput}T00:00:00.000Z`;
 }
 
+/** Abbreviated card label, e.g. "Jan 12" (UTC calendar day). */
+export function formatMoveInCardLabel(value: unknown): string | null {
+  const input = readMoveDateInput(value);
+  if (!input) return null;
+  const date = new Date(`${input}T00:00:00.000Z`);
+  if (!Number.isFinite(date.getTime())) return null;
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 export function summarizePreference(
   id: FeedPreferenceId,
   user: Record<string, unknown> | null | undefined

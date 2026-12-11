@@ -229,7 +229,16 @@
   line-height: 1;
 }
 
-.pp-user-card__budget {
+.pp-user-card__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 0.9rem;
+  margin: 0;
+}
+
+.pp-user-card__budget,
+.pp-user-card__move-in {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
