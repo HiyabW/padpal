@@ -93,6 +93,24 @@ export type ProfileSettingsSheetProps = {
   onImagesUpdated?: (images: FeedImageEntry[]) => void;
   /** Deep links cover the page immediately. The gear icon still slides in. */
   entrance?: 'slide' | 'immediate';
+  /** Open a nested editor when settings load from a deep link (e.g. OAuth return). */
+  initialPanel?:
+    | 'menu'
+    | 'email'
+    | 'verify'
+    | 'password'
+    | 'profile'
+    | 'photos'
+    | 'prompts'
+    | 'socials'
+    | 'neighborhood'
+    | 'moveIn'
+    | 'notifications'
+    | 'privacy'
+    | 'cleanlinessPreferences'
+    | 'guestPreferences'
+    | 'smokerPreferences'
+    | 'petPreferences';
 };
 
 const LIFESTYLE_PREFS = [
@@ -226,24 +244,40 @@ function PhotoThumb({ src, alt }: { src: string; alt: string }) {
   );
 }
 
-type SocialNetwork = 'instagram' | 'twitter' | 'tiktok';
+type OAuthProvider = 'instagram' | 'twitter';
 
-function normalizeSocialInput(value: string, network: SocialNetwork): string {
-  const raw = String(value || '').trim();
-  if (!raw) return '';
-  if (/^https?:\/\//i.test(raw)) return raw;
-  const handle = raw.replace(/^@/, '');
-  if (network === 'instagram') return `https://instagram.com/${handle}`;
-  if (network === 'twitter') return `https://x.com/${handle}`;
-  return `https://tiktok.com/@${handle}`;
+const OAUTH_PROVIDERS: Array<{
+  id: OAuthProvider;
+  label: string;
+  connectLabel: string;
+}> = [
+  { id: 'instagram', label: 'Instagram', connectLabel: 'Connect Instagram' },
+  { id: 'twitter', label: 'X', connectLabel: 'Connect X' },
+];
+
+function readConnection(user: FeedUser | null, provider: OAuthProvider) {
+  const connection = user?.socialConnections?.[provider];
+  if (
+    connection &&
+    typeof connection === 'object' &&
+    typeof connection.handle === 'string' &&
+    connection.handle.trim()
+  ) {
+    return connection;
+  }
+  return null;
 }
 
 function socialSublabel(user: FeedUser | null): string {
-  const linked = (['instagram', 'twitter', 'tiktok'] as const).filter((key) =>
+  const verified = OAUTH_PROVIDERS.filter((entry) =>
+    Boolean(readConnection(user, entry.id))
+  ).length;
+  if (verified) return `${verified} verified`;
+  const legacy = (['instagram', 'twitter'] as const).filter((key) =>
     Boolean(String(user?.[key] || '').trim())
-  );
-  if (!linked.length) return 'Instagram, X, and TikTok';
-  return `${linked.length} linked`;
+  ).length;
+  if (legacy) return `${legacy} linked`;
+  return 'Connect Instagram or X';
 }
 
 function isIdentityIncomplete(user: FeedUser | null): boolean {
@@ -302,10 +336,6 @@ function mergeUserUpdate(
     ...(user || {}),
     ...patch,
   };
-}
-
-function displaySocialValue(value: unknown): string {
-  return String(value || '');
 }
 
 type RowProps = {
@@ -376,9 +406,12 @@ function ProfileSettingsSheet({
   onUserUpdated,
   onImagesUpdated,
   entrance = 'slide',
+  initialPanel = 'menu',
 }: ProfileSettingsSheetProps) {
   const { clearUser } = useAuth();
-  const [panel, setPanel] = useState<Panel>('menu');
+  const [panel, setPanel] = useState<Panel>(
+    (initialPanel as Panel) || 'menu'
+  );
   const [email, setEmail] = useState(String(user?.email || ''));
   const [password, setPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -394,7 +427,6 @@ function ProfileSettingsSheet({
   );
   const [promptAnswers, setPromptAnswers] = useState<Record<string, string>>({});
   const [catalogLoading, setCatalogLoading] = useState(false);
-  const [instagram, setInstagram] = useState(displaySocialValue(user?.instagram));
   const [neighborhoodId, setNeighborhoodId] = useState(
     typeof user?.neighborhoodId === 'string' ? user.neighborhoodId : ''
   );
@@ -404,8 +436,9 @@ function ProfileSettingsSheet({
   const [moveFlexibility, setMoveFlexibility] = useState(() =>
     normalizeFlexibilityMonths(user?.moveInFlexibilityMonths)
   );
-  const [twitter, setTwitter] = useState(displaySocialValue(user?.twitter));
-  const [tiktok, setTiktok] = useState(displaySocialValue(user?.tiktok));
+  const [connectingProvider, setConnectingProvider] = useState<OAuthProvider | null>(
+    null
+  );
   const [lifestyleValue, setLifestyleValue] = useState('');
   const [photos, setPhotos] = useState<EditablePhoto[]>([]);
   const [photosLoading, setPhotosLoading] = useState(false);
@@ -468,17 +501,60 @@ function ProfileSettingsSheet({
         entrance === 'immediate' && (arriving || coveredFromUrlRef.current);
       if (coverImmediately) coveredFromUrlRef.current = true;
       setRendered(true);
-      setPanel('menu');
-      setEditorEntered(false);
-      setMenuInstant(coverImmediately);
-      setMenuEntered(coverImmediately);
-      setStatus(null);
+      const startPanel = (initialPanel as Panel) || 'menu';
       setBusy(false);
       setPassword('');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setDeleteConfirm(false);
+      setConnectingProvider(null);
+
+      const oauthStatus = new URLSearchParams(window.location.search).get('status');
+      const oauthProvider = new URLSearchParams(window.location.search).get('social');
+      const oauthDetail = new URLSearchParams(window.location.search).get('detail');
+      if (oauthProvider && oauthStatus === 'connected') {
+        setStatus({
+          type: 'success',
+          message: `${oauthProvider === 'twitter' ? 'X' : 'Instagram'} connected.`,
+        });
+        void (async () => {
+          try {
+            const response = await apiFetch('/auth/me');
+            const body = (await response.json()) as { user?: Partial<FeedUser> };
+            if (response.ok && body.user) {
+              onUserUpdated?.(mergeUserUpdate(user, body.user));
+            }
+          } catch {
+            // Status message still shows; profile refresh can happen on next open.
+          }
+        })();
+      } else if (oauthProvider && oauthStatus && oauthStatus !== 'connected') {
+        setStatus({
+          type: 'error',
+          message: oauthDetail || 'Could not connect that account.',
+        });
+      } else {
+        setStatus(null);
+      }
+
+      if (startPanel !== 'menu') {
+        setPanel(startPanel);
+        setMenuEntered(false);
+        setMenuInstant(false);
+        setEditorEntered(coverImmediately);
+        if (!coverImmediately) {
+          scheduleEntered(() => setEditorEntered(true));
+        }
+      } else {
+        setPanel('menu');
+        setEditorEntered(false);
+        setMenuInstant(coverImmediately);
+        setMenuEntered(coverImmediately);
+        if (!coverImmediately) {
+          scheduleEntered(() => setMenuEntered(true));
+        }
+      }
 
       const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
@@ -486,9 +562,6 @@ function ProfileSettingsSheet({
         if (event.key === 'Escape') onClose();
       };
       window.addEventListener('keydown', onKeyDown);
-      if (!coverImmediately) {
-        scheduleEntered(() => setMenuEntered(true));
-      }
       return () => {
         if (enterFrameRef.current != null) {
           window.cancelAnimationFrame(enterFrameRef.current);
@@ -517,7 +590,7 @@ function ProfileSettingsSheet({
       setDeleteConfirm(false);
     }, SHEET_MOTION_MS);
     return () => window.clearTimeout(timer);
-  }, [open, onClose, entrance]);
+  }, [open, onClose, entrance, initialPanel]);
 
   useEffect(() => {
     if (!open || panel !== 'prompts') return undefined;
@@ -675,11 +748,6 @@ function ProfileSettingsSheet({
     }
     if (next === 'prompts') {
       setPromptAnswers(answersFromUserPrompts(promptCatalog, user?.prompts));
-    }
-    if (next === 'socials') {
-      setInstagram(displaySocialValue(user?.instagram));
-      setTwitter(displaySocialValue(user?.twitter));
-      setTiktok(displaySocialValue(user?.tiktok));
     }
     if (next === 'neighborhood') {
       setNeighborhoodId(typeof user?.neighborhoodId === 'string' ? user.neighborhoodId : '');
@@ -864,30 +932,59 @@ function ProfileSettingsSheet({
     }
   }
 
-  async function submitSocials(event: React.FormEvent) {
-    event.preventDefault();
-    const next = {
-      instagram: normalizeSocialInput(instagram, 'instagram'),
-      twitter: normalizeSocialInput(twitter, 'twitter'),
-      tiktok: normalizeSocialInput(tiktok, 'tiktok'),
-    };
+  async function connectSocial(provider: OAuthProvider) {
+    setBusy(true);
+    setConnectingProvider(provider);
+    setStatus(null);
+    try {
+      const response = await apiFetch(`/auth/social/${provider}/start`);
+      const data = (await response.json()) as { url?: string };
+      if (!response.ok || !data.url) {
+        throw new ApiError('Could not start social verification.', {
+          status: response.status,
+        });
+      }
+      window.location.assign(data.url);
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not start social verification.'),
+      });
+      setBusy(false);
+      setConnectingProvider(null);
+    }
+  }
+
+  async function disconnectSocial(provider: OAuthProvider) {
     setBusy(true);
     setStatus(null);
     try {
-      const data = await patchProfile(next, 'Could not save social links.');
-      setInstagram(next.instagram);
-      setTwitter(next.twitter);
-      setTiktok(next.tiktok);
+      const response = await apiFetch(`/auth/social/${provider}`, {
+        method: 'DELETE',
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        user?: Partial<FeedUser>;
+      };
+      if (!response.ok) {
+        throw new ApiError('Could not disconnect account.', {
+          status: response.status,
+        });
+      }
       const updatedUser = mergeUserUpdate(user, {
         ...(data.user || {}),
-        ...next,
+        [provider]: '',
+        socialConnections: {
+          ...(user?.socialConnections || {}),
+          ...(data.user?.socialConnections || {}),
+          [provider]: null,
+        },
       });
-      setStatus({ type: 'success', message: 'Social links updated.' });
+      setStatus({ type: 'success', message: `${provider === 'twitter' ? 'X' : 'Instagram'} disconnected.` });
       onUserUpdated?.(updatedUser);
     } catch (err) {
       setStatus({
         type: 'error',
-        message: apiErrorMessage(err, 'Could not save social links.'),
+        message: apiErrorMessage(err, 'Could not disconnect account.'),
       });
     } finally {
       setBusy(false);
@@ -1759,47 +1856,59 @@ function ProfileSettingsSheet({
         ) : null}
 
         {panel === 'socials' ? (
-          <form className="pp-profile-settings__panel" onSubmit={submitSocials}>
+          <div className="pp-profile-settings__panel">
             <p className="pp-profile-settings__hint">
-              Link Instagram, X, or TikTok so icons show on your feed card and
-              profile. Leave a field blank to clear it.
+              Connect Instagram or X with OAuth so PadPal can confirm you own
+              the account. Handles can no longer be pasted manually.
             </p>
-            <label className="pp-profile-settings__field">
-              <span>Instagram</span>
-              <input
-                type="text"
-                value={instagram}
-                placeholder="@handle or URL"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(e) => setInstagram(e.target.value)}
-              />
-            </label>
-            <label className="pp-profile-settings__field">
-              <span>X (Twitter)</span>
-              <input
-                type="text"
-                value={twitter}
-                placeholder="@handle or URL"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(e) => setTwitter(e.target.value)}
-              />
-            </label>
-            <label className="pp-profile-settings__field">
-              <span>TikTok</span>
-              <input
-                type="text"
-                value={tiktok}
-                placeholder="@handle or URL"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(e) => setTiktok(e.target.value)}
-              />
-            </label>
+            <ul className="pp-profile-settings__social-list">
+              {OAUTH_PROVIDERS.map((entry) => {
+                const connected = readConnection(user, entry.id);
+                const legacy = String(user?.[entry.id] || '').trim();
+                const busyForRow = busy && connectingProvider === entry.id;
+                return (
+                  <li key={entry.id} className="pp-profile-settings__social-row">
+                    <div className="pp-profile-settings__social-copy">
+                      <span className="pp-profile-settings__social-label">
+                        {entry.label}
+                      </span>
+                      {connected ? (
+                        <span className="pp-profile-settings__social-meta">
+                          Verified @{connected.handle}
+                        </span>
+                      ) : legacy ? (
+                        <span className="pp-profile-settings__social-meta">
+                          Linked (reconnect to verify)
+                        </span>
+                      ) : (
+                        <span className="pp-profile-settings__social-meta">
+                          Not connected
+                        </span>
+                      )}
+                    </div>
+                    {connected ? (
+                      <button
+                        type="button"
+                        className="pp-profile-settings__social-action"
+                        disabled={busy}
+                        onClick={() => void disconnectSocial(entry.id)}
+                      >
+                        Disconnect
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="pp-profile-settings__social-action pp-profile-settings__social-action--primary"
+                        disabled={busy}
+                        onClick={() => void connectSocial(entry.id)}
+                      >
+                        {busyForRow ? 'Opening…' : entry.connectLabel}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
             {status ? (
               <p
                 className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
@@ -1807,8 +1916,7 @@ function ProfileSettingsSheet({
                 {status.message}
               </p>
             ) : null}
-            <SettingsPrimaryButton busy={busy}>Save social links</SettingsPrimaryButton>
-          </form>
+          </div>
         ) : null}
 
         {panel === 'password' ? (
