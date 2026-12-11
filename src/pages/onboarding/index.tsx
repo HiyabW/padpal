@@ -83,8 +83,13 @@ function Onboarding() {
   const [searchParams] = useSearchParams();
   const previewMode =
     process.env.NODE_ENV === 'development' && searchParams.get('preview') === '1';
+  const previewStepId = previewMode ? searchParams.get('step') : null;
   const { user, loading, refreshUser } = useAuth();
-  const [stepIndex, setStepIndex] = useState(0);
+  const [stepIndex, setStepIndex] = useState(() => {
+    if (!previewStepId) return 0;
+    const index = ONBOARDING_STEPS.findIndex((entry) => entry.id === previewStepId);
+    return index >= 0 ? index : 0;
+  });
   const [answers, setAnswers] = useState<OnboardingAnswers>(INITIAL_ANSWERS);
   const [usernameError, setUsernameError] = useState('');
   const [phoneError, setPhoneError] = useState('');
