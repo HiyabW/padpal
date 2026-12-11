@@ -25,10 +25,12 @@ import {
   fetchPromptCatalog,
   type PromptCatalogEntry,
 } from '../../../api/prompts';
+import { checkUsernameAvailable } from '../../../api/username';
 import { ROUTES, appNavigate } from '../../../navigation';
 import { uploadProfileImage } from '../../../utils/uploadImage';
 import { normalizeFeedImages } from '../../../utils/feedImages';
 import type { FeedImageEntry, FeedPrompt, FeedUser } from '../../../types/feed';
+import { isValidUsername } from '../../onboarding/steps';
 import './ProfileSettingsSheet.css';
 
 const MAX_PROFILE_PHOTOS = 6;
@@ -473,10 +475,39 @@ function ProfileSettingsSheet({
     event.preventDefault();
     setBusy(true);
     setStatus(null);
+    const nextUsername = username.trim().replace(/^@/, '').toLowerCase();
+    if (!isValidUsername(nextUsername)) {
+      setStatus({
+        type: 'error',
+        message: 'Username must be 3–20 characters (letters, numbers, underscores).',
+      });
+      setBusy(false);
+      return;
+    }
+
+    try {
+      const available = await checkUsernameAvailable(nextUsername);
+      if (!available) {
+        setStatus({
+          type: 'error',
+          message: 'That username is taken. Try another.',
+        });
+        setBusy(false);
+        return;
+      }
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: apiErrorMessage(err, 'Could not verify username.'),
+      });
+      setBusy(false);
+      return;
+    }
+
     const next = {
       bio: bio.trim(),
       name: name.trim(),
-      username: username.trim().replace(/^@/, ''),
+      username: nextUsername,
     };
     try {
       const data = await patchProfile(next, 'Could not save profile.');
