@@ -13,6 +13,7 @@ import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
@@ -34,6 +35,14 @@ import { normalizeFeedImages } from '../../../utils/feedImages';
 import type { FeedImageEntry, FeedPrompt, FeedUser } from '../../../types/feed';
 import { isValidUsername } from '../../onboarding/steps';
 import CityStep from '../../onboarding/steps/CityStep';
+import MoveInStep from '../../onboarding/steps/MoveInStep';
+import {
+  isFutureMoveInDate,
+  localDateToUtcPayload,
+  normalizeFlexibilityMonths,
+  utcPayloadToLocalDate,
+} from '../../onboarding/steps/datePillHelpers';
+import { summarizePreference } from '../../feed/components/feedPreferenceHelpers';
 import IdentityVerifyFlow from './identity/IdentityVerifyFlow';
 import './ProfileSettingsSheet.css';
 
@@ -87,6 +96,7 @@ type Panel =
   | 'prompts'
   | 'socials'
   | 'neighborhood'
+  | 'moveIn'
   | 'notifications'
   | 'privacy';
 
@@ -100,6 +110,7 @@ const PANEL_TITLES: Record<Panel, string> = {
   prompts: 'Fun questions',
   socials: 'Social links',
   neighborhood: 'Neighborhood',
+  moveIn: 'Move-in date',
   notifications: 'Notifications',
   privacy: 'Privacy & safety',
 };
@@ -219,6 +230,10 @@ function promptsSublabel(user: FeedUser | null): string {
   return `${count} answered`;
 }
 
+function moveInSublabel(user: FeedUser | null): string {
+  return summarizePreference('move', (user || null) as Record<string, unknown> | null);
+}
+
 function mergeUserUpdate(
   user: FeedUser | null,
   patch: Partial<FeedUser>
@@ -322,6 +337,12 @@ function ProfileSettingsSheet({
   const [instagram, setInstagram] = useState(displaySocialValue(user?.instagram));
   const [neighborhoodId, setNeighborhoodId] = useState(
     typeof user?.neighborhoodId === 'string' ? user.neighborhoodId : ''
+  );
+  const [moveDate, setMoveDate] = useState<Date | null>(() =>
+    utcPayloadToLocalDate(user?.expectedMoveOut)
+  );
+  const [moveFlexibility, setMoveFlexibility] = useState(() =>
+    normalizeFlexibilityMonths(user?.moveInFlexibilityMonths)
   );
   const [twitter, setTwitter] = useState(displaySocialValue(user?.twitter));
   const [tiktok, setTiktok] = useState(displaySocialValue(user?.tiktok));
@@ -560,6 +581,12 @@ function ProfileSettingsSheet({
     }
     if (next === 'neighborhood') {
       setNeighborhoodId(typeof user?.neighborhoodId === 'string' ? user.neighborhoodId : '');
+    }
+    if (next === 'moveIn') {
+      setMoveDate(utcPayloadToLocalDate(user?.expectedMoveOut));
+      setMoveFlexibility(
+        normalizeFlexibilityMonths(user?.moveInFlexibilityMonths)
+      );
     }
     beginEditor(next);
   };
@@ -1015,6 +1042,12 @@ function ProfileSettingsSheet({
                   onClick={() => openPanel('neighborhood')}
                 />
                 <SettingsRow
+                  label="Move-in date"
+                  sublabel={moveInSublabel(user)}
+                  icon={<EventOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel('moveIn')}
+                />
+                <SettingsRow
                   label="Social links"
                   sublabel={socialSublabel(user)}
                   icon={<LinkOutlinedIcon fontSize="small" />}
@@ -1419,6 +1452,81 @@ function ProfileSettingsSheet({
               </p>
             ) : null}
             <SettingsPrimaryButton busy={busy}>Save neighborhood</SettingsPrimaryButton>
+          </form>
+        ) : null}
+
+        {panel === 'moveIn' ? (
+          <form
+            className="pp-profile-settings__panel"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!moveDate) {
+                setStatus({
+                  type: 'error',
+                  message: 'Pick a move-in date.',
+                });
+                return;
+              }
+              if (!isFutureMoveInDate(moveDate)) {
+                setStatus({
+                  type: 'error',
+                  message: 'Move-in date must be in the future.',
+                });
+                return;
+              }
+              const expectedMoveOut = localDateToUtcPayload(moveDate);
+              const moveInFlexibilityMonths =
+                normalizeFlexibilityMonths(moveFlexibility);
+              void (async () => {
+                setBusy(true);
+                setStatus(null);
+                try {
+                  const data = await patchProfile(
+                    {
+                      expectedMoveOut,
+                      moveInFlexibilityMonths,
+                    },
+                    'Could not save your move-in date.'
+                  );
+                  const updatedUser = mergeUserUpdate(user, {
+                    ...(data.user || {}),
+                    expectedMoveOut,
+                    moveInFlexibilityMonths,
+                  });
+                  onUserUpdated?.(updatedUser);
+                  setStatus({
+                    type: 'success',
+                    message: 'Move-in date updated.',
+                  });
+                } catch (err) {
+                  setStatus({
+                    type: 'error',
+                    message: apiErrorMessage(
+                      err,
+                      'Could not save your move-in date.'
+                    ),
+                  });
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }}
+          >
+            <MoveInStep
+              compact
+              value={moveDate}
+              flexibilityMonths={moveFlexibility}
+              onChange={setMoveDate}
+              onFlexibilityChange={setMoveFlexibility}
+            />
+            {status ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+            <SettingsPrimaryButton busy={busy}>Save move-in date</SettingsPrimaryButton>
           </form>
         ) : null}
 
