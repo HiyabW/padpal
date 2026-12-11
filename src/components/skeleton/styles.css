@@ -76,9 +76,7 @@
 }
 
 .pp-skeleton-feed-card__scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
+  /* Prefer `.userFeedCardScroll` overflow/gutter; only reinforce column layout. */
   display: flex;
   flex-direction: column;
 }
@@ -219,44 +217,46 @@
   --pp-skeleton-highlight: rgba(255, 255, 255, 0.55);
 }
 
-.pp-skeleton-matches__title {
-  /* Matches `.Chat__title` (1.5rem / leading 1.2) */
-  width: 8.5rem !important;
-  height: calc(var(--pp-text-2xl, 1.5rem) * var(--pp-leading-tight, 1.2)) !important;
+.Chat__title .pp-skeleton-matches__title {
+  /* Sit inside real title line-box; bone ≈ “Matches” width */
+  display: inline-block;
+  width: 7.25rem !important;
+  height: 1em !important;
+  vertical-align: -0.1em;
   border-radius: var(--pp-radius-sm, 8px);
 }
 
-.pp-skeleton-matches__search {
-  /* Matches `.ChatListSearch` min-height + radius */
+.ChatListSearch .pp-skeleton-matches__search {
+  /* Fill the real search shell (min-height / padding / radius already applied) */
+  flex: 1;
   width: 100% !important;
-  height: 2.5rem !important;
-  border-radius: var(--pp-radius-md, 16px);
-  --pp-skeleton-base: var(--pp-color-bg-input, #1c1c1e);
-  --pp-skeleton-highlight: rgba(255, 255, 255, 0.22);
+  height: 1rem !important;
+  border-radius: var(--pp-radius-sm, 8px);
+  --pp-skeleton-base: rgba(255, 255, 255, 0.12);
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.35);
 }
 
 .pp-skeleton-matches__label {
-  display: block;
+  display: inline-block;
   width: 7.5rem !important;
   height: 0.75rem !important;
-  margin: 0;
+  vertical-align: middle;
   border-radius: var(--pp-radius-sm, 8px);
 }
 
-/* When nested in MatchesStrip__label / Chat__sectionLabel, kill text styles */
-.MatchesStrip__label.pp-skeleton-matches__label,
-.Chat__sectionLabel .pp-skeleton-matches__label {
+.pp-skeleton-matches .MatchesStrip__label,
+.pp-skeleton-matches .Chat__sectionLabel {
+  /* Hide label copy; keep real typography box via the element itself */
   color: transparent;
 }
 
 .pp-skeleton-matches__avatar-lg {
-  /* MatchesStrip__avatar is 4.5rem including 3px border */
-  box-sizing: border-box;
-  border: 3px solid transparent;
+  /* Outer size matches MatchesStrip__avatar (4.5rem) */
+  flex-shrink: 0;
 }
 
 .pp-skeleton-matches__strip-name {
-  width: 3.5rem !important;
+  width: 3.25rem !important;
   height: 0.75rem !important;
   border-radius: var(--pp-radius-sm, 8px);
 }
@@ -264,6 +264,7 @@
 .pp-skeleton-matches__row {
   /* ChatPreview already supplies padding / min-height / gap */
   pointer-events: none;
+  cursor: default;
 }
 
 .pp-skeleton-matches__avatar {
@@ -271,21 +272,21 @@
 }
 
 .pp-skeleton-matches__name {
-  width: 36% !important;
-  max-width: 9rem;
+  width: 5.5rem !important;
   height: 0.875rem !important;
   border-radius: var(--pp-radius-sm, 8px);
 }
 
 .pp-skeleton-matches__time {
-  width: 2.25rem !important;
+  width: 2.75rem !important;
   height: 0.75rem !important;
   flex-shrink: 0;
   border-radius: var(--pp-radius-sm, 8px);
 }
 
 .pp-skeleton-matches__preview {
-  width: 78% !important;
+  width: 70% !important;
+  max-width: 14rem;
   height: 0.875rem !important;
   border-radius: var(--pp-radius-sm, 8px);
 }

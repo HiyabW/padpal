@@ -108,14 +108,20 @@ export const ChatSkeleton = () => (
     <div className="Chat__stage">
       <section className="Chat__list has-new-matches">
         <header className="Chat__header">
-          <Skeleton className="pp-skeleton-matches__title" />
-          <Skeleton className="pp-skeleton-matches__search" variant="rounded" />
+          <h1 className="Chat__title">
+            <Skeleton className="pp-skeleton-matches__title" />
+          </h1>
+          <div className="ChatListSearch" aria-hidden="true">
+            <Skeleton className="pp-skeleton-matches__search" variant="rounded" />
+          </div>
         </header>
 
         <section className="MatchesStrip" aria-hidden="true">
-          <Skeleton className="pp-skeleton-matches__label MatchesStrip__label" />
+          <p className="MatchesStrip__label">
+            <Skeleton className="pp-skeleton-matches__label" />
+          </p>
           <div className="MatchesStrip__row">
-            {[0, 1, 2, 3, 4].map((i) => (
+            {[0, 1, 2, 3].map((i) => (
               <div key={i} className="MatchesStrip__item">
                 <Skeleton
                   className="pp-skeleton-matches__avatar-lg"
@@ -129,9 +135,9 @@ export const ChatSkeleton = () => (
           </div>
         </section>
 
-        <div className="Chat__sectionLabel">
+        <p className="Chat__sectionLabel">
           <Skeleton className="pp-skeleton-matches__label" />
-        </div>
+        </p>
 
         <div className="Chat__conversations">
           {[0, 1, 2, 3, 4].map((i) => (
