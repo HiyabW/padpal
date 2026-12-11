@@ -124,7 +124,9 @@
 
   .Chat__conversations .ChatPreview {
     /* Keep unread column tucked into the left gutter (see chatPreview/styles.css). */
-    padding-left: calc(var(--pp-space-6) - var(--pp-chat-unread-col));
+    padding-left: calc(
+      var(--pp-space-6) - var(--pp-chat-unread-col) - var(--pp-chat-unread-gap)
+    );
     padding-right: var(--pp-space-6);
   }
 
