@@ -49,6 +49,7 @@ describe('slim onboarding steps (KAN-11 / KAN-67)', () => {
       age: new Date(2000, 3, 9),
       agePreferences: { min: 21, max: 30 },
       city: ['Los Angeles, California'],
+      neighborhoodId: '',
       budget: { min: 1000, max: 2200 },
       gender: 'Woman',
       genderPreferences: ['Women', 'Men'],

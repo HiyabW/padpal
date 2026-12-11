@@ -41,6 +41,7 @@ const INITIAL_ANSWERS: OnboardingAnswers = {
   age: null,
   agePreferences: { ...DEFAULT_AGE_PREFS },
   city: [],
+  neighborhoodId: '',
   budget: { ...DEFAULT_BUDGET },
   gender: '',
   genderPreferences: [],
@@ -161,7 +162,7 @@ function Onboarding() {
       case 'genderPreferences':
         return answers.genderPreferences.length > 0;
       case 'city':
-        return answers.city.length > 0;
+        return Boolean(answers.neighborhoodId);
       case 'budget':
         return (
           answers.budget.min >= 0 &&
@@ -398,8 +399,14 @@ function Onboarding() {
 
       {step.kind === 'city' ? (
         <CityStep
-          value={answers.city}
-          onChange={(city) => setAnswers((prev) => ({ ...prev, city }))}
+          neighborhoodId={answers.neighborhoodId}
+          onChange={(neighborhood) =>
+            setAnswers((prev) => ({
+              ...prev,
+              neighborhoodId: neighborhood?.id || '',
+              city: neighborhood ? [neighborhood.city] : [],
+            }))
+          }
         />
       ) : null}
 

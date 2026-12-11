@@ -12,6 +12,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
+import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
@@ -31,6 +32,7 @@ import { uploadProfileImage } from '../../../utils/uploadImage';
 import { normalizeFeedImages } from '../../../utils/feedImages';
 import type { FeedImageEntry, FeedPrompt, FeedUser } from '../../../types/feed';
 import { isValidUsername } from '../../onboarding/steps';
+import CityStep from '../../onboarding/steps/CityStep';
 import './ProfileSettingsSheet.css';
 
 const MAX_PROFILE_PHOTOS = 6;
@@ -52,6 +54,7 @@ type Panel =
   | 'photos'
   | 'prompts'
   | 'socials'
+  | 'neighborhood'
   | 'notifications'
   | 'privacy';
 
@@ -64,6 +67,7 @@ const PANEL_TITLES: Record<Panel, string> = {
   photos: 'Edit photos',
   prompts: 'Fun questions',
   socials: 'Social links',
+  neighborhood: 'Neighborhood',
   notifications: 'Notifications',
   privacy: 'Privacy & safety',
 };
@@ -257,6 +261,9 @@ function ProfileSettingsSheet({
   const [promptAnswers, setPromptAnswers] = useState<Record<string, string>>({});
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [instagram, setInstagram] = useState(displaySocialValue(user?.instagram));
+  const [neighborhoodId, setNeighborhoodId] = useState(
+    typeof user?.neighborhoodId === 'string' ? user.neighborhoodId : ''
+  );
   const [twitter, setTwitter] = useState(displaySocialValue(user?.twitter));
   const [tiktok, setTiktok] = useState(displaySocialValue(user?.tiktok));
   const [photos, setPhotos] = useState<EditablePhoto[]>([]);
@@ -387,6 +394,9 @@ function ProfileSettingsSheet({
       setInstagram(displaySocialValue(user?.instagram));
       setTwitter(displaySocialValue(user?.twitter));
       setTiktok(displaySocialValue(user?.tiktok));
+    }
+    if (next === 'neighborhood') {
+      setNeighborhoodId(typeof user?.neighborhoodId === 'string' ? user.neighborhoodId : '');
     }
     setPanel(next);
   };
@@ -812,6 +822,16 @@ function ProfileSettingsSheet({
                   onClick={() => openPanel('prompts')}
                 />
                 <SettingsRow
+                  label="Neighborhood"
+                  sublabel={
+                    typeof user?.neighborhood === 'string' && user.neighborhood
+                      ? user.neighborhood
+                      : 'Los Angeles or New York'
+                  }
+                  icon={<LocationOnOutlinedIcon fontSize="small" />}
+                  onClick={() => openPanel('neighborhood')}
+                />
+                <SettingsRow
                   label="Social links"
                   sublabel={socialSublabel(user)}
                   icon={<LinkOutlinedIcon fontSize="small" />}
@@ -1171,6 +1191,60 @@ function ProfileSettingsSheet({
               disabled={busy || catalogLoading}
             >
               {busy ? 'Saving…' : 'Save answers'}
+            </button>
+          </form>
+        ) : null}
+
+        {panel === 'neighborhood' ? (
+          <form
+            className="pp-profile-settings__panel"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!neighborhoodId) {
+                setStatus({
+                  type: 'error',
+                  message: 'Choose a neighborhood in Los Angeles or New York.',
+                });
+                return;
+              }
+              void (async () => {
+                setBusy(true);
+                setStatus(null);
+                try {
+                  const data = await patchProfile(
+                    { neighborhoodId },
+                    'Could not save your neighborhood.'
+                  );
+                  const updatedUser = mergeUserUpdate(user, {
+                    ...(data.user || {}),
+                    neighborhoodId,
+                  });
+                  onUserUpdated?.(updatedUser);
+                  setStatus({ type: 'success', message: 'Neighborhood updated.' });
+                } catch (err) {
+                  setStatus({
+                    type: 'error',
+                    message: apiErrorMessage(err, 'Could not save your neighborhood.'),
+                  });
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }}
+          >
+            <CityStep
+              neighborhoodId={neighborhoodId}
+              onChange={(neighborhood) => setNeighborhoodId(neighborhood?.id || '')}
+            />
+            {status ? (
+              <p
+                className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}
+              >
+                {status.message}
+              </p>
+            ) : null}
+            <button type="submit" className="pp-profile-settings__submit" disabled={busy}>
+              {busy ? 'Saving…' : 'Save neighborhood'}
             </button>
           </form>
         ) : null}
