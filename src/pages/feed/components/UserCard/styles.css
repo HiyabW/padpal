@@ -173,11 +173,19 @@
   overflow: hidden;
 }
 
+.pp-user-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.35rem;
+  max-width: 100%;
+}
+
 .pp-user-card__badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  align-self: flex-start;
   gap: 0.3rem;
   padding: 0.28rem 0.6rem;
   border-radius: 0.45rem;

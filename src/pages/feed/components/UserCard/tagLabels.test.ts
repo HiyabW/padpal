@@ -9,6 +9,7 @@ import {
   normalizePrompts,
   sharedHobbyTags,
   splitLeadingIcon,
+  zodiacFromBirthday,
 } from './tagLabels';
 
 describe('home feed tag helpers (KAN-9 / KAN-64)', () => {
@@ -76,6 +77,19 @@ describe('home feed tag helpers (KAN-9 / KAN-64)', () => {
   test('parses birthday strings into age', () => {
     expect(ageFromBirthday('2000-04-09')).toBeGreaterThanOrEqual(18);
     expect(ageFromBirthday('25')).toBe(25);
+  });
+
+  test('maps birthdays to zodiac badges', () => {
+    expect(zodiacFromBirthday('2000-09-04')).toEqual({
+      key: 'virgo',
+      label: '♍️ Virgo',
+    });
+    expect(zodiacFromBirthday('1999-03-21')?.label).toBe('♈️ Aries');
+    expect(zodiacFromBirthday('1999-12-25')?.label).toBe('♑️ Capricorn');
+    expect(zodiacFromBirthday('1999-01-10')?.label).toBe('♑️ Capricorn');
+    expect(zodiacFromBirthday('1999-01-20')?.label).toBe('♒️ Aquarius');
+    expect(zodiacFromBirthday('24')).toBeNull();
+    expect(zodiacFromBirthday(undefined)).toBeNull();
   });
 
   test('marks accounts under 30 days as new here', () => {

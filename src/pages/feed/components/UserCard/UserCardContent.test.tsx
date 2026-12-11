@@ -28,6 +28,26 @@ describe('verified badge on the user card', () => {
   });
 });
 
+describe('zodiac badge on the user card', () => {
+  test('shows Virgo for a September 4 birthday', () => {
+    render(
+      <UserCardContent
+        user={{ ...baseUser, age: '2001-09-04' }}
+        images={[]}
+        feedOrViewProfile="feed"
+      />
+    );
+    expect(screen.getByLabelText('Zodiac virgo')).toHaveTextContent('♍️ Virgo');
+  });
+
+  test('hides the zodiac badge when age is only a number', () => {
+    render(
+      <UserCardContent user={baseUser} images={[]} feedOrViewProfile="feed" />
+    );
+    expect(screen.queryByLabelText(/Zodiac/i)).not.toBeInTheDocument();
+  });
+});
+
 describe('move-in date on the user card', () => {
   test('shows abbreviated move-in beside budget', () => {
     render(
