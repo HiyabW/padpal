@@ -52,6 +52,7 @@ import { uploadProfileImage } from '../../../utils/uploadImage';
 import { normalizeFeedImages } from '../../../utils/feedImages';
 import type { FeedImageEntry, FeedPrompt, FeedUser } from '../../../types/feed';
 import type { UsernameAvailabilityStatus } from '../../onboarding/steps/usernameAvailability';
+import PinterestIcon from '../../feed/components/UserCard/PinterestIcon';
 import { pinterestBoardView } from '../../feed/components/UserCard/pinterestPins';
 import { isValidUsername } from '../../onboarding/steps';
 import CityStep from '../../onboarding/steps/CityStep';
@@ -1625,7 +1626,7 @@ function ProfileSettingsSheet({
                 <SettingsRow
                   label="Pinterest board"
                   sublabel={pinterestRowSublabel}
-                  icon={<span className="pp-profile-settings__pin-mark" aria-hidden>P</span>}
+                  icon={<PinterestIcon className="pp-profile-settings__pin-icon" />}
                   onClick={() => openPanel('pinterest')}
                 />
                 ) : null}
