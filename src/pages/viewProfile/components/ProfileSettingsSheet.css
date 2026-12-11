@@ -369,6 +369,28 @@
   height: var(--pp-text-sm);
 }
 
+.pp-profile-settings__prompt-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+}
+
+.pp-profile-settings__field--skeleton {
+  pointer-events: none;
+}
+
+.pp-profile-settings__prompt-skeleton-label {
+  width: min(100%, 16rem);
+  height: 0.85rem;
+}
+
+.pp-profile-settings__prompt-skeleton-input {
+  width: 100%;
+  height: 5.5rem;
+  border-radius: var(--pp-radius-sm);
+}
+
 .pp-profile-settings__photo-meta {
   flex: 1;
   display: flex;

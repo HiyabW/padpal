@@ -48,6 +48,8 @@
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  /* Keep 4:5 hero height stable vs skeleton (no layout jump when scrollbar appears). */
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   display: flex;

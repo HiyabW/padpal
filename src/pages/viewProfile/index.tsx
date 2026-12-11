@@ -73,6 +73,8 @@ const ViewProfile = () => {
   const loadedProfileIdRef = useRef<string | null>(null);
 
   const previewMode = searchParams.get('preview') === '1';
+  // `?skeleton=1` pins the profile shimmer for layout QA (KAN-57).
+  const forceSkeleton = searchParams.get('skeleton') === '1';
   const previewAsOther = searchParams.get('as') === 'other';
 
   const idParam = searchParams.get('id');
@@ -223,7 +225,7 @@ const ViewProfile = () => {
         )}
       </header>
 
-      {user ? (
+      {user && !forceSkeleton ? (
         <div className="pp-view-profile__card">
           <UserCard
             user={user}
@@ -233,7 +235,7 @@ const ViewProfile = () => {
             feedOrViewProfile="view profile"
           />
         </div>
-      ) : loadError ? (
+      ) : loadError && !forceSkeleton ? (
         <p className="pp-view-profile__status">Couldn’t load this profile.</p>
       ) : (
         <ViewProfileSkeleton />

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { apiFetch } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { Skeleton } from '../../components/skeleton';
 import ActiveFeed from './ActiveFeed';
 import ModeEntry from './ModeEntry';
 import { isRoomsMode, type RoomsMode } from './mode';
@@ -49,8 +50,23 @@ function Rooms() {
   if (loading && !roomsMode) {
     return (
       <div className="pp-rooms-page">
-        <div className="pp-rooms-page__loading" role="status">
-          Loading Rooms…
+        <div
+          className="pp-rooms-entry pp-rooms-page__skeleton"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          aria-label="Loading Rooms"
+        >
+          <Skeleton className="pp-rooms-page__skeleton-title" />
+          <Skeleton className="pp-rooms-page__skeleton-subtitle" />
+          <div className="pp-rooms-entry__choices" aria-hidden="true">
+            {[0, 1].map((index) => (
+              <div key={index} className="pp-rooms-page__skeleton-choice">
+                <Skeleton className="pp-rooms-page__skeleton-choice-title" />
+                <Skeleton className="pp-rooms-page__skeleton-choice-body" />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );

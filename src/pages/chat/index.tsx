@@ -131,6 +131,8 @@ const Chat = () => {
   const previewMode =
     process.env.NODE_ENV === 'development' &&
     searchParams.get('preview') === '1';
+  // `?skeleton=1` pins the Matches shimmer for layout QA (KAN-57).
+  const forceSkeleton = searchParams.get('skeleton') === '1';
   const deepLinkUserId = searchParams.get('user');
   const { user, loading, isAuthenticated } = useAuth();
   const myId = user?.id;
@@ -266,13 +268,17 @@ const Chat = () => {
       setIsLoaded(true);
       return;
     }
+    if (forceSkeleton) {
+      setIsLoaded(true);
+      return;
+    }
     if (loading) return;
     if (!isAuthenticated) {
       navigate('/', { replace: true });
       return;
     }
     fetchData();
-  }, [loading, isAuthenticated, fetchData, navigate, previewMode]);
+  }, [loading, isAuthenticated, fetchData, navigate, previewMode, forceSkeleton]);
 
   useEffect(() => {
     if (previewMode || !isAuthenticated) return;
@@ -377,9 +383,13 @@ const Chat = () => {
 
   return (
     <div className="Chat">
-      {!isLoaded && (previewMode || isAuthenticated) && <ChatSkeleton />}
+      {(!isLoaded || forceSkeleton) &&
+        (previewMode || isAuthenticated || forceSkeleton) && <ChatSkeleton />}
 
-      {isLoaded && (previewMode || isAuthenticated) && messages && (
+      {isLoaded &&
+        !forceSkeleton &&
+        (previewMode || isAuthenticated) &&
+        messages && (
         <div className="Chat__panel">
           <div className={`Chat__stage ${showRoom ? 'is-room' : ''}`}>
           <section

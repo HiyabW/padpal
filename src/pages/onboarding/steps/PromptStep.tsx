@@ -1,5 +1,6 @@
 import React from 'react';
 import { FormField } from '../../../components/ui';
+import { Skeleton } from '../../../components/skeleton';
 import type { PromptCatalogEntry } from '../../../api/prompts';
 import './steps.css';
 
@@ -31,7 +32,32 @@ function PromptStep({
   return (
     <div className="pp-onboarding-step pp-onboarding-step--stack">
       {loading && !catalog.length ? (
-        <p className="pp-onboarding-step__hint">Loading fun questions…</p>
+        <div
+          className="pp-onboarding-prompt__skeleton"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          aria-label="Loading fun questions"
+        >
+          <div className="pp-onboarding-prompt__choices" aria-hidden="true">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div
+                key={index}
+                className="pp-onboarding-prompt__choice pp-onboarding-prompt__choice--skeleton"
+              >
+                <Skeleton
+                  className="pp-onboarding-prompt__skeleton-emoji"
+                  variant="circle"
+                  width="1.25rem"
+                  height="1.25rem"
+                />
+                <Skeleton className="pp-onboarding-prompt__skeleton-prompt" />
+              </div>
+            ))}
+          </div>
+          <Skeleton className="pp-onboarding-prompt__skeleton-label" />
+          <Skeleton className="pp-onboarding-prompt__skeleton-textarea" />
+        </div>
       ) : (
         <>
           <div
