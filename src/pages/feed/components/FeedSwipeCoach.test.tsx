@@ -8,6 +8,9 @@ describe('FeedSwipeCoach', () => {
     render(<FeedSwipeCoach open phase="right" onDone={onDone} />);
 
     expect(screen.getByRole('dialog', { name: 'Swipe to choose' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/swipe right and let go to match/i)
+    ).toBeInTheDocument();
     expect(screen.getByText(/won't choose for you/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Got it' }));

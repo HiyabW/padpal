@@ -29,8 +29,8 @@ function FeedSwipeCoach({ open, phase, onDone }: FeedSwipeCoachProps) {
         <p className="pp-feed-coach__kicker">How matching works</p>
         <h2 id="pp-feed-coach-title">Swipe to choose</h2>
         <p id="pp-feed-coach-body">
-          Drag right and hold to match. Drag left and hold to pass. This preview
-          won't choose for you.
+          Swipe right and let go to match. Swipe left and let go to pass. This
+          preview won't choose for you.
         </p>
         <p className="pp-feed-coach__status" aria-live="polite">
           <span className={`pp-feed-coach__status-dot pp-feed-coach__status-dot--${phase}`} />
