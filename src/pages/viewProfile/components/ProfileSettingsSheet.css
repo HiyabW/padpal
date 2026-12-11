@@ -235,24 +235,6 @@
   outline-offset: 1px;
 }
 
-.pp-profile-settings__submit {
-  width: 100%;
-  border: none;
-  border-radius: var(--pp-radius-sm);
-  padding: 0.8rem 1rem;
-  background: var(--pp-color-accent);
-  color: #fff;
-  font-family: var(--pp-font-body);
-  font-size: var(--pp-text-base);
-  font-weight: var(--pp-font-semibold);
-  cursor: pointer;
-}
-
-.pp-profile-settings__submit:disabled {
-  opacity: var(--pp-opacity-disabled);
-  cursor: default;
-}
-
 .pp-profile-settings__status {
   margin: var(--pp-space-3) var(--pp-space-5);
   font-family: var(--pp-font-body);

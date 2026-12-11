@@ -27,6 +27,7 @@ import {
   type PromptCatalogEntry,
 } from '../../../api/prompts';
 import { checkUsernameAvailable } from '../../../api/username';
+import { PrimaryButton } from '../../../components/ui';
 import { ROUTES, appNavigate } from '../../../navigation';
 import { uploadProfileImage } from '../../../utils/uploadImage';
 import { normalizeFeedImages } from '../../../utils/feedImages';
@@ -36,6 +37,33 @@ import CityStep from '../../onboarding/steps/CityStep';
 import './ProfileSettingsSheet.css';
 
 const MAX_PROFILE_PHOTOS = 6;
+
+function SettingsPrimaryButton({
+  children,
+  type = 'submit',
+  busy = false,
+  disabled = false,
+  onClick,
+}: {
+  children: React.ReactNode;
+  type?: 'submit' | 'button';
+  busy?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <PrimaryButton
+      type={type}
+      variant="primary"
+      fullWidth
+      loading={busy}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </PrimaryButton>
+  );
+}
 
 export type ProfileSettingsSheetProps = {
   open: boolean;
@@ -949,13 +977,7 @@ function ProfileSettingsSheet({
                 {status.message}
               </p>
             ) : null}
-            <button
-              type="submit"
-              className="pp-profile-settings__submit"
-              disabled={busy}
-            >
-              {busy ? 'Saving…' : 'Update email'}
-            </button>
+            <SettingsPrimaryButton busy={busy}>Update email</SettingsPrimaryButton>
           </form>
         ) : null}
 
@@ -975,13 +997,12 @@ function ProfileSettingsSheet({
                 Identity verified.
               </div>
             )}
-            <button
+            <SettingsPrimaryButton
               type="button"
-              className="pp-profile-settings__submit"
               onClick={() => appNavigate(ROUTES.SURVEY)}
             >
               Start Face ID verification
-            </button>
+            </SettingsPrimaryButton>
           </div>
         ) : null}
 
@@ -1024,13 +1045,7 @@ function ProfileSettingsSheet({
                 {status.message}
               </p>
             ) : null}
-            <button
-              type="submit"
-              className="pp-profile-settings__submit"
-              disabled={busy}
-            >
-              {busy ? 'Saving…' : 'Save profile'}
-            </button>
+            <SettingsPrimaryButton busy={busy}>Save profile</SettingsPrimaryButton>
           </form>
         ) : null}
 
@@ -1135,15 +1150,12 @@ function ProfileSettingsSheet({
                 {status.message}
               </p>
             ) : null}
-            <button
-              type="submit"
-              className="pp-profile-settings__submit"
-              disabled={
-                busy || uploadingPhoto || photosLoading || !photos.length
-              }
+            <SettingsPrimaryButton
+              busy={busy}
+              disabled={uploadingPhoto || photosLoading || !photos.length}
             >
-              {busy ? 'Saving…' : 'Save photos'}
-            </button>
+              Save photos
+            </SettingsPrimaryButton>
           </form>
         ) : null}
 
@@ -1185,13 +1197,9 @@ function ProfileSettingsSheet({
                 {status.message}
               </p>
             ) : null}
-            <button
-              type="submit"
-              className="pp-profile-settings__submit"
-              disabled={busy || catalogLoading}
-            >
-              {busy ? 'Saving…' : 'Save answers'}
-            </button>
+            <SettingsPrimaryButton busy={busy} disabled={catalogLoading}>
+              Save answers
+            </SettingsPrimaryButton>
           </form>
         ) : null}
 
@@ -1243,9 +1251,7 @@ function ProfileSettingsSheet({
                 {status.message}
               </p>
             ) : null}
-            <button type="submit" className="pp-profile-settings__submit" disabled={busy}>
-              {busy ? 'Saving…' : 'Save neighborhood'}
-            </button>
+            <SettingsPrimaryButton busy={busy}>Save neighborhood</SettingsPrimaryButton>
           </form>
         ) : null}
 
@@ -1298,13 +1304,7 @@ function ProfileSettingsSheet({
                 {status.message}
               </p>
             ) : null}
-            <button
-              type="submit"
-              className="pp-profile-settings__submit"
-              disabled={busy}
-            >
-              {busy ? 'Saving…' : 'Save social links'}
-            </button>
+            <SettingsPrimaryButton busy={busy}>Save social links</SettingsPrimaryButton>
           </form>
         ) : null}
 
@@ -1347,13 +1347,7 @@ function ProfileSettingsSheet({
                 {status.message}
               </p>
             ) : null}
-            <button
-              type="submit"
-              className="pp-profile-settings__submit"
-              disabled={busy}
-            >
-              {busy ? 'Saving…' : 'Update password'}
-            </button>
+            <SettingsPrimaryButton busy={busy}>Update password</SettingsPrimaryButton>
           </form>
         ) : null}
 

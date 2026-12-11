@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
+import { PrimaryButton } from '../ui';
 import GlassBubble from './GlassBubble';
 import { preloadImages } from './preloadImage';
 import './MatchOverlay.css';
@@ -100,22 +101,22 @@ const MatchOverlay = ({
         You and {matchedUser.name} liked each other.
       </p>
 
-      <button
-        type="button"
-        className="pp-match-overlay__cta"
-        onClick={onChat}
-        autoFocus
-      >
-        Send a message
-      </button>
+      <div className="pp-match-overlay__actions">
+        <PrimaryButton
+          type="button"
+          variant="primary"
+          fullWidth
+          className="pp-match-overlay__cta"
+          onClick={onChat}
+          autoFocus
+        >
+          Send a message
+        </PrimaryButton>
 
-      <button
-        type="button"
-        className="pp-match-overlay__dismiss"
-        onClick={onClose}
-      >
-        Keep swiping
-      </button>
+        <button type="button" className="pp-match-overlay__dismiss" onClick={onClose}>
+          Keep swiping
+        </button>
+      </div>
     </div>
   );
 };
