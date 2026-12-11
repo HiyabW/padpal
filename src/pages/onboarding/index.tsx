@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   FALLBACK_PROMPT_CATALOG,
+  MIN_PROMPT_ANSWERS,
+  countAnsweredPrompts,
   fetchPromptCatalog,
   type PromptCatalogEntry,
 } from '../../api/prompts';
@@ -41,8 +43,6 @@ import {
 } from './submit';
 import type { OnboardingAnswers } from './types';
 
-const INITIAL_PROMPT = FALLBACK_PROMPT_CATALOG[0];
-
 const INITIAL_ANSWERS: OnboardingAnswers = {
   age: null,
   agePreferences: { ...DEFAULT_AGE_PREFS },
@@ -59,10 +59,7 @@ const INITIAL_ANSWERS: OnboardingAnswers = {
   phoneVerified: false,
   verifiedPhone: '',
   photoUrls: [],
-  funPromptAnswer: '',
-  funPromptId: INITIAL_PROMPT.id,
-  funPromptEmoji: INITIAL_PROMPT.emoji,
-  funPromptLabel: INITIAL_PROMPT.prompt,
+  funPromptAnswers: {},
 };
 
 function advancePastPhoneVerify(fromIndex: number): number {
@@ -151,15 +148,14 @@ function Onboarding() {
         : FALLBACK_PROMPT_CATALOG;
       setPromptCatalog(prompts);
       setAnswers((prev) => {
-        const stillValid = prompts.some((entry) => entry.id === prev.funPromptId);
-        if (stillValid) return prev;
-        const next = prompts[0] || INITIAL_PROMPT;
-        return {
-          ...prev,
-          funPromptId: next.id,
-          funPromptEmoji: next.emoji,
-          funPromptLabel: next.prompt,
-        };
+        const validIds = new Set(prompts.map((entry) => entry.id));
+        const nextAnswers: Record<string, string> = {};
+        for (const [id, answer] of Object.entries(prev.funPromptAnswers)) {
+          if (validIds.has(id) && String(answer || '').trim()) {
+            nextAnswers[id] = answer;
+          }
+        }
+        return { ...prev, funPromptAnswers: nextAnswers };
       });
       setCatalogLoading(false);
     })();
@@ -209,9 +205,7 @@ function Onboarding() {
       case 'phoneVerify':
         return isValidPhoneCode(answers.phoneCode) || answers.phoneVerified;
       case 'funPrompt':
-        return (
-          Boolean(answers.funPromptId) && answers.funPromptAnswer.trim().length > 0
-        );
+        return countAnsweredPrompts(answers.funPromptAnswers) >= MIN_PROMPT_ANSWERS;
       default:
         return false;
     }
@@ -368,8 +362,8 @@ function Onboarding() {
       return;
     }
 
-    if (!answers.funPromptId || !answers.funPromptAnswer.trim()) {
-      setSubmitError('Pick a fun question and answer it before finishing.');
+    if (countAnsweredPrompts(answers.funPromptAnswers) < MIN_PROMPT_ANSWERS) {
+      setSubmitError('Answer at least one fun question before finishing.');
       return;
     }
 
@@ -380,7 +374,7 @@ function Onboarding() {
 
     setSubmitting(true);
     try {
-      await submitSlimSurvey(answers);
+      await submitSlimSurvey(answers, promptCatalog);
       await refreshUser();
       markFeedIntroPending(String(user.id));
       navigate('/feed', { replace: true });
@@ -548,21 +542,10 @@ function Onboarding() {
       {step.kind === 'funPrompt' ? (
         <PromptStep
           catalog={promptCatalog}
-          selectedId={answers.funPromptId}
-          value={answers.funPromptAnswer}
+          answers={answers.funPromptAnswers}
           loading={catalogLoading}
-          onSelect={(entry) =>
-            setAnswers((prev) => ({
-              ...prev,
-              funPromptId: entry.id,
-              funPromptEmoji: entry.emoji,
-              funPromptLabel: entry.prompt,
-              funPromptAnswer:
-                prev.funPromptId === entry.id ? prev.funPromptAnswer : '',
-            }))
-          }
-          onChange={(funPromptAnswer) =>
-            setAnswers((prev) => ({ ...prev, funPromptAnswer }))
+          onChange={(funPromptAnswers) =>
+            setAnswers((prev) => ({ ...prev, funPromptAnswers }))
           }
         />
       ) : null}

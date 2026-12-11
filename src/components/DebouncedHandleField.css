@@ -1,0 +1,36 @@
+.pp-debounced-handle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-1);
+  width: 100%;
+}
+
+.pp-debounced-handle__hint {
+  margin: 0;
+  color: var(--pp-color-text-secondary);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  line-height: var(--pp-leading-snug);
+}
+
+.pp-handle-availability {
+  margin: 0;
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  line-height: var(--pp-leading-snug);
+}
+
+.pp-handle-availability--checking,
+.pp-handle-availability--invalid {
+  color: var(--pp-color-text-secondary);
+}
+
+.pp-handle-availability--available {
+  color: var(--pp-color-success, #1f7a4c);
+}
+
+.pp-handle-availability--taken,
+.pp-handle-availability--missing,
+.pp-handle-availability--error {
+  color: var(--pp-color-danger, #b42318);
+}

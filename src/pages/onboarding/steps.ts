@@ -76,8 +76,9 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: 'funPrompt',
     kind: 'funPrompt',
-    title: 'One fun question',
-    subtitle: 'Pick any prompt and answer it so roommates get a feel for you.',
+    title: 'Fun questions',
+    subtitle:
+      'Answer at least one — up to three. They show on your feed card between photos.',
   },
 ];
 

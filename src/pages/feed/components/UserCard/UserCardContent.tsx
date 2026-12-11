@@ -4,6 +4,8 @@ import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded';
 import { normalizeFeedImages } from '../../../../utils/feedImages';
 import type { FeedImageEntry, FeedUser } from '../../../../types/feed';
 import SocialIcon, { type SocialKind } from './SocialIcon';
+import PinterestIcon from './PinterestIcon';
+import { pinterestBoardView } from './pinterestPins';
 import { formatMoveInCardLabel } from '../feedPreferenceHelpers';
 import {
   ageFromBirthday,
@@ -81,7 +83,10 @@ function socialLinksFromUser(user: FeedUser): SocialLink[] {
     user.twitter ||
     user.x ||
     user.twitterUrl;
-  const tiktok = user.tiktok ?? user.tiktokUrl;
+  const tiktok =
+    user.socialConnections?.tiktok?.profileUrl ||
+    user.tiktok ||
+    user.tiktokUrl;
   if (typeof ig === 'string' && ig.trim()) {
     links.push({
       key: 'ig',
@@ -146,6 +151,7 @@ function UserCardContent({
     return items.filter((item) => item && typeof item.permalink === 'string' && item.permalink);
   }, [user.socialConnections?.instagram?.feedSnapshot]);
   const igHandle = readConnectionHandle(user);
+  const pinterest = useMemo(() => pinterestBoardView(user), [user]);
   const budgetMax = readBudgetMax(user);
   const moveInLabel = formatMoveInCardLabel(user.expectedMoveOut);
   const showNewHere = isAccountNewHere(user);
@@ -416,6 +422,66 @@ function UserCardContent({
                   <span className="pp-user-card__ig-feed-fallback">View</span>
                 )}
               </a>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {pinterest ? (
+        <section className="pp-user-card__pin-board" aria-label="Pinterest board">
+          <h3 className="pp-user-card__pin-head">
+            {pinterest.url ? (
+              <a
+                className="pp-user-card__pin-title-link"
+                href={pinterest.url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${pinterest.name || 'Board'} on Pinterest`}
+                onClick={(event) => event.stopPropagation()}
+              >
+                <PinterestIcon className="pp-user-card__pin-mark" />
+                <span className="pp-user-card__pin-name">
+                  {pinterest.name || 'Pinterest'}
+                </span>
+              </a>
+            ) : (
+              <span className="pp-user-card__pin-title-link">
+                <PinterestIcon className="pp-user-card__pin-mark" />
+                <span className="pp-user-card__pin-name">
+                  {pinterest.name || 'Pinterest'}
+                </span>
+              </span>
+            )}
+          </h3>
+          <div className="pp-user-card__pin-grid">
+            {[0, 1].map((column) => (
+              <div className="pp-user-card__pin-col" key={column}>
+                {pinterest.pins
+                  .filter((_, index) => index % 2 === column)
+                  .map((pin) => (
+                    <a
+                      key={pin.id}
+                      className="pp-user-card__pin"
+                      href={pin.link}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={pin.description || 'Pin on Pinterest'}
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      {brokenSrcs[pin.imageUrl] ? (
+                        <span className="pp-user-card__pin-fallback">Pin</span>
+                      ) : (
+                        <img
+                          src={pin.imageUrl}
+                          alt=""
+                          loading="lazy"
+                          draggable={false}
+                          onError={() => markBroken(pin.imageUrl)}
+                        />
+                      )}
+                    </a>
+                  ))}
+              </div>
             ))}
           </div>
         </section>

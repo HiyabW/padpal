@@ -87,29 +87,129 @@ describe('profile match preferences', () => {
     expect(document.querySelector('.pp-profile-settings.is-menu-instant')).toBeTruthy();
   });
 
-  test('socials panel uses Instagram bio-code and X OAuth', async () => {
-    const assign = jest.fn();
-    const originalLocation = window.location;
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: { ...originalLocation, assign },
+  test('socials panel requires identity verification before handles', () => {
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        initialPanel="socials"
+        onClose={() => undefined}
+        user={{
+          email: 'heyabw@gmail.com',
+          isVerified: false,
+          socialConnections: { instagram: null, twitter: null, tiktok: null },
+        }}
+      />
+    );
+
+    expect(screen.getByText(/Verify your identity first/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save Instagram' })).toBeNull();
+  });
+
+  test('Social links row is disabled until identity is verified', () => {
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        onClose={() => undefined}
+        user={{
+          email: 'heyabw@gmail.com',
+          isVerified: false,
+          socialConnections: { instagram: null, twitter: null, tiktok: null },
+        }}
+      />
+    );
+
+    const row = screen.getByRole('button', { name: /Social links/i });
+    expect(row).toBeDisabled();
+    expect(screen.getByText(/Verify identity to unlock/i)).toBeTruthy();
+  });
+
+  test('verified users can save Instagram, X, and TikTok handles', async () => {
+    apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (String(path).includes('/handle/available')) {
+        return { ok: true, json: async () => ({ available: true }) };
+      }
+      if (String(path).includes('/auth/social/instagram/handle') && init?.method === 'PUT') {
+        return {
+          ok: true,
+          json: async () => ({
+            user: {
+              instagram: 'https://instagram.com/padpal.ig',
+              socialConnections: {
+                instagram: {
+                  handle: 'padpal.ig',
+                  profileUrl: 'https://instagram.com/padpal.ig',
+                  method: 'handle',
+                },
+                twitter: null,
+                tiktok: null,
+              },
+            },
+          }),
+        };
+      }
+      return { ok: true, json: async () => ({}) };
     });
 
-    apiFetchMock
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          code: 'pp-abc123',
-          handle: 'padpal.ig',
-          expiresAt: '2026-12-11T12:00:00.000Z',
-        }),
+    const onUserUpdated = jest.fn();
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        initialPanel="socials"
+        onClose={() => undefined}
+        onUserUpdated={onUserUpdated}
+        user={{
+          email: 'heyabw@gmail.com',
+          isVerified: true,
+          socialConnections: { instagram: null, twitter: null, tiktok: null },
+        }}
+      />
+    );
+
+    expect(screen.getByText(/Add your Instagram, X, and TikTok handles/i)).toBeTruthy();
+    expect(screen.getByLabelText('TikTok handle')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Instagram handle'), {
+      target: { value: 'padpal.ig' },
+    });
+
+    await waitFor(() => expect(screen.getByText(/Ready to save/i)).toBeTruthy(), {
+      timeout: 3000,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Instagram' }));
+
+    await waitFor(() =>
+      expect(apiFetchMock).toHaveBeenCalledWith('/auth/social/instagram/handle', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ handle: 'padpal.ig' }),
       })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          url: 'https://twitter.com/i/oauth2/authorize?client_id=x',
-        }),
-      });
+    );
+    await waitFor(() =>
+      expect(onUserUpdated).toHaveBeenCalledWith(
+        expect.objectContaining({
+          instagram: 'https://instagram.com/padpal.ig',
+        })
+      )
+    );
+    expect(screen.getByRole('heading', { name: 'Social links' })).toBeTruthy();
+  });
+
+  test('marks nonexistent handles as not found and keeps Save disabled', async () => {
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (String(path).includes('/handle/available')) {
+        return {
+          ok: false,
+          status: 404,
+          json: async () => ({
+            error: { message: 'Could not find that Instagram account.' },
+          }),
+        };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
 
     render(
       <ProfileSettingsSheet
@@ -119,42 +219,21 @@ describe('profile match preferences', () => {
         onClose={() => undefined}
         user={{
           email: 'heyabw@gmail.com',
-          socialConnections: { instagram: null, twitter: null },
+          isVerified: true,
+          socialConnections: { instagram: null, twitter: null, tiktok: null },
         }}
       />
     );
 
-    expect(screen.getByText(/Instagram no longer allows consumer OAuth/i)).toBeTruthy();
-    expect(screen.queryByText(/TikTok/i)).toBeNull();
-
-    fireEvent.change(screen.getByPlaceholderText('@yourhandle'), {
-      target: { value: 'padpal.ig' },
+    fireEvent.change(screen.getByLabelText('Instagram handle'), {
+      target: { value: 'bebfnowkfnekdnenwkcn' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Get bio code' }));
 
-    await waitFor(() =>
-      expect(apiFetchMock).toHaveBeenCalledWith('/auth/social/instagram/bio/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ handle: 'padpal.ig' }),
-      })
+    await waitFor(
+      () => expect(screen.getByText(/Could not find that account/i)).toBeTruthy(),
+      { timeout: 3000 }
     );
-    await waitFor(() => expect(screen.getByText('pp-abc123')).toBeTruthy());
-
-    fireEvent.click(screen.getByRole('button', { name: 'Connect X' }));
-    await waitFor(() =>
-      expect(apiFetchMock).toHaveBeenCalledWith('/auth/social/twitter/start')
-    );
-    await waitFor(() =>
-      expect(assign).toHaveBeenCalledWith(
-        'https://twitter.com/i/oauth2/authorize?client_id=x'
-      )
-    );
-
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: originalLocation,
-    });
+    expect(screen.getByRole('button', { name: 'Save Instagram' })).toBeDisabled();
   });
 
   test('disconnect clears a verified Instagram connection', async () => {
@@ -164,7 +243,7 @@ describe('profile match preferences', () => {
       json: async () => ({
         user: {
           instagram: '',
-          socialConnections: { instagram: null, twitter: null },
+          socialConnections: { instagram: null, twitter: null, tiktok: null },
         },
       }),
     });
@@ -178,6 +257,7 @@ describe('profile match preferences', () => {
         onUserUpdated={onUserUpdated}
         user={{
           email: 'heyabw@gmail.com',
+          isVerified: true,
           instagram: 'https://instagram.com/padpal.ig',
           socialConnections: {
             instagram: {
@@ -186,12 +266,13 @@ describe('profile match preferences', () => {
               verifiedAt: '2026-12-11T00:00:00.000Z',
             },
             twitter: null,
+            tiktok: null,
           },
         }}
       />
     );
 
-    expect(screen.getByText(/Verified @padpal.ig/i)).toBeTruthy();
+    expect(screen.getByText(/Linked @padpal.ig/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
 
     await waitFor(() =>
@@ -233,5 +314,93 @@ describe('profile match preferences', () => {
     fireEvent.change(search, { target: { value: '' } });
     expect(screen.getByRole('button', { name: /Cleanliness/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Change email/ })).toBeTruthy();
+  });
+
+  test('offers a Pinterest board at the top of settings and saves the link', async () => {
+    const onUserUpdated = jest.fn();
+    apiFetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        user: {
+          email: 'heyabw@gmail.com',
+          pinterestBoard: {
+            url: 'https://www.pinterest.com/padpal/mood-board/',
+            name: 'Roommate mood',
+            pins: [
+              {
+                id: '1',
+                imageUrl: 'https://i.pinimg.com/236x/1.jpg',
+                link: 'https://www.pinterest.com/pin/1/',
+              },
+            ],
+          },
+        },
+      }),
+    });
+
+    const view = render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        onClose={() => undefined}
+        user={{ email: 'heyabw@gmail.com' }}
+        onUserUpdated={onUserUpdated}
+      />
+    );
+
+    const spotlight = screen.getByRole('button', { name: /Add a Pinterest board/ });
+    const match = screen.getByRole('heading', { name: 'Match preferences' });
+    expect(
+      spotlight.compareDocumentPosition(match) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    fireEvent.click(spotlight);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Board link' }), {
+      target: { value: 'https://www.pinterest.com/padpal/mood-board/' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save board' }));
+
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
+    expect(apiFetchMock).toHaveBeenCalledWith('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        pinterestBoardUrl: 'https://www.pinterest.com/padpal/mood-board/',
+      }),
+    });
+    await waitFor(() =>
+      expect(onUserUpdated).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pinterestBoard: expect.objectContaining({ name: 'Roommate mood' }),
+        })
+      )
+    );
+
+    view.unmount();
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        onClose={() => undefined}
+        user={{
+          email: 'heyabw@gmail.com',
+          pinterestBoard: {
+            url: 'https://www.pinterest.com/padpal/mood-board/',
+            name: 'Roommate mood',
+            pins: [
+              {
+                id: '1',
+                imageUrl: 'https://i.pinimg.com/236x/1.jpg',
+                link: 'https://www.pinterest.com/pin/1/',
+              },
+            ],
+          },
+        }}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: /Add a Pinterest board/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Pinterest board/ })).toHaveTextContent(
+      'Roommate mood · 1 pin'
+    );
   });
 });
