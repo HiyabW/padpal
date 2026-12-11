@@ -539,7 +539,9 @@ function ProfileSettingsSheet({
   const coverOnFirstPaint = open && entrance === 'immediate';
   const [rendered, setRendered] = useState(coverOnFirstPaint);
   const [menuEntered, setMenuEntered] = useState(coverOnFirstPaint);
-  const [editorEntered, setEditorEntered] = useState(false);
+  const [pushed, setPushed] = useState(
+    coverOnFirstPaint && Boolean(initialPanel && initialPanel !== 'menu')
+  );
   const [menuInstant, setMenuInstant] = useState(coverOnFirstPaint);
   const [appearance, setAppearance] = useState(readStoredTheme);
   const [appearanceError, setAppearanceError] = useState('');
@@ -552,6 +554,8 @@ function ProfileSettingsSheet({
   const coveredFromUrlRef = useRef(coverOnFirstPaint);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const panelRef = useRef<Panel>('menu');
+  panelRef.current = panel;
 
   const scheduleEntered = (apply: () => void) => {
     if (enterFrameRef.current != null) {
@@ -607,37 +611,27 @@ function ProfileSettingsSheet({
         setHandleStatus({ instagram: 'idle', twitter: 'idle', tiktok: 'idle' });
         setStatus(null);
 
-        if (startPanel === 'socials') {
-          setPanel('socials');
-          setEditorEntered(false);
-          setMenuInstant(coverImmediately);
-          setMenuEntered(coverImmediately);
-          if (!coverImmediately) {
-            scheduleEntered(() => setMenuEntered(true));
-          }
-        } else if (startPanel !== 'menu') {
-          setPanel(startPanel);
-          setMenuEntered(false);
-          setMenuInstant(false);
-          setEditorEntered(coverImmediately);
-          if (!coverImmediately) {
-            scheduleEntered(() => setEditorEntered(true));
-          }
-        } else {
-          setPanel('menu');
-          setEditorEntered(false);
-          setMenuInstant(coverImmediately);
-          setMenuEntered(coverImmediately);
-          if (!coverImmediately) {
-            scheduleEntered(() => setMenuEntered(true));
-          }
+        setPanel(startPanel);
+        setMenuInstant(coverImmediately);
+        setMenuEntered(coverImmediately);
+        setPushed(coverImmediately && startPanel !== 'menu');
+        if (!coverImmediately) {
+          scheduleEntered(() => {
+            setMenuEntered(true);
+            if (startPanel !== 'menu') {
+              scheduleEntered(() => setPushed(true));
+            }
+          });
         }
       }
 
       const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') onCloseRef.current();
+        if (event.key !== 'Escape') return;
+        // Option pages are full-screen — only the back control leaves them.
+        if (panelRef.current !== 'menu') return;
+        onCloseRef.current();
       };
       window.addEventListener('keydown', onKeyDown);
       return () => {
@@ -654,7 +648,7 @@ function ProfileSettingsSheet({
       enterFrameRef.current = null;
     }
     setMenuEntered(false);
-    setEditorEntered(false);
+    setPushed(false);
     setMenuInstant(false);
     const timer = window.setTimeout(() => {
       setRendered(false);
@@ -731,20 +725,14 @@ function ProfileSettingsSheet({
     setDeleteConfirm(false);
   };
 
-  const beginEditor = (next: Panel) => {
-    setMenuEntered(false);
-    setMenuInstant(false);
-    setEditorEntered(false);
+  const beginPush = (next: Panel) => {
+    if (editorBackTimerRef.current != null) {
+      window.clearTimeout(editorBackTimerRef.current);
+      editorBackTimerRef.current = null;
+    }
     setPanel(next);
-    scheduleEntered(() => setEditorEntered(true));
-  };
-
-  const beginPushPage = (next: Panel) => {
-    setMenuEntered(false);
-    setMenuInstant(false);
-    setEditorEntered(false);
-    setPanel(next);
-    scheduleEntered(() => setMenuEntered(true));
+    setPushed(false);
+    scheduleEntered(() => setPushed(true));
   };
 
   const handleClose = () => {
@@ -757,31 +745,13 @@ function ProfileSettingsSheet({
       return;
     }
     resetTransient();
-    if (panel === 'socials') {
-      setMenuEntered(false);
-      if (editorBackTimerRef.current != null) {
-        window.clearTimeout(editorBackTimerRef.current);
-      }
-      editorBackTimerRef.current = window.setTimeout(() => {
-        editorBackTimerRef.current = null;
-        setPanel('menu');
-        setMenuInstant(false);
-        scheduleEntered(() => setMenuEntered(true));
-      }, SHEET_MOTION_MS);
-      return;
-    }
-    setEditorEntered(false);
+    setPushed(false);
     if (editorBackTimerRef.current != null) {
       window.clearTimeout(editorBackTimerRef.current);
     }
     editorBackTimerRef.current = window.setTimeout(() => {
       editorBackTimerRef.current = null;
       setPanel('menu');
-      setMenuInstant(true);
-      setMenuEntered(true);
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => setMenuInstant(false));
-      });
     }, SHEET_MOTION_MS);
   };
 
@@ -844,7 +814,7 @@ function ProfileSettingsSheet({
       setPhotos((current) =>
         current.length ? current : toEditablePhotos(images, user?.email)
       );
-      beginEditor(next);
+      beginPush(next);
       void loadPhotos();
       return;
     }
@@ -867,11 +837,7 @@ function ProfileSettingsSheet({
     if (next === 'pinterest') {
       setPinterestUrl(String(user?.pinterestBoard?.url || ''));
     }
-    if (next === 'socials') {
-      beginPushPage(next);
-      return;
-    }
-    beginEditor(next);
+    beginPush(next);
   };
 
   function applyProfileUser(data: ProfilePatchResponse, clearedBoard = false) {
@@ -1489,35 +1455,20 @@ function ProfileSettingsSheet({
     showDelete ||
     showSignOut;
 
-  const usesMenuSheet = panel === 'menu' || panel === 'socials';
-  const isEditor = !usesMenuSheet;
-
   return (
     <div
       className={[
         'pp-profile-settings',
-        isEditor ? 'pp-profile-settings--editor' : '',
-        menuEntered && usesMenuSheet ? 'is-menu-entered' : '',
-        menuInstant && usesMenuSheet ? 'is-menu-instant' : '',
-        editorEntered && isEditor ? 'is-editor-entered' : '',
+        menuEntered ? 'is-menu-entered' : '',
+        menuInstant ? 'is-menu-instant' : '',
+        pushed ? 'is-pushed' : '',
       ]
         .filter(Boolean)
         .join(' ')}
       role="presentation"
     >
-      <button
-        type="button"
-        className="pp-profile-settings__backdrop"
-        aria-label="Close settings"
-        onClick={handleClose}
-      />
       <div
-        key={usesMenuSheet ? (panel === 'menu' ? 'menu' : `push-${panel}`) : `editor-${panel}`}
-        className={`pp-profile-settings__sheet ${
-          usesMenuSheet
-            ? 'pp-profile-settings__sheet--menu'
-            : 'pp-profile-settings__sheet--editor'
-        }`}
+        className="pp-profile-settings__sheet pp-profile-settings__sheet--menu"
         role="dialog"
         aria-modal="true"
         aria-label={PANEL_TITLES[panel]}
@@ -1535,7 +1486,8 @@ function ProfileSettingsSheet({
           <span className="pp-profile-settings__header-spacer" aria-hidden />
         </header>
 
-        {panel === 'menu' ? (
+        <div className="pp-profile-settings__stage">
+          <div className="pp-profile-settings__pane pp-profile-settings__pane--menu">
           <div className="pp-profile-settings__scroll">
             <div className="pp-profile-settings__search">
               <ChatListSearch
@@ -1797,8 +1749,10 @@ function ProfileSettingsSheet({
               </p>
             ) : null}
           </div>
-        ) : null}
+          </div>
 
+          {panel !== 'menu' ? (
+            <div className="pp-profile-settings__pane pp-profile-settings__pane--option">
         {panel === 'email' ? (
           <form className="pp-profile-settings__panel" onSubmit={submitChangeEmail}>
             <p className="pp-profile-settings__hint">
@@ -2530,6 +2484,9 @@ function ProfileSettingsSheet({
             </p>
           </div>
         ) : null}
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );
