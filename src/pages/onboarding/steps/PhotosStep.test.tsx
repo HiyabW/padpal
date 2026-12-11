@@ -11,14 +11,20 @@ const { uploadProfileImage } = jest.requireMock('../../../utils/uploadImage') as
 };
 
 function asFileList(files: File[]): FileList {
-  return {
+  const list = {
     length: files.length,
     item: (index: number) => files[index] ?? null,
-    ...files,
     [Symbol.iterator]: function* iterator() {
       for (const file of files) yield file;
     },
   } as FileList;
+  files.forEach((file, index) => {
+    Object.defineProperty(list, index, {
+      value: file,
+      enumerable: true,
+    });
+  });
+  return list;
 }
 
 describe('PhotosStep', () => {

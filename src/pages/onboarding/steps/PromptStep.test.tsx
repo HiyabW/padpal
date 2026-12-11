@@ -6,11 +6,13 @@ const catalog = [
     id: 'hear-me-out',
     emoji: '🌶️',
     prompt: 'My biggest hear me out...',
+    required: false,
   },
   {
     id: 'home-vibe',
     emoji: '🏠',
     prompt: 'The vibe I want at home is...',
+    required: false,
   },
 ];
 
