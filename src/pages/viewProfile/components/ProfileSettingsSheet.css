@@ -302,15 +302,12 @@
   width: calc(100% - 2 * var(--pp-space-4));
   margin: 0.25rem var(--pp-space-4) var(--pp-space-4);
   padding: 1rem 1rem 0.95rem;
-  border: 0;
   border-radius: 1.15rem;
   text-align: left;
   cursor: pointer;
-  color: #1a1a1a;
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgba(230, 0, 35, 0.18), transparent 58%),
-    #fff;
-  box-shadow: 0 12px 32px rgba(230, 0, 35, 0.22);
+  color: var(--pp-color-text-primary);
+  background: var(--pp-color-bg-input);
+  border: 1px solid var(--pp-color-hairline);
   font-family: var(--pp-font-body);
 }
 
@@ -340,7 +337,7 @@
 }
 
 .pp-profile-settings__pin-copy {
-  color: rgba(17, 17, 17, 0.72);
+  color: var(--pp-color-text-subtle);
   font-size: var(--pp-text-sm);
   line-height: 1.4;
 }
