@@ -1,4 +1,5 @@
 import {
+  formatMoveInCardLabel,
   moveDateToPayload,
   readAgePreferences,
   readMoveDateInput,
@@ -23,6 +24,11 @@ describe('feedPreferenceHelpers', () => {
   it('formats move dates for date inputs and payloads', () => {
     expect(readMoveDateInput('2026-08-01T00:00:00.000Z')).toBe('2026-08-01');
     expect(moveDateToPayload('2026-08-01')).toBe('2026-08-01T00:00:00.000Z');
+  });
+
+  it('formats move-in for the user card as abbreviated month + day', () => {
+    expect(formatMoveInCardLabel('2027-01-12T00:00:00.000Z')).toBe('Jan 12');
+    expect(formatMoveInCardLabel(null)).toBeNull();
   });
 
   it('summarizes preference rows', () => {
