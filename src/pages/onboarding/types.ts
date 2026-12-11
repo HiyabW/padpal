@@ -7,6 +7,7 @@ export type OnboardingField =
   | 'agePreferences'
   | 'city'
   | 'budget'
+  | 'photos'
   | 'gender'
   | 'genderPreferences'
   | 'username'
@@ -28,7 +29,9 @@ export type OnboardingAnswers = {
   phoneVerified: boolean;
   /** Digits of the phone that completed OTP (KAN-104). */
   verifiedPhone: string;
-  /** Required signup fun prompt answer (KAN-67). */
+  /** Uploaded profile image URLs (1–3) for finish PATCH (KAN-123). */
+  photoUrls: string[];
+  /** Chosen catalog fun prompt answer (any catalog id is fine — KAN-123). */
   funPromptAnswer: string;
   funPromptId: string;
   funPromptEmoji: string;
@@ -40,6 +43,7 @@ export type OnboardingStepKind =
   | 'agePreferences'
   | 'city'
   | 'budget'
+  | 'photos'
   | 'gender'
   | 'genderPreferences'
   | 'username'
@@ -57,10 +61,10 @@ export type OnboardingStep = {
 /** Payload shape for POST /auth/survey from slim onboarding. */
 export type SlimSurveyPayload = {
   age: string;
-  agePreferences: number[];
+  agePreferences: SliderRangeAnswer[];
   city: string[];
   neighborhoodId?: string;
-  budget: SliderRangeAnswer;
+  budget: SliderRangeAnswer[];
   gender: string;
   genderPreferences: string[];
   username: string;

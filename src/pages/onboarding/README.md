@@ -13,6 +13,8 @@ Replaces the legacy 16-step MUI survey for new signups.
 7. Gender preferences  
 8. City (+ Locate me)  
 9. Budget (range)  
+10. Photos (1–3 required)  
+11. Fun prompt (any catalog question)  
 
 Lifestyle fields stay in Settings / edit profile.
 

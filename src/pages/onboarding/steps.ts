@@ -61,12 +61,21 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     subtitle: 'Set a rent range in USD.',
   },
   {
+    id: 'photos',
+    kind: 'photos',
+    title: 'Add a few photos',
+    subtitle: 'At least one photo — up to three. These show on your feed card.',
+  },
+  {
     id: 'funPrompt',
     kind: 'funPrompt',
     title: 'One fun question',
-    subtitle: 'Answer this so roommates get a feel for your personality.',
+    subtitle: 'Pick any prompt and answer it so roommates get a feel for you.',
   },
 ];
+
+export const MIN_ONBOARDING_PHOTOS = 1;
+export const MAX_ONBOARDING_PHOTOS = 3;
 
 export const GENDER_OPTIONS = ['Man', 'Nonbinary', 'Woman'] as const;
 

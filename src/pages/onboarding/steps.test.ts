@@ -8,14 +8,14 @@ import {
 import { buildSlimSurveyPayload } from './submit';
 import type { OnboardingAnswers } from './types';
 
-describe('slim onboarding steps (KAN-11 / KAN-67)', () => {
-  test('defines ten required steps with unique ids', () => {
-    expect(ONBOARDING_STEPS).toHaveLength(10);
+describe('slim onboarding steps (KAN-11 / KAN-67 / KAN-123)', () => {
+  test('defines eleven steps with unique ids including photos', () => {
+    expect(ONBOARDING_STEPS).toHaveLength(11);
     const ids = ONBOARDING_STEPS.map((step) => step.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test('ends with required fun prompt after budget (KAN-67)', () => {
+  test('orders identity → prefs → photos → any fun prompt', () => {
     expect(ONBOARDING_STEPS.map((step) => step.id)).toEqual([
       'username',
       'phone',
@@ -26,6 +26,7 @@ describe('slim onboarding steps (KAN-11 / KAN-67)', () => {
       'genderPreferences',
       'city',
       'budget',
+      'photos',
       'funPrompt',
     ]);
   });
@@ -44,7 +45,7 @@ describe('slim onboarding steps (KAN-11 / KAN-67)', () => {
     expect(isValidPhone('0619772543')).toBe(false);
   });
 
-  test('builds slim survey payload with required fun prompt', () => {
+  test('builds slim survey payload with API range shapes and any catalog prompt', () => {
     const answers: OnboardingAnswers = {
       age: new Date(2000, 3, 9),
       agePreferences: { min: 21, max: 30 },
@@ -58,27 +59,28 @@ describe('slim onboarding steps (KAN-11 / KAN-67)', () => {
       phoneCode: '',
       phoneVerified: true,
       verifiedPhone: '6619772543',
-      funPromptAnswer: 'pineapple on pizza is elite',
-      funPromptId: 'hear-me-out',
-      funPromptEmoji: '🌶️',
-      funPromptLabel: 'My biggest hear me out...',
+      photoUrls: ['https://cdn.example.com/a.jpg'],
+      funPromptAnswer: 'quiet mornings and shared playlists',
+      funPromptId: 'home-vibe',
+      funPromptEmoji: '🏠',
+      funPromptLabel: 'The vibe I want at home is...',
     };
 
     expect(buildSlimSurveyPayload(answers)).toEqual({
       age: String(ageFromBirthday(answers.age as Date)),
-      agePreferences: [21, 30],
+      agePreferences: [{ min: 21, max: 30 }],
       city: ['Los Angeles, California'],
-      budget: { min: 1000, max: 2200 },
+      budget: [{ min: 1000, max: 2200 }],
       gender: 'Woman',
       genderPreferences: ['Women', 'Men'],
       username: 'ada_lovelace',
       phone: '6619772543',
       prompts: [
         {
-          id: 'hear-me-out',
-          emoji: '🌶️',
-          prompt: 'My biggest hear me out...',
-          answer: 'pineapple on pizza is elite',
+          id: 'home-vibe',
+          emoji: '🏠',
+          prompt: 'The vibe I want at home is...',
+          answer: 'quiet mornings and shared playlists',
         },
       ],
     });

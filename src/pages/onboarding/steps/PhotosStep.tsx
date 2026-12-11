@@ -1,0 +1,136 @@
+import React, { useRef, useState } from 'react';
+import AddCircleOutlineRoundedIcon from '@mui/icons-material/AddCircleOutlineRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import CircularProgress from '@mui/material/CircularProgress';
+import {
+  deleteProfileImage,
+  uploadProfileImage,
+} from '../../../utils/uploadImage';
+import { MAX_ONBOARDING_PHOTOS } from '../steps';
+import './steps.css';
+
+export type PhotosStepProps = {
+  value: string[];
+  error?: string;
+  onChange: (urls: string[]) => void;
+};
+
+function PhotosStep({ value, error = '', onChange }: PhotosStepProps) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [localError, setLocalError] = useState('');
+
+  const slots = Array.from({ length: MAX_ONBOARDING_PHOTOS }, (_, index) => {
+    return value[index] || '';
+  });
+  const filledCount = value.filter(Boolean).length;
+  const canAdd = filledCount < MAX_ONBOARDING_PHOTOS && !uploading;
+
+  const pickFile = () => {
+    if (!canAdd) return;
+    inputRef.current?.click();
+  };
+
+  const onFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !canAdd) return;
+
+    setLocalError('');
+    setUploading(true);
+    try {
+      const imageUrl = await uploadProfileImage(file);
+      onChange([...value.filter(Boolean), imageUrl].slice(0, MAX_ONBOARDING_PHOTOS));
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Could not upload photo');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removeAt = async (index: number) => {
+    const removed = slots[index];
+    if (!removed) return;
+    const next = value.filter((url) => url !== removed);
+    onChange(next);
+    try {
+      await deleteProfileImage(removed);
+    } catch {
+      // Keep UI in sync even if remote delete fails.
+    }
+  };
+
+  const message = error || localError;
+
+  return (
+    <div className="pp-onboarding-step pp-onboarding-step--stack pp-onboarding-photos">
+      <div className="pp-onboarding-photos__grid" role="list">
+        {slots.map((url, index) => (
+          <div
+            key={`photo-slot-${index}`}
+            className={`pp-onboarding-photos__slot${
+              url ? ' pp-onboarding-photos__slot--filled' : ''
+            }`}
+            role="listitem"
+          >
+            {url ? (
+              <>
+                <img src={url} alt={`Profile photo ${index + 1}`} />
+                <button
+                  type="button"
+                  className="pp-onboarding-photos__remove"
+                  aria-label={`Remove photo ${index + 1}`}
+                  onClick={() => {
+                    void removeAt(index);
+                  }}
+                >
+                  <CloseRoundedIcon fontSize="small" />
+                </button>
+              </>
+            ) : index === filledCount ? (
+              <button
+                type="button"
+                className="pp-onboarding-photos__add"
+                onClick={pickFile}
+                disabled={!canAdd}
+                aria-label="Add photo"
+              >
+                {uploading ? (
+                  <CircularProgress size={28} color="inherit" />
+                ) : (
+                  <>
+                    <AddCircleOutlineRoundedIcon />
+                    <span>Add</span>
+                  </>
+                )}
+              </button>
+            ) : (
+              <div className="pp-onboarding-photos__placeholder" aria-hidden="true" />
+            )}
+          </div>
+        ))}
+      </div>
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*,.heic,.heif"
+        className="pp-onboarding-photos__input"
+        onChange={(event) => {
+          void onFile(event);
+        }}
+      />
+
+      <p className="pp-onboarding-step__hint">
+        {filledCount}/{MAX_ONBOARDING_PHOTOS} · JPEG, PNG, WebP, or iPhone photos
+      </p>
+      {message ? (
+        <p className="pp-onboarding-step__error" role="alert">
+          {message}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export default PhotosStep;

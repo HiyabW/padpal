@@ -243,8 +243,9 @@
 
 .pp-profile-settings__field input:focus,
 .pp-profile-settings__field textarea:focus {
-  outline: 2px solid var(--pp-color-border-focus);
-  outline-offset: 1px;
+  outline: none;
+  border-color: var(--pp-color-border-focus);
+  box-shadow: 0 0 0 2px var(--pp-color-border-focus);
 }
 
 .pp-profile-settings__status {
