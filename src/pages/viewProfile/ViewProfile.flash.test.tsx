@@ -92,5 +92,54 @@ describe('ViewProfile chat → peer flash', () => {
     // the settled DOM after the fetch-clearing effect.
     expect(paintedNames).not.toContain('Alex Own');
     expect(screen.queryByTestId('profile-card')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Loading profile' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Profile' })
+    ).not.toBeInTheDocument();
+  });
+
+  test('swaps the title skeleton for the peer name when the profile arrives', async () => {
+    let resolvePeer: (value: unknown) => void = () => {};
+    apiFetchMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvePeer = resolve;
+        })
+    );
+
+    const router = createMemoryRouter(
+      [{ path: '/viewProfile', element: <ViewProfile /> }],
+      { initialEntries: ['/viewProfile?id=peer-9'] }
+    );
+
+    render(<RouterProvider router={router} />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Loading profile' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Profile')).not.toBeInTheDocument();
+
+    await act(async () => {
+      resolvePeer({
+        ok: true,
+        json: async () => ({
+          user: {
+            email: 'peer@padpal.local',
+            _id: 'peer-9',
+            name: 'Jordan',
+            username: 'jordan',
+          },
+          images: [],
+        }),
+      });
+    });
+
+    expect(
+      await screen.findByRole('heading', { name: '@jordan' })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('profile-card')).toHaveTextContent('Jordan');
+    expect(screen.queryByText('Profile')).not.toBeInTheDocument();
   });
 });

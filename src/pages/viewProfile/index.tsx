@@ -6,7 +6,7 @@ import UserCard from '../feed/components/UserCard';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../api/client';
 import { ROUTES } from '../../navigation';
-import { ViewProfileSkeleton } from '../../components/skeleton';
+import { Skeleton, ViewProfileSkeleton } from '../../components/skeleton';
 import { normalizeFeedImages } from '../../utils/feedImages';
 import type { FeedImageEntry, FeedUser, FeedUsersMap } from '../../types/feed';
 import ProfileSettingsSheet from './components/ProfileSettingsSheet';
@@ -184,6 +184,12 @@ const ViewProfile = () => {
         ? 'own'
         : 'other';
 
+  // While the peer card is still loading, the title is a skeleton instead of
+  // the word "Profile", then swaps to the real name.
+  const peerTitle = username || visibleUser?.name || '';
+  const showPeerTitleSkeleton =
+    !loadError && (forceSkeleton || !visibleUser);
+
   return (
     <div
       className={`pp-view-profile${
@@ -221,8 +227,16 @@ const ViewProfile = () => {
             >
               <ArrowBackIosNewRoundedIcon fontSize="small" />
             </button>
-            <h1 className="pp-view-profile__title">
-              {username || visibleUser?.name || 'Profile'}
+            <h1
+              className="pp-view-profile__title"
+              aria-busy={showPeerTitleSkeleton ? true : undefined}
+              aria-label={showPeerTitleSkeleton ? 'Loading profile' : undefined}
+            >
+              {showPeerTitleSkeleton ? (
+                <Skeleton className="pp-view-profile__title-skeleton" />
+              ) : (
+                peerTitle || 'Profile'
+              )}
             </h1>
             <span className="pp-view-profile__chrome-spacer" aria-hidden />
           </>
