@@ -38,17 +38,21 @@ export class ApiError extends Error {
 
 function normalizePath(path: string): string {
   const withLeadingSlash = path.startsWith('/') ? path : `/${path}`;
-  const withoutQuery = withLeadingSlash.split('?')[0];
+  const queryIndex = withLeadingSlash.indexOf('?');
+  const pathname =
+    queryIndex === -1 ? withLeadingSlash : withLeadingSlash.slice(0, queryIndex);
+  const query = queryIndex === -1 ? '' : withLeadingSlash.slice(queryIndex);
   // Strip trailing slash so same-origin /api rewrites hit Express routes
   // (Vercel static hosting returns 405 for POST /api/feed/).
-  if (withoutQuery.length > 1 && withoutQuery.endsWith('/')) {
-    return withoutQuery.slice(0, -1);
-  }
-  return withoutQuery;
+  const trimmed =
+    pathname.length > 1 && pathname.endsWith('/')
+      ? pathname.slice(0, -1)
+      : pathname;
+  return `${trimmed}${query}`;
 }
 
 function isPublicAuthPath(path: string): boolean {
-  return AUTH_PATHS_NO_REFRESH.includes(normalizePath(path));
+  return AUTH_PATHS_NO_REFRESH.includes(normalizePath(path).split('?')[0]);
 }
 
 async function parseErrorBody(response: Response): Promise<ApiErrorBody | null> {
