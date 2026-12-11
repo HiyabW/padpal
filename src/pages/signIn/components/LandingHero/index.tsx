@@ -15,6 +15,9 @@ function LandingHero({ onSignUp, onLogIn }: LandingHeroProps) {
     <section className="pp-sign-in-landing" aria-label="Welcome">
       <div className="pp-sign-in-landing__visual">
         <PhotoCollage />
+      </div>
+
+      <div className="pp-sign-in-landing__copy">
         <img
           src={SIGN_IN_ASSETS.houseMark}
           alt=""
@@ -22,10 +25,7 @@ function LandingHero({ onSignUp, onLogIn }: LandingHeroProps) {
           width={38}
           height={35}
         />
-      </div>
-
-      <div className="pp-sign-in-landing__copy">
-        <h1 className="pp-sign-in__title pp-sign-in-landing__headline">
+        <h1 className="pp-sign-in__title">
           Find people worth
           <br />
           coming home to
