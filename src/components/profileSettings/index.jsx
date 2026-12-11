@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import Drawer from "@mui/material/Drawer";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
@@ -26,6 +26,9 @@ import CollectionsOutlinedIcon from "@mui/icons-material/CollectionsOutlined";
 import Cookies from "js-cookie";
 import { apiFetch } from "../../utils/apiFetch";
 import "./styles.css";
+
+/** Keep in sync with `--pp-settings-motion-duration` (0.34s). */
+const SHEET_MOTION_MS = 340;
 
 function isIdentityIncomplete(user) {
   if (!user) return true;
@@ -140,6 +143,9 @@ function SettingsRow({
 
 const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
   const [panel, setPanel] = useState("menu");
+  const [rendered, setRendered] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const [pushed, setPushed] = useState(false);
   const [email, setEmail] = useState(user?.email || "");
   const [password, setPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -156,10 +162,29 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
   const [busy, setBusy] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
+  const enterFrameRef = useRef(null);
+  const pushBackTimerRef = useRef(null);
+  const closeTimerRef = useRef(null);
+  const wasOpenRef = useRef(false);
+  const panelRef = useRef(panel);
+  panelRef.current = panel;
+
   const identityIncomplete = useMemo(
     () => isIdentityIncomplete(user),
     [user]
   );
+
+  const scheduleEntered = (apply) => {
+    if (enterFrameRef.current != null) {
+      window.cancelAnimationFrame(enterFrameRef.current);
+    }
+    enterFrameRef.current = window.requestAnimationFrame(() => {
+      enterFrameRef.current = window.requestAnimationFrame(() => {
+        enterFrameRef.current = null;
+        apply();
+      });
+    });
+  };
 
   const resetTransient = () => {
     setStatus(null);
@@ -170,10 +195,90 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
     setConfirmPassword("");
   };
 
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      if (pushBackTimerRef.current != null) {
+        window.clearTimeout(pushBackTimerRef.current);
+        pushBackTimerRef.current = null;
+      }
+      if (closeTimerRef.current != null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      setRendered(true);
+      setPanel("menu");
+      setPushed(false);
+      setEntered(false);
+      resetTransient();
+      setDeleteOpen(false);
+
+      const previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      const onKeyDown = (event) => {
+        if (event.key !== "Escape") return;
+        // Option pages are full-screen — only the back control leaves them.
+        if (panelRef.current !== "menu") return;
+        onClose();
+      };
+      window.addEventListener("keydown", onKeyDown);
+      scheduleEntered(() => setEntered(true));
+      return () => {
+        if (enterFrameRef.current != null) {
+          window.cancelAnimationFrame(enterFrameRef.current);
+          enterFrameRef.current = null;
+        }
+        window.removeEventListener("keydown", onKeyDown);
+        document.body.style.overflow = previousOverflow;
+      };
+    }
+
+    if (!wasOpenRef.current) return undefined;
+    wasOpenRef.current = false;
+    setEntered(false);
+    setPushed(false);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setRendered(false);
+      setPanel("menu");
+      resetTransient();
+      setDeleteOpen(false);
+    }, SHEET_MOTION_MS);
+    return () => {
+      if (closeTimerRef.current != null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [open, onClose]);
+
+  useEffect(
+    () => () => {
+      if (pushBackTimerRef.current != null) {
+        window.clearTimeout(pushBackTimerRef.current);
+      }
+      if (closeTimerRef.current != null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+      if (enterFrameRef.current != null) {
+        window.cancelAnimationFrame(enterFrameRef.current);
+      }
+    },
+    []
+  );
+
   const handleClose = () => {
-    setPanel("menu");
-    resetTransient();
     onClose();
+  };
+
+  const beginPush = (next) => {
+    if (pushBackTimerRef.current != null) {
+      window.clearTimeout(pushBackTimerRef.current);
+      pushBackTimerRef.current = null;
+    }
+    setPanel(next);
+    setPushed(false);
+    scheduleEntered(() => setPushed(true));
   };
 
   const handleHeaderBack = () => {
@@ -182,7 +287,14 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       return;
     }
     resetTransient();
-    setPanel("menu");
+    setPushed(false);
+    if (pushBackTimerRef.current != null) {
+      window.clearTimeout(pushBackTimerRef.current);
+    }
+    pushBackTimerRef.current = window.setTimeout(() => {
+      pushBackTimerRef.current = null;
+      setPanel("menu");
+    }, SHEET_MOTION_MS);
   };
 
   const openPanel = async (next) => {
@@ -190,7 +302,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
     if (next === "email") setEmail(user?.email || "");
     if (next === "profile") setBio(user?.bio || "");
     if (next === "photos") {
-      setPanel(next);
+      beginPush(next);
       setBusy(true);
       try {
         const response = await apiFetch("/feed/getUser", {
@@ -225,7 +337,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       setInstagram(user?.instagram || "");
       setTwitter(user?.twitter || "");
       setTiktok(user?.tiktok || "");
-      setPanel(next);
+      beginPush(next);
       return;
     }
     if (next === "prompts") {
@@ -235,7 +347,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
         drafts[key] = existing[key]?.answer || "";
       });
       setPromptDrafts(drafts);
-      setPanel(next);
+      beginPush(next);
       try {
         const response = await apiFetch("/auth/prompt-catalog");
         const data = await response.json().catch(() => ({}));
@@ -261,7 +373,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       }
       return;
     }
-    setPanel(next);
+    beginPush(next);
   };
 
   async function submitChangeEmail(event) {
@@ -543,125 +655,134 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
     }
   }
 
-  return (
-    <>
-      <Drawer
-        anchor="bottom"
-        open={open}
-        onClose={handleClose}
-        PaperProps={{ className: "pp-settings-sheet" }}
+  const settingsTree =
+    rendered &&
+    createPortal(
+      <div
+        className={`pp-settings${entered ? " is-entered" : ""}${
+          pushed ? " is-pushed" : ""
+        }`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={PANEL_TITLES[panel] || "Settings"}
       >
-        <header className="pp-settings-sheet__header">
-          <IconButton
-            className="pp-settings-back-btn"
-            aria-label={panel === "menu" ? "Close settings" : "Back"}
-            onClick={handleHeaderBack}
-            size="small"
-          >
-            <ArrowBackIosNewIcon fontSize="inherit" />
-          </IconButton>
-          <h2>{PANEL_TITLES[panel] || "Settings"}</h2>
-          <span className="pp-settings-sheet__header-spacer" aria-hidden="true" />
-        </header>
+        <div className="pp-settings__sheet">
+          <header className="pp-settings__header">
+            <IconButton
+              className="pp-settings-back-btn"
+              aria-label={panel === "menu" ? "Close settings" : "Back"}
+              onClick={handleHeaderBack}
+              size="small"
+            >
+              <ArrowBackIosNewIcon fontSize="inherit" />
+            </IconButton>
+            <h2>{PANEL_TITLES[panel] || "Settings"}</h2>
+            <span className="pp-settings__header-spacer" aria-hidden="true" />
+          </header>
 
-        {panel === "menu" && (
-          <div className="pp-settings-scroll">
-            <section className="pp-settings-section">
-              <h3 className="pp-settings-section__title">Your account</h3>
-              <div className="pp-settings-section__list">
-                <SettingsRow
-                  label="Change email"
-                  sublabel={
-                    user?.email
-                      ? `Password, email, and account info · ${user.email}`
-                      : "Password, email, and account info"
-                  }
-                  icon={<EmailOutlinedIcon fontSize="small" />}
-                  onClick={() => openPanel("email")}
-                />
-                <SettingsRow
-                  label="Complete your profile"
-                  sublabel="Verify your identity with Face ID"
-                  icon={<VerifiedUserOutlinedIcon fontSize="small" />}
-                  alert={identityIncomplete}
-                  onClick={() => openPanel("verify")}
-                />
-                <SettingsRow
-                  label="Change password"
-                  icon={<LockOutlinedIcon fontSize="small" />}
-                  onClick={() => openPanel("password")}
-                />
-                <SettingsRow
-                  label="Edit bio & details"
-                  icon={<PhotoCameraOutlinedIcon fontSize="small" />}
-                  onClick={() => openPanel("profile")}
-                />
-                <SettingsRow
-                  label="Edit photos"
-                  sublabel="Reorder your profile pictures"
-                  icon={<CollectionsOutlinedIcon fontSize="small" />}
-                  onClick={() => openPanel("photos")}
-                />
-                <SettingsRow
-                  label="Social links"
-                  sublabel={socialSublabel(user)}
-                  icon={<LinkOutlinedIcon fontSize="small" />}
-                  onClick={() => openPanel("socials")}
-                />
-                <SettingsRow
-                  label="Fun questions"
-                  sublabel={
-                    Array.isArray(user?.prompts) && user.prompts.length
-                      ? `${user.prompts.length} answered`
-                      : "Prepicked prompts for your profile"
-                  }
-                  icon={<QuizOutlinedIcon fontSize="small" />}
-                  onClick={() => openPanel("prompts")}
-                />
+          <div className="pp-settings__stage">
+            <div className="pp-settings__pane pp-settings__pane--menu">
+              <div className="pp-settings-scroll">
+                <section className="pp-settings-section">
+                  <h3 className="pp-settings-section__title">Your account</h3>
+                  <div className="pp-settings-section__list">
+                    <SettingsRow
+                      label="Change email"
+                      sublabel={
+                        user?.email
+                          ? `Password, email, and account info · ${user.email}`
+                          : "Password, email, and account info"
+                      }
+                      icon={<EmailOutlinedIcon fontSize="small" />}
+                      onClick={() => openPanel("email")}
+                    />
+                    <SettingsRow
+                      label="Complete your profile"
+                      sublabel="Verify your identity with Face ID"
+                      icon={<VerifiedUserOutlinedIcon fontSize="small" />}
+                      alert={identityIncomplete}
+                      onClick={() => openPanel("verify")}
+                    />
+                    <SettingsRow
+                      label="Change password"
+                      icon={<LockOutlinedIcon fontSize="small" />}
+                      onClick={() => openPanel("password")}
+                    />
+                    <SettingsRow
+                      label="Edit bio & details"
+                      icon={<PhotoCameraOutlinedIcon fontSize="small" />}
+                      onClick={() => openPanel("profile")}
+                    />
+                    <SettingsRow
+                      label="Edit photos"
+                      sublabel="Reorder your profile pictures"
+                      icon={<CollectionsOutlinedIcon fontSize="small" />}
+                      onClick={() => openPanel("photos")}
+                    />
+                    <SettingsRow
+                      label="Social links"
+                      sublabel={socialSublabel(user)}
+                      icon={<LinkOutlinedIcon fontSize="small" />}
+                      onClick={() => openPanel("socials")}
+                    />
+                    <SettingsRow
+                      label="Fun questions"
+                      sublabel={
+                        Array.isArray(user?.prompts) && user.prompts.length
+                          ? `${user.prompts.length} answered`
+                          : "Prepicked prompts for your profile"
+                      }
+                      icon={<QuizOutlinedIcon fontSize="small" />}
+                      onClick={() => openPanel("prompts")}
+                    />
+                  </div>
+                </section>
+
+                <section className="pp-settings-section">
+                  <h3 className="pp-settings-section__title">
+                    How you use PadPal
+                  </h3>
+                  <div className="pp-settings-section__list">
+                    <SettingsRow
+                      label="Notifications"
+                      icon={<NotificationsNoneOutlinedIcon fontSize="small" />}
+                      onClick={() => openPanel("notifications")}
+                    />
+                    <SettingsRow
+                      label="Privacy & safety"
+                      icon={<PrivacyTipOutlinedIcon fontSize="small" />}
+                      onClick={() => openPanel("privacy")}
+                    />
+                  </div>
+                </section>
+
+                <section className="pp-settings-section">
+                  <h3 className="pp-settings-section__title">Account actions</h3>
+                  <div className="pp-settings-section__list">
+                    <SettingsRow
+                      label="Delete account"
+                      icon={<DeleteOutlineIcon fontSize="small" />}
+                      danger
+                      showChevron={false}
+                      onClick={() => setDeleteOpen(true)}
+                    />
+                  </div>
+                </section>
+
+                <div className="pp-settings-signout">
+                  <SettingsRow
+                    label="Sign out"
+                    signOut
+                    showChevron={false}
+                    onClick={logout}
+                  />
+                </div>
               </div>
-            </section>
-
-            <section className="pp-settings-section">
-              <h3 className="pp-settings-section__title">How you use PadPal</h3>
-              <div className="pp-settings-section__list">
-                <SettingsRow
-                  label="Notifications"
-                  icon={<NotificationsNoneOutlinedIcon fontSize="small" />}
-                  onClick={() => openPanel("notifications")}
-                />
-                <SettingsRow
-                  label="Privacy & safety"
-                  icon={<PrivacyTipOutlinedIcon fontSize="small" />}
-                  onClick={() => openPanel("privacy")}
-                />
-              </div>
-            </section>
-
-            <section className="pp-settings-section">
-              <h3 className="pp-settings-section__title">Account actions</h3>
-              <div className="pp-settings-section__list">
-                <SettingsRow
-                  label="Delete account"
-                  icon={<DeleteOutlineIcon fontSize="small" />}
-                  danger
-                  showChevron={false}
-                  onClick={() => setDeleteOpen(true)}
-                />
-              </div>
-            </section>
-
-            <div className="pp-settings-signout">
-              <SettingsRow
-                label="Sign out"
-                signOut
-                showChevron={false}
-                onClick={logout}
-              />
             </div>
-          </div>
-        )}
 
-        {panel === "email" && (
+            {panel !== "menu" && (
+              <div className="pp-settings__pane pp-settings__pane--option">
+                {panel === "email" && (
           <form className="pp-settings-panel" onSubmit={submitChangeEmail}>
             <p className="pp-settings-panel__hint">
               We’ll send a confirmation link to your new address before it goes
@@ -994,7 +1115,17 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
             </p>
           </div>
         )}
-      </Drawer>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>,
+      document.body
+    );
+
+  return (
+    <>
+      {settingsTree}
 
       <Dialog open={deleteOpen} onClose={() => !busy && setDeleteOpen(false)}>
         <DialogTitle>Delete account?</DialogTitle>
