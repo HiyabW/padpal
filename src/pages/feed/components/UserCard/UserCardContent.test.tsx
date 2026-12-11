@@ -169,3 +169,41 @@ describe('move-in date on the user card', () => {
     expect(screen.getByLabelText('Move-in Jan 12')).toHaveTextContent('Jan 12');
   });
 });
+
+describe('move-to city on the user card', () => {
+  test('shows city under budget and move-in', () => {
+    render(
+      <UserCardContent
+        user={{
+          ...baseUser,
+          budget: [{ min: 1000, max: 2200 }],
+          expectedMoveOut: '2027-01-12T00:00:00.000Z',
+          city: ['Los Angeles', 'New York'],
+        }}
+        images={[]}
+        feedOrViewProfile="feed"
+      />
+    );
+
+    const city = screen.getByLabelText('Looking in Los Angeles');
+    expect(city).toHaveTextContent('📍');
+    expect(city).toHaveTextContent('Los Angeles');
+    expect(screen.queryByText('New York')).not.toBeInTheDocument();
+  });
+
+  test('hides city when preference is empty', () => {
+    render(
+      <UserCardContent
+        user={{
+          ...baseUser,
+          budget: [{ min: 1000, max: 2200 }],
+          city: [],
+        }}
+        images={[]}
+        feedOrViewProfile="feed"
+      />
+    );
+
+    expect(screen.queryByLabelText(/Looking in/)).not.toBeInTheDocument();
+  });
+});

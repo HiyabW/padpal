@@ -84,11 +84,12 @@
   background: transparent;
 }
 
-/* Fixed frame so every card’s hero + overlays land in the same box. */
+/* Fixed frame so every card’s hero + overlays land in the same box.
+   ~10% taller than 4/5 (4 / 5.5 ≈ +10% height). */
 .pp-user-card__hero-media {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 4 / 5.5;
   height: auto;
   overflow: hidden;
   border-radius: 0;
@@ -248,7 +249,8 @@
 }
 
 .pp-user-card__budget,
-.pp-user-card__move-in {
+.pp-user-card__move-in,
+.pp-user-card__city {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -259,6 +261,10 @@
   font-weight: var(--pp-font-semibold);
   line-height: 1;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+
+.pp-user-card__stats--city {
+  margin-top: -0.15rem;
 }
 
 .pp-user-card__budget-icon {
@@ -492,7 +498,7 @@
   width: 100%;
   margin: 0;
   /* Match hero (image 1) frame so photos 2/3 share the same height. */
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 4 / 5.5;
   overflow: hidden;
   border-radius: 0;
   background: #111;
