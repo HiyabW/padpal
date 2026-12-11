@@ -56,6 +56,23 @@ body,
   color: var(--pp-color-text-primary);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html,
+  body,
+  #root,
+  .feed,
+  .pp-feed-chrome__brand,
+  .pp-feed-chrome__icon-btn,
+  .pp-feed-chrome__progress,
+  .pp-feed-chrome__progress-fill,
+  .pp-bottom-nav,
+  .pp-bottom-nav__tab {
+    transition:
+      background-color var(--pp-motion-fade-duration) var(--pp-motion-fade-ease),
+      color var(--pp-motion-fade-duration) var(--pp-motion-fade-ease);
+  }
+}
+
 body {
   font-family: var(--theme-secondary-font-family) !important;
   height: var(--pp-viewport-height);
