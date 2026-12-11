@@ -33,6 +33,12 @@ describe('feedPreferenceHelpers', () => {
       'Los Angeles'
     );
     expect(
+      summarizePreference('move', {
+        expectedMoveOut: '2027-06-01T00:00:00.000Z',
+        moveInFlexibilityMonths: 2,
+      })
+    ).toMatch(/Jun 1, 2027.*±2 mo/);
+    expect(
       summarizePreference('age', { agePreferences: [{ min: 20, max: 28 }] })
     ).toBe('20–28');
   });

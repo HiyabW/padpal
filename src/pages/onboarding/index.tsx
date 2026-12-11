@@ -20,8 +20,10 @@ import {
 } from './steps';
 import BirthdayStep from './steps/BirthdayStep';
 import CityStep from './steps/CityStep';
+import { isFutureMoveInDate } from './steps/datePillHelpers';
 import GenderPrefsStep from './steps/GenderPrefsStep';
 import GenderStep from './steps/GenderStep';
+import MoveInStep from './steps/MoveInStep';
 import PhoneStep from './steps/PhoneStep';
 import PhoneVerifyStep from './steps/PhoneVerifyStep';
 import PhotosStep from './steps/PhotosStep';
@@ -44,6 +46,8 @@ const INITIAL_ANSWERS: OnboardingAnswers = {
   city: [],
   neighborhoodId: '',
   budget: { ...DEFAULT_BUDGET },
+  expectedMoveOut: null,
+  moveInFlexibilityMonths: 1,
   gender: '',
   genderPreferences: [],
   username: '',
@@ -175,6 +179,13 @@ function Onboarding() {
           answers.budget.min >= 0 &&
           answers.budget.max <= 10000 &&
           answers.budget.min <= answers.budget.max
+        );
+      case 'moveIn':
+        return (
+          Boolean(answers.expectedMoveOut) &&
+          isFutureMoveInDate(answers.expectedMoveOut as Date) &&
+          answers.moveInFlexibilityMonths >= 0 &&
+          answers.moveInFlexibilityMonths <= 12
         );
       case 'photos':
         return (
@@ -438,6 +449,19 @@ function Onboarding() {
           minLabel="Minimum rent"
           maxLabel="Maximum rent"
           suffix="$"
+        />
+      ) : null}
+
+      {step.kind === 'moveIn' ? (
+        <MoveInStep
+          value={answers.expectedMoveOut}
+          flexibilityMonths={answers.moveInFlexibilityMonths}
+          onChange={(expectedMoveOut) =>
+            setAnswers((prev) => ({ ...prev, expectedMoveOut }))
+          }
+          onFlexibilityChange={(moveInFlexibilityMonths) =>
+            setAnswers((prev) => ({ ...prev, moveInFlexibilityMonths }))
+          }
         />
       ) : null}
 

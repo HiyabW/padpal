@@ -7,6 +7,7 @@ export type OnboardingField =
   | 'agePreferences'
   | 'city'
   | 'budget'
+  | 'moveIn'
   | 'photos'
   | 'gender'
   | 'genderPreferences'
@@ -21,6 +22,10 @@ export type OnboardingAnswers = {
   city: string[];
   neighborhoodId: string;
   budget: SliderRangeAnswer;
+  /** Preferred move-in date (KAN-125). */
+  expectedMoveOut: Date | null;
+  /** ± months around preferred move-in (0–12). */
+  moveInFlexibilityMonths: number;
   gender: string;
   genderPreferences: string[];
   username: string;
@@ -43,6 +48,7 @@ export type OnboardingStepKind =
   | 'agePreferences'
   | 'city'
   | 'budget'
+  | 'moveIn'
   | 'photos'
   | 'gender'
   | 'genderPreferences'
@@ -65,6 +71,8 @@ export type SlimSurveyPayload = {
   city: string[];
   neighborhoodId?: string;
   budget: SliderRangeAnswer[];
+  expectedMoveOut: string;
+  moveInFlexibilityMonths: number;
   gender: string;
   genderPreferences: string[];
   username: string;

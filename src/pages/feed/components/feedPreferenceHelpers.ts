@@ -78,12 +78,18 @@ export function summarizePreference(
     const input = readMoveDateInput(user.expectedMoveOut);
     if (!input) return 'Not set';
     const date = new Date(`${input}T00:00:00.000Z`);
-    return date.toLocaleDateString('en-US', {
+    const dateLabel = date.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
       timeZone: 'UTC',
     });
+    const flexRaw = Number(user.moveInFlexibilityMonths);
+    const flex = Number.isFinite(flexRaw)
+      ? Math.min(12, Math.max(0, Math.round(flexRaw)))
+      : 0;
+    if (flex <= 0) return dateLabel;
+    return `${dateLabel} (±${flex} mo)`;
   }
 
   const range = readAgePreferences(user.agePreferences);

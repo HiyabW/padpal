@@ -15,6 +15,7 @@ export type FeedUser = {
   bio?: string;
   budget?: Array<{ max: number; min?: number }>;
   expectedMoveOut?: string;
+  moveInFlexibilityMonths?: number;
   cleanlinessPreferences?: string;
   smokerPreferences?: string;
   petPreferences?: string;

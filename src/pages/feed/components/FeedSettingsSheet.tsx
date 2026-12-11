@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
@@ -6,14 +6,19 @@ import { apiFetch } from '../../../api/client';
 import { useAuth } from '../../../context/AuthContext';
 import GenderPrefsStep from '../../onboarding/steps/GenderPrefsStep';
 import CityStep from '../../onboarding/steps/CityStep';
+import MoveInStep from '../../onboarding/steps/MoveInStep';
 import RangeStep from '../../onboarding/steps/RangeStep';
+import {
+  isFutureMoveInDate,
+  localDateToUtcPayload,
+  normalizeFlexibilityMonths,
+  utcPayloadToLocalDate,
+} from '../../onboarding/steps/datePillHelpers';
 import { DEFAULT_AGE_PREFS } from '../../onboarding/steps';
 import type { SliderRangeAnswer } from '../../../types/survey';
 import {
   type FeedPreferenceId,
-  moveDateToPayload,
   readAgePreferences,
-  readMoveDateInput,
   readStringList,
   summarizePreference,
 } from './feedPreferenceHelpers';
@@ -80,7 +85,8 @@ function FeedSettingsSheet({
   const [genderPreferences, setGenderPreferences] = useState<string[]>([]);
   const [city, setCity] = useState<string[]>([]);
   const [neighborhoodId, setNeighborhoodId] = useState('');
-  const [moveDate, setMoveDate] = useState('');
+  const [moveDate, setMoveDate] = useState<Date | null>(null);
+  const [moveFlexibility, setMoveFlexibility] = useState(1);
   const [agePreferences, setAgePreferences] = useState<SliderRangeAnswer>({
     ...DEFAULT_AGE_PREFS,
   });
@@ -120,15 +126,12 @@ function FeedSettingsSheet({
     setNeighborhoodId(
       typeof userRecord?.neighborhoodId === 'string' ? userRecord.neighborhoodId : ''
     );
-    setMoveDate(readMoveDateInput(userRecord?.expectedMoveOut));
+    setMoveDate(utcPayloadToLocalDate(userRecord?.expectedMoveOut));
+    setMoveFlexibility(
+      normalizeFlexibilityMonths(userRecord?.moveInFlexibilityMonths)
+    );
     setAgePreferences(readAgePreferences(userRecord?.agePreferences));
   }, [open, panel, userRecord]);
-
-  const minMoveDate = useMemo(() => {
-    const tomorrow = new Date();
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-    return tomorrow.toISOString().slice(0, 10);
-  }, []);
 
   if (!open) return null;
 
@@ -197,11 +200,14 @@ function FeedSettingsSheet({
         setError('Pick a move-in date.');
         return;
       }
-      if (moveDate < minMoveDate) {
+      if (!isFutureMoveInDate(moveDate)) {
         setError('Move-in date must be in the future.');
         return;
       }
-      void savePayload({ expectedMoveOut: moveDateToPayload(moveDate) });
+      void savePayload({
+        expectedMoveOut: localDateToUtcPayload(moveDate),
+        moveInFlexibilityMonths: normalizeFlexibilityMonths(moveFlexibility),
+      });
       return;
     }
 
@@ -344,16 +350,13 @@ function FeedSettingsSheet({
                 />
               ) : null}
               {panel === 'move' ? (
-                <label className="pp-feed-settings__dateField">
-                  <span className="pp-feed-settings__dateLabel">Date</span>
-                  <input
-                    type="date"
-                    className="pp-feed-settings__dateInput"
-                    min={minMoveDate}
-                    value={moveDate}
-                    onChange={(event) => setMoveDate(event.target.value)}
-                  />
-                </label>
+                <MoveInStep
+                  compact
+                  value={moveDate}
+                  flexibilityMonths={moveFlexibility}
+                  onChange={setMoveDate}
+                  onFlexibilityChange={setMoveFlexibility}
+                />
               ) : null}
               {panel === 'age' ? (
                 <RangeStep

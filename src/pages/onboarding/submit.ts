@@ -1,6 +1,11 @@
 import { apiFetch } from '../../api/client';
 import { checkUsernameAvailable } from '../../api/username';
 import { ageFromBirthday, MAX_ONBOARDING_PHOTOS, MIN_ONBOARDING_PHOTOS } from './steps';
+import {
+  isFutureMoveInDate,
+  localDateToUtcPayload,
+  normalizeFlexibilityMonths,
+} from './steps/datePillHelpers';
 import type { OnboardingAnswers, SlimSurveyPayload } from './types';
 
 export { checkUsernameAvailable };
@@ -8,6 +13,9 @@ export { checkUsernameAvailable };
 export function buildSlimSurveyPayload(answers: OnboardingAnswers): SlimSurveyPayload {
   if (!answers.age) {
     throw new Error('Birthday is required');
+  }
+  if (!answers.expectedMoveOut || !isFutureMoveInDate(answers.expectedMoveOut)) {
+    throw new Error('Move-in date is required');
   }
 
   const promptId = answers.funPromptId.trim();
@@ -28,6 +36,10 @@ export function buildSlimSurveyPayload(answers: OnboardingAnswers): SlimSurveyPa
     city: answers.city,
     ...(answers.neighborhoodId ? { neighborhoodId: answers.neighborhoodId } : {}),
     budget: [{ min: answers.budget.min, max: answers.budget.max }],
+    expectedMoveOut: localDateToUtcPayload(answers.expectedMoveOut),
+    moveInFlexibilityMonths: normalizeFlexibilityMonths(
+      answers.moveInFlexibilityMonths
+    ),
     gender: answers.gender,
     genderPreferences: answers.genderPreferences,
     username: answers.username.replace(/^@/, '').toLowerCase(),
