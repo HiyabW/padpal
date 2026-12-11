@@ -116,6 +116,11 @@
   background-color: var(--pp-color-bg-input-hover);
 }
 
+/* MapLibre ships dark (#333) +/- glyphs; invert so they read on dark input chrome. */
+.pp-neighborhood__map .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
 .pp-neighborhood__map .maplibregl-ctrl-attrib {
   background: transparent;
   color: var(--pp-color-text-muted);
