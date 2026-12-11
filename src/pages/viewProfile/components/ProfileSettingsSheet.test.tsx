@@ -16,11 +16,39 @@ jest.mock('../../onboarding/steps/CityStep', () => () => null);
 jest.mock('../../onboarding/steps/MoveInStep', () => () => null);
 jest.mock('./identity/IdentityVerifyFlow', () => () => null);
 
+jest.mock('../../../utils/uploadImage', () => ({
+  uploadProfileImage: jest.fn(),
+}));
+
+const uploadProfileImage = jest.requireMock('../../../utils/uploadImage')
+  .uploadProfileImage as jest.Mock;
+
+function asFileList(files: File[]): FileList {
+  const list = {
+    length: files.length,
+    item: (index: number) => files[index] ?? null,
+    [Symbol.iterator]: function* iterator() {
+      for (const file of files) yield file;
+    },
+  } as FileList;
+  files.forEach((file, index) => {
+    Object.defineProperty(list, index, {
+      value: file,
+      enumerable: true,
+    });
+  });
+  return list;
+};
+
 const apiFetchMock = apiFetch as jest.Mock;
 
 describe('profile match preferences', () => {
   beforeEach(() => {
     apiFetchMock.mockReset();
+    uploadProfileImage.mockReset();
+    uploadProfileImage.mockImplementation(async (file: File) => {
+      return `https://cdn.example/${file.name}`;
+    });
     jest
       .spyOn(window, 'requestAnimationFrame')
       .mockImplementation((cb: FrameRequestCallback) =>
@@ -468,4 +496,80 @@ describe('profile match preferences', () => {
       'Roommate mood · 1 pin'
     );
   });
+
+  test('uploads multiple selected photos up to three', async () => {
+    apiFetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ images: [] }),
+    });
+
+    const { container } = render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        initialPanel="photos"
+        onClose={() => undefined}
+        user={{ email: 'heyabw@gmail.com' }}
+        images={[]}
+      />
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText(/No photos yet/i)).toBeTruthy()
+    );
+
+    const input = container.querySelector(
+      'input.pp-profile-settings__photo-file-input'
+    ) as HTMLInputElement;
+    expect(input).toBeTruthy();
+    expect(input.multiple).toBe(true);
+
+    fireEvent.change(input, {
+      target: {
+        files: asFileList([
+          new File(['a'], 'a.jpg', { type: 'image/jpeg' }),
+          new File(['b'], 'b.jpg', { type: 'image/jpeg' }),
+          new File(['c'], 'c.jpg', { type: 'image/jpeg' }),
+          new File(['d'], 'd.jpg', { type: 'image/jpeg' }),
+        ]),
+      },
+    });
+
+    await waitFor(() => {
+      expect(uploadProfileImage).toHaveBeenCalledTimes(3);
+    });
+    await waitFor(() => {
+      expect(screen.getByAltText('Profile photo 1')).toBeTruthy();
+      expect(screen.getByAltText('Profile photo 2')).toBeTruthy();
+      expect(screen.getByAltText('Profile photo 3')).toBeTruthy();
+    });
+    expect(screen.getByText(/Limit 3 photos/i)).toBeTruthy();
+  });
+
+  test('add control labels remaining multi-select capacity', async () => {
+    apiFetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        images: [{ image: 'https://cdn.example/existing.jpg', order: 0 }],
+      }),
+    });
+
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        initialPanel="photos"
+        onClose={() => undefined}
+        user={{ email: 'heyabw@gmail.com' }}
+        images={[
+          { image: 'https://cdn.example/existing.jpg', order: 0 },
+        ]}
+      />
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Add photos/i })).toBeTruthy()
+    );
+  });
+
 });

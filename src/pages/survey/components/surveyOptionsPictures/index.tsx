@@ -1,7 +1,7 @@
 import React from "react";
 import "./styles.css";
 import Grid from "@mui/material/Grid2";
-import styled from "@mui/material/styles/styled";
+import { styled } from "@mui/material/styles";
 import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
 import IconButton from "@mui/material/IconButton";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -9,6 +9,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { deleteProfileImage, uploadProfileImage } from "../../../../utils/uploadImage";
 import type { SurveyAnswerValue } from "../../../../types/survey";
 import type { SurveyQuestionControlProps } from "../../../../types/surveyComponents";
+import { planSurveyUploads } from "./surveyPictureSlots";
 
 const EMPTY_SLOTS: Array<string | null> = [null, null, null];
 
@@ -30,7 +31,7 @@ const SurveyOptionsPictures = ({
   currSelectedAnswer,
   setCurrSelectedAnswer,
 }: SurveyQuestionControlProps) => {
-  const [uploadingSlot, setUploadingSlot] = React.useState<number | null>(null);
+  const [uploadingSlots, setUploadingSlots] = React.useState<number[]>([]);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
   const slots = normalizeSlots(currSelectedAnswer);
 
@@ -72,8 +73,9 @@ const SurveyOptionsPictures = ({
     e: React.ChangeEvent<HTMLInputElement>,
     imageNumber: number
   ) => {
-    const file = e.target.files?.[0];
-    if (!file) {
+    const selected = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!selected.length) {
       return;
     }
 
@@ -82,31 +84,39 @@ const SurveyOptionsPictures = ({
     }
     e.target.classList.add("selected");
 
+    const currentSlots = normalizeSlots(currSelectedAnswer);
+    const targetIndices = planSurveyUploads(
+      currentSlots,
+      imageNumber - 1,
+      selected.length
+    );
+
+    if (!targetIndices.length) {
+      return;
+    }
+
+    const files = selected.slice(0, targetIndices.length);
     setUploadError(null);
-    setUploadingSlot(imageNumber);
+    setUploadingSlots(targetIndices.map((index) => index + 1));
 
-    const previousUrl = getImageForSlot(imageNumber);
-
+    const nextSlots = [...currentSlots];
     try {
-      const imageUrl = await uploadProfileImage(file);
-      const updatedSlots = normalizeSlots(currSelectedAnswer);
-      updatedSlots[imageNumber - 1] = imageUrl;
-      setCurrSelectedAnswer(updatedSlots);
-
-      if (previousUrl && previousUrl !== imageUrl) {
-        await deleteProfileImage(previousUrl);
+      for (let i = 0; i < files.length; i += 1) {
+        const slotIndex = targetIndices[i];
+        const imageUrl = await uploadProfileImage(files[i]);
+        nextSlots[slotIndex] = imageUrl;
+        setCurrSelectedAnswer([...nextSlots]);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to upload image";
       setUploadError(message);
     } finally {
-      setUploadingSlot(null);
-      e.target.value = "";
+      setUploadingSlots([]);
     }
   };
 
   const renderSlot = (imageNumber: number, imageValue: string | null) => {
-    const isUploading = uploadingSlot === imageNumber;
+    const isUploading = uploadingSlots.includes(imageNumber);
 
     return (
       <Grid
@@ -131,6 +141,7 @@ const SurveyOptionsPictures = ({
             <VisuallyHiddenInput
               type="file"
               accept="image/*,.heic,.heif,image/heic,image/heif"
+              multiple
               onChange={(e) => updateAnswer(e, imageNumber)}
               className="picturesSurvey"
             />

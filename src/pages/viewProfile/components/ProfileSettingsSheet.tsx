@@ -71,7 +71,7 @@ import ChatListSearch from '../../chat/components/chatListSearch';
 import IdentityVerifyFlow from './identity/IdentityVerifyFlow';
 import './ProfileSettingsSheet.css';
 
-const MAX_PROFILE_PHOTOS = 6;
+const MAX_PROFILE_PHOTOS = 3;
 /** Keep in sync with `--pp-motion-sheet-duration` (0.34s). */
 const SHEET_MOTION_MS = 340;
 
@@ -548,6 +548,7 @@ function ProfileSettingsSheet({
   const [settingsQuery, setSettingsQuery] = useState('');
   const [settingsMotion, setSettingsMotion] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const photosLoadGenRef = useRef(0);
   const editorBackTimerRef = useRef<number | null>(null);
   const enterFrameRef = useRef<number | null>(null);
   const wasOpenRef = useRef(false);
@@ -615,6 +616,10 @@ function ProfileSettingsSheet({
         setMenuInstant(coverImmediately);
         setMenuEntered(coverImmediately);
         setPushed(coverImmediately && startPanel !== 'menu');
+        if (startPanel === 'photos') {
+          setPhotos(toEditablePhotos(images, user?.email));
+          void loadPhotos();
+        }
         if (!coverImmediately) {
           scheduleEntered(() => {
             setMenuEntered(true);
@@ -779,6 +784,7 @@ function ProfileSettingsSheet({
   }
 
   async function loadPhotos() {
+    const loadGen = ++photosLoadGenRef.current;
     setPhotosLoading(true);
     try {
       const response = await apiFetch('/feed/getUser', {
@@ -791,14 +797,18 @@ function ProfileSettingsSheet({
           data.message || data.error || 'Could not load photos.'
         );
       }
+      if (loadGen !== photosLoadGenRef.current) return;
       setPhotos(toEditablePhotos(data?.images, user?.email));
     } catch (err) {
+      if (loadGen !== photosLoadGenRef.current) return;
       setStatus({
         type: 'error',
         message: apiErrorMessage(err, 'Could not load photos.'),
       });
     } finally {
-      setPhotosLoading(false);
+      if (loadGen === photosLoadGenRef.current) {
+        setPhotosLoading(false);
+      }
     }
   }
 
@@ -1191,10 +1201,12 @@ function ProfileSettingsSheet({
   };
 
   async function handleAddPhoto(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const selected = Array.from(event.target.files ?? []);
     event.target.value = '';
-    if (!file) return;
-    if (photos.length >= MAX_PROFILE_PHOTOS) {
+    if (!selected.length) return;
+
+    const remaining = MAX_PROFILE_PHOTOS - photos.length;
+    if (remaining <= 0) {
       setStatus({
         type: 'error',
         message: `You can upload up to ${MAX_PROFILE_PHOTOS} photos.`,
@@ -1202,19 +1214,35 @@ function ProfileSettingsSheet({
       return;
     }
 
+    const files = selected.slice(0, remaining);
+    photosLoadGenRef.current += 1;
     setUploadingPhoto(true);
     setStatus(null);
+    const uploaded: EditablePhoto[] = [];
     try {
-      const imageUrl = await uploadProfileImage(file);
-      setPhotos((prev) => [
-        ...prev,
-        {
-          _id: `pending-${Date.now()}`,
+      for (const file of files) {
+        const imageUrl = await uploadProfileImage(file);
+        uploaded.push({
+          _id: `pending-${Date.now()}-${uploaded.length}`,
           image: imageUrl,
-          order: prev.length,
-        },
-      ]);
+          order: photos.length + uploaded.length,
+        });
+      }
+      setPhotos((prev) =>
+        [...prev, ...uploaded].slice(0, MAX_PROFILE_PHOTOS)
+      );
+      if (selected.length > files.length) {
+        setStatus({
+          type: 'success',
+          message: `Added ${files.length} of ${selected.length} — limit is ${MAX_PROFILE_PHOTOS} photos.`,
+        });
+      }
     } catch (err) {
+      if (uploaded.length) {
+        setPhotos((prev) =>
+          [...prev, ...uploaded].slice(0, MAX_PROFILE_PHOTOS)
+        );
+      }
       setStatus({
         type: 'error',
         message: apiErrorMessage(err, 'Could not upload photo.'),
@@ -1845,8 +1873,9 @@ function ProfileSettingsSheet({
         {panel === 'photos' ? (
           <form className="pp-profile-settings__panel" onSubmit={submitPhotos}>
             <p className="pp-profile-settings__hint">
-              Add, remove, or reorder photos. The first photo is your chat
-              profile picture and leads the feed carousel.
+              Add, remove, or reorder up to {MAX_PROFILE_PHOTOS} photos —
+              select several at once. The first photo is your chat profile
+              picture and leads the feed carousel.
             </p>
             {photosLoading && !photos.length ? (
               <ul
@@ -1921,6 +1950,7 @@ function ProfileSettingsSheet({
               ref={photoInputRef}
               type="file"
               accept="image/*,.heic,.heif,image/heic,image/heif"
+              multiple
               className="pp-profile-settings__photo-file-input"
               onChange={handleAddPhoto}
             />
@@ -1945,7 +1975,9 @@ function ProfileSettingsSheet({
                   ? 'Uploading…'
                   : photos.length >= MAX_PROFILE_PHOTOS
                     ? `Limit ${MAX_PROFILE_PHOTOS} photos`
-                    : 'Add photo'}
+                    : MAX_PROFILE_PHOTOS - photos.length > 1
+                      ? 'Add photos'
+                      : 'Add photo'}
               </span>
             </button>
             {status ? (
