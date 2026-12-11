@@ -1,11 +1,15 @@
 .ChatRoomDiv {
   height: 100%;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 
   .ChatRoomHeader {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-shrink: 0;
   }
 
   img {
@@ -24,10 +28,15 @@
 
   .messages {
     width: 100%;
-    height: 70%;
+    flex: 1;
+    min-height: 0;
     display: flex;
-    flex-direction: column-reverse;
-    overflow: scroll;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    scroll-behavior: auto;
 
     .message {
       background-color: var(--theme-dark-background-color-2);
@@ -40,15 +49,15 @@
       max-width: 70%;
       padding-left: 1.2rem;
       padding-right: 1.2rem;
-      order: 2;
+      animation: chatMessageIn 180ms ease-out;
 
       p {
-        margin-bottom: 0!important;
+        margin-bottom: 0 !important;
       }
     }
 
     .isEmpty {
-      min-height:47px;
+      min-height: 47px;
     }
 
     .outgoing {
@@ -57,38 +66,51 @@
     }
 
     .date {
-      order: 2;
       margin-top: 1rem;
       margin-bottom: 1rem;
       text-align: center;
       color: #65788d;
     }
+  }
 
-    .messageInputBox {
-      width: 60%;
-      position: fixed;
-      bottom: 2.3rem;
+  .messageInputBox {
+    width: 100%;
+    flex-shrink: 0;
+    padding-top: 0.75rem;
+    /* Keep the last bubble clear of the composer + mobile bottom nav. */
+    padding-bottom: 0.75rem;
 
-      .messageInput {
-        color: var(--theme-dark-mode-primary-text) !important;
-        width: 100%;
-      }
+    .messageInput {
+      color: var(--theme-dark-mode-primary-text) !important;
+      width: 100%;
     }
   }
-  @media screen and (max-width: 768px) {
+}
+
+@keyframes chatMessageIn {
+  from {
+    opacity: 0.35;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .ChatRoomDiv {
     h1 {
       font-size: var(--text-lg);
     }
+
     img {
       width: 4rem;
       height: 4rem;
     }
-    .messageInputBox {
-      width: 85%!important;
-      bottom: 1rem!important;
-    }
-    .message {
 
+    .messageInputBox {
+      padding-bottom: calc(var(--nav-height) + 1rem);
     }
   }
 }
