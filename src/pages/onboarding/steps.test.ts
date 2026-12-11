@@ -63,10 +63,9 @@ describe('slim onboarding steps (KAN-11 / KAN-67 / KAN-123 / KAN-125)', () => {
       phoneVerified: true,
       verifiedPhone: '6619772543',
       photoUrls: ['https://cdn.example.com/a.jpg'],
-      funPromptAnswer: 'quiet mornings and shared playlists',
-      funPromptId: 'home-vibe',
-      funPromptEmoji: '🏠',
-      funPromptLabel: 'The vibe I want at home is...',
+      funPromptAnswers: {
+        'home-vibe': 'quiet mornings and shared playlists',
+      },
     };
 
     expect(buildSlimSurveyPayload(answers)).toEqual({
@@ -89,5 +88,79 @@ describe('slim onboarding steps (KAN-11 / KAN-67 / KAN-123 / KAN-125)', () => {
         },
       ],
     });
+  });
+
+  test('includes up to three fun prompt answers in the slim survey payload', () => {
+    const answers: OnboardingAnswers = {
+      age: new Date(2000, 3, 9),
+      agePreferences: { min: 21, max: 30 },
+      city: ['Los Angeles, California'],
+      neighborhoodId: '',
+      budget: { min: 1000, max: 2200 },
+      expectedMoveOut: new Date(2027, 5, 1),
+      moveInFlexibilityMonths: 2,
+      gender: 'Woman',
+      genderPreferences: ['Women'],
+      username: 'ada',
+      phone: '6619772543',
+      phoneCode: '',
+      phoneVerified: true,
+      verifiedPhone: '6619772543',
+      photoUrls: ['https://cdn.example.com/a.jpg'],
+      funPromptAnswers: {
+        'hear-me-out': 'pineapple on pizza',
+        'home-vibe': 'quiet mornings',
+        'green-flag': 'does the dishes',
+      },
+    };
+
+    expect(buildSlimSurveyPayload(answers).prompts).toEqual([
+      {
+        id: 'hear-me-out',
+        emoji: '🌶️',
+        prompt: 'My biggest hear me out...',
+        answer: 'pineapple on pizza',
+      },
+      {
+        id: 'home-vibe',
+        emoji: '🏠',
+        prompt: 'The vibe I want at home is...',
+        answer: 'quiet mornings',
+      },
+      {
+        id: 'green-flag',
+        emoji: '✨',
+        prompt: 'A green flag in a roommate is...',
+        answer: 'does the dishes',
+      },
+    ]);
+  });
+
+  test('rejects more than three fun prompt answers', () => {
+    const answers: OnboardingAnswers = {
+      age: new Date(2000, 3, 9),
+      agePreferences: { min: 21, max: 30 },
+      city: ['Los Angeles, California'],
+      neighborhoodId: '',
+      budget: { min: 1000, max: 2200 },
+      expectedMoveOut: new Date(2027, 5, 1),
+      moveInFlexibilityMonths: 2,
+      gender: 'Woman',
+      genderPreferences: ['Women'],
+      username: 'ada',
+      phone: '6619772543',
+      phoneCode: '',
+      phoneVerified: true,
+      verifiedPhone: '6619772543',
+      photoUrls: ['https://cdn.example.com/a.jpg'],
+      funPromptAnswers: {
+        'hear-me-out': 'a',
+        'home-vibe': 'b',
+        'green-flag': 'c',
+        'always-share': 'd',
+      },
+    };
+
+    expect(() => buildSlimSurveyPayload(answers)).toThrow(/up to 3/i);
   });
 });

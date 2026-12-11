@@ -29,7 +29,10 @@ import { applyTheme, readStoredTheme, THEME_EVENT } from '../../../themeMode';
 import { apiFetch, ApiError } from '../../../api/client';
 import {
   FALLBACK_PROMPT_CATALOG,
+  MAX_PROMPT_ANSWERS,
+  MIN_PROMPT_ANSWERS,
   buildPromptAnswersPayload,
+  countAnsweredPrompts,
   fetchPromptCatalog,
   type PromptCatalogEntry,
 } from '../../../api/prompts';
@@ -1067,14 +1070,27 @@ function ProfileSettingsSheet({
 
   async function submitPrompts(event: React.FormEvent) {
     event.preventDefault();
-    const prompts = buildPromptAnswersPayload(promptCatalog, promptAnswers);
-    if (prompts.length < 1) {
+    const answered = countAnsweredPrompts(promptAnswers);
+    if (answered < MIN_PROMPT_ANSWERS) {
       setStatus({
         type: 'error',
         message: 'Answer at least one fun question.',
       });
       return;
     }
+    if (answered > MAX_PROMPT_ANSWERS) {
+      setStatus({
+        type: 'error',
+        message: `You can answer up to ${MAX_PROMPT_ANSWERS} fun questions.`,
+      });
+      return;
+    }
+
+    const prompts = buildPromptAnswersPayload(
+      promptCatalog,
+      promptAnswers,
+      MAX_PROMPT_ANSWERS
+    );
 
     setBusy(true);
     setStatus(null);
@@ -1979,8 +1995,8 @@ function ProfileSettingsSheet({
         {panel === 'prompts' ? (
           <form className="pp-profile-settings__panel" onSubmit={submitPrompts}>
             <p className="pp-profile-settings__hint">
-              Answer at least one prepicked funny question for your feed card.
-              Leave others blank to hide them.
+              Answer at least one prepicked funny question for your feed card —
+              up to {MAX_PROMPT_ANSWERS}. Leave others blank to hide them.
             </p>
             {catalogLoading && !promptCatalog.length ? (
               <div
@@ -2001,26 +2017,56 @@ function ProfileSettingsSheet({
                 ))}
               </div>
             ) : null}
-            {promptCatalog.map((entry) => (
-              <label key={entry.id} className="pp-profile-settings__field">
-                <span>
-                  {entry.emoji ? `${entry.emoji} ` : ''}
-                  {entry.prompt}
-                </span>
-                <textarea
-                  value={promptAnswers[entry.id] || ''}
-                  rows={3}
-                  maxLength={280}
-                  placeholder="Your answer"
-                  onChange={(e) =>
-                    setPromptAnswers((prev) => ({
-                      ...prev,
-                      [entry.id]: e.target.value,
-                    }))
-                  }
-                />
-              </label>
-            ))}
+            {promptCatalog.map((entry) => {
+              const value = promptAnswers[entry.id] || '';
+              const hasAnswer = Boolean(value.trim());
+              const lockedOut =
+                !hasAnswer &&
+                countAnsweredPrompts(promptAnswers) >= MAX_PROMPT_ANSWERS;
+              return (
+                <label
+                  key={entry.id}
+                  className={`pp-profile-settings__field${
+                    lockedOut ? ' pp-profile-settings__field--disabled' : ''
+                  }`}
+                >
+                  <span>
+                    {entry.emoji ? `${entry.emoji} ` : ''}
+                    {entry.prompt}
+                  </span>
+                  <textarea
+                    value={value}
+                    rows={3}
+                    maxLength={280}
+                    placeholder={
+                      lockedOut
+                        ? `Limit ${MAX_PROMPT_ANSWERS} answers — clear one to edit`
+                        : 'Your answer'
+                    }
+                    disabled={lockedOut}
+                    onChange={(e) => {
+                      const nextValue = e.target.value;
+                      setPromptAnswers((prev) => {
+                        const alreadyAnswered = Boolean(
+                          String(prev[entry.id] || '').trim()
+                        );
+                        if (
+                          !alreadyAnswered &&
+                          nextValue.trim() &&
+                          countAnsweredPrompts(prev) >= MAX_PROMPT_ANSWERS
+                        ) {
+                          return prev;
+                        }
+                        return {
+                          ...prev,
+                          [entry.id]: nextValue,
+                        };
+                      });
+                    }}
+                  />
+                </label>
+              );
+            })}
             {status ? (
               <p
                 className={`pp-profile-settings__status pp-profile-settings__status--${status.type}`}

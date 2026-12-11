@@ -1,7 +1,9 @@
 import {
   FALLBACK_PROMPT_CATALOG,
+  MAX_PROMPT_ANSWERS,
   REQUIRED_SIGNUP_PROMPT_ID,
   buildPromptAnswersPayload,
+  countAnsweredPrompts,
   getRequiredCatalogEntry,
 } from './prompts';
 
@@ -37,5 +39,21 @@ describe('prompt catalog helpers (KAN-67 / KAN-123)', () => {
         answer: 'does the dishes',
       },
     ]);
+  });
+
+  test('caps answered prompts at three and counts non-blank answers', () => {
+    const answers = {
+      'hear-me-out': 'a',
+      'home-vibe': 'b',
+      'green-flag': 'c',
+      'always-share': 'd',
+      'sunday-ritual': '',
+    };
+
+    expect(countAnsweredPrompts(answers)).toBe(4);
+    expect(MAX_PROMPT_ANSWERS).toBe(3);
+    expect(buildPromptAnswersPayload(FALLBACK_PROMPT_CATALOG, answers)).toHaveLength(
+      3
+    );
   });
 });

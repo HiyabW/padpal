@@ -14,6 +14,18 @@ const catalog = [
     prompt: 'The vibe I want at home is...',
     required: false,
   },
+  {
+    id: 'green-flag',
+    emoji: '✨',
+    prompt: 'A green flag in a roommate is...',
+    required: false,
+  },
+  {
+    id: 'always-share',
+    emoji: '🍜',
+    prompt: 'I will always share...',
+    required: false,
+  },
 ];
 
 describe('PromptStep', () => {
@@ -21,9 +33,7 @@ describe('PromptStep', () => {
     render(
       <PromptStep
         catalog={catalog}
-        selectedId=""
-        value=""
-        onSelect={jest.fn()}
+        answers={{}}
         onChange={jest.fn()}
       />
     );
@@ -35,14 +45,11 @@ describe('PromptStep', () => {
   });
 
   test('submit commits the answer and closes the sheet', () => {
-    const onSelect = jest.fn();
     const onChange = jest.fn();
     render(
       <PromptStep
         catalog={catalog}
-        selectedId=""
-        value=""
-        onSelect={onSelect}
+        answers={{}}
         onChange={onChange}
       />
     );
@@ -53,20 +60,18 @@ describe('PromptStep', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
 
-    expect(onSelect).toHaveBeenCalledWith(catalog[1]);
-    expect(onChange).toHaveBeenCalledWith('quiet mornings');
+    expect(onChange).toHaveBeenCalledWith({
+      'home-vibe': 'quiet mornings',
+    });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   test('back closes the sheet without submitting', () => {
-    const onSelect = jest.fn();
     const onChange = jest.fn();
     render(
       <PromptStep
         catalog={catalog}
-        selectedId=""
-        value=""
-        onSelect={onSelect}
+        answers={{}}
         onChange={onChange}
       />
     );
@@ -77,8 +82,33 @@ describe('PromptStep', () => {
     });
     fireEvent.click(screen.getByLabelText('Back to questions'));
 
-    expect(onSelect).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('allows answering up to three questions and locks the rest', () => {
+    const onChange = jest.fn();
+    const answers = {
+      'hear-me-out': 'pineapple',
+      'home-vibe': 'cozy',
+      'green-flag': 'dishes',
+    };
+
+    render(
+      <PromptStep catalog={catalog} answers={answers} onChange={onChange} />
+    );
+
+    expect(
+      screen.getByRole('option', { name: /i will always share/i })
+    ).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('option', { name: /hear me out/i }));
+    expect(screen.getByDisplayValue('pineapple')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear answer' }));
+
+    expect(onChange).toHaveBeenCalledWith({
+      'home-vibe': 'cozy',
+      'green-flag': 'dishes',
+    });
   });
 });
