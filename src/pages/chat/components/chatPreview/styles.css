@@ -1,10 +1,16 @@
 .ChatPreview {
-  display: flex;
+  /* Reserved left gutter for the unread dot so avatars/dates never shift. */
+  --pp-chat-unread-col: 0.75rem;
+  display: grid;
+  grid-template-columns: var(--pp-chat-unread-col) 4.25rem minmax(0, 1fr);
   align-items: center;
-  gap: var(--pp-space-4);
+  column-gap: 0;
   width: 100%;
   min-height: 5.25rem;
-  padding: var(--pp-space-2) var(--pp-space-5);
+  /* Keep avatar left edge at --pp-space-5 (same as before the unread column). */
+  padding: var(--pp-space-2)
+    var(--pp-space-5) var(--pp-space-2)
+    calc(var(--pp-space-5) - var(--pp-chat-unread-col));
   border: 0;
   background: transparent;
   text-align: left;
@@ -13,10 +19,28 @@
   font: inherit;
 }
 
+.ChatPreview__unread {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--pp-chat-unread-col);
+  height: 100%;
+  min-height: 0.55rem;
+}
+
+.ChatPreview__unreadDot {
+  flex-shrink: 0;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: var(--pp-radius-full);
+  background: var(--pp-color-accent);
+}
+
 .ChatPreview__avatar {
   flex-shrink: 0;
   width: 4.25rem;
   height: 4.25rem;
+  margin-right: var(--pp-space-4);
   border-radius: var(--pp-radius-full);
   object-fit: cover;
   background: var(--pp-color-bg-elevated);
@@ -24,7 +48,6 @@
 
 .ChatPreview__body {
   min-width: 0;
-  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -77,14 +100,6 @@
   line-height: var(--pp-leading-normal);
 }
 
-.ChatPreview__unreadDot {
-  flex-shrink: 0;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: var(--pp-radius-full);
-  background: var(--pp-color-accent);
-}
-
 .ChatPreview:hover,
 .ChatPreview:focus-visible {
   background: var(--pp-color-bg-elevated);
@@ -93,7 +108,7 @@
 
 @media screen and (min-width: 769px) {
   .ChatPreview {
-    padding-left: var(--pp-space-6);
+    padding-left: calc(var(--pp-space-6) - var(--pp-chat-unread-col));
     padding-right: var(--pp-space-6);
   }
 }

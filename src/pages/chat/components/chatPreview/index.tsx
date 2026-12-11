@@ -42,6 +42,9 @@ const ChatPreview = ({
           : user?.name || 'Open chat'
       }
     >
+      <span className="ChatPreview__unread" aria-hidden="true">
+        {showUnread ? <span className="ChatPreview__unreadDot" /> : null}
+      </span>
       <img
         className="ChatPreview__avatar"
         src={user?.pfp}
@@ -58,9 +61,6 @@ const ChatPreview = ({
           {preview ? preview : 'Start new chat!'}
         </span>
       </span>
-      {showUnread ? (
-        <span className="ChatPreview__unreadDot" aria-hidden="true" />
-      ) : null}
     </button>
   );
 };
