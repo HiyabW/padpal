@@ -1,7 +1,7 @@
 import React, { memo, type CSSProperties } from 'react';
 import './GlassBubble.css';
 
-/** Diameter as % of parent width — same as landing page FeatureGlassBubble. */
+/** Diameter as % of parent width — same sizing tokens as the prior glass bubble. */
 const SIZE_PERCENT = {
   sm: 9.6,
   md: 13.2,
@@ -43,8 +43,8 @@ export type GlassBubbleProps = {
 };
 
 /**
- * Port of padpal-landing-page FeatureGlassBubble.tsx.
- * Two <img> layers (fill + inner) — fill powers the color-reactive glass rim via backdrop-filter.
+ * Flat circular avatar with a soft outer aura and specular shine highlights.
+ * Keeps the prior GlassBubble sizing/float API for MatchOverlay.
  */
 const GlassBubble = memo(function GlassBubble({
   size = 'lg',
@@ -70,15 +70,7 @@ const GlassBubble = memo(function GlassBubble({
           ['--bubble-ty' as string]: anchorY,
         }}
       >
-        <div className="feature-glass-bubble__fill">
-          <BubblePhoto src={imageSrc} className="feature-glass-bubble__photo" />
-        </div>
-        <span className="feature-glass-bubble__lens" />
-        <div className="feature-glass-bubble__inner">
-          <BubblePhoto src={imageSrc} className="feature-glass-bubble__photo" />
-          <span className="feature-glass-bubble__frost" />
-        </div>
-        <span className="feature-glass-bubble__depth" />
+        <BubblePhoto src={imageSrc} className="feature-glass-bubble__photo" />
         <span className="feature-glass-bubble__shine" />
       </div>
     </div>

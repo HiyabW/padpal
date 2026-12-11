@@ -1,9 +1,6 @@
 /*
- * Liquid-glass avatar bubble — thin rim, photo-tinted ring, sharp center.
- * Exact copy from padpal-landing-page/src/app/globals.css (FeatureGlassBubble.tsx).
- * Rim uses a masked backdrop layer over a full-bleed photo for color reflection.
- * Float animation lives on a wrapper so translateY stays GPU-smooth without
- * applying transform to the backdrop-filter layers inside the bubble.
+ * Flat circular avatar — soft outer aura + specular shine (no glass rim).
+ * Float animation lives on a wrapper so translateY stays GPU-smooth.
  * Match-overlay layout overrides live in MatchOverlay.css.
  */
 
@@ -13,6 +10,7 @@
   cursor: pointer;
   animation: feature-bubble-float-a 4s ease-in-out infinite;
   will-change: transform;
+  /* Soft white shine aura around the circle */
   filter:
     drop-shadow(0 0 26px rgba(255, 255, 255, 0.3))
     drop-shadow(0 8px 24px rgba(0, 0, 0, 0.36));
@@ -61,8 +59,6 @@
 }
 
 .feature-glass-bubble {
-  --bubble-rim: 8%;
-  --bubble-inner-edge: 40%;
   --bubble-tx: 0;
   --bubble-ty: 0;
   position: relative;
@@ -117,142 +113,14 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: none !important;
-}
-
-/* Blurred/color source for the glass ring */
-.feature-glass-bubble__fill {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
   border-radius: 50%;
 }
 
-.feature-glass-bubble__fill .feature-glass-bubble__photo {
-  transform: scale(1.2);
-}
-
-/* Glass rim: refracted color + soft edge glow */
-.feature-glass-bubble__lens {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: 50%;
-  pointer-events: none;
-  -webkit-backdrop-filter: blur(14px) saturate(2) brightness(1.1);
-  backdrop-filter: blur(14px) saturate(2) brightness(1.1);
-  background: radial-gradient(
-    circle at 50% 50%,
-    transparent var(--bubble-inner-edge),
-    rgba(255, 255, 255, 0.04) calc(var(--bubble-inner-edge) + 6%),
-    transparent 54%
-  );
-  -webkit-mask-image: radial-gradient(
-    circle at 50% 50%,
-    transparent 0,
-    transparent var(--bubble-inner-edge),
-    #000 calc(var(--bubble-inner-edge) + 1%)
-  );
-  mask-image: radial-gradient(
-    circle at 50% 50%,
-    transparent 0,
-    transparent var(--bubble-inner-edge),
-    #000 calc(var(--bubble-inner-edge) + 1%)
-  );
-}
-
-.feature-glass-bubble__inner {
-  position: absolute;
-  inset: var(--bubble-rim);
-  z-index: 2;
-  overflow: hidden;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.15);
-}
-
-.feature-glass-bubble__inner .feature-glass-bubble__photo {
-  transform: scale(1.2);
-}
-
-/* Subtle dome haze — keeps the portrait readable under glass */
-.feature-glass-bubble__frost {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: 50%;
-  pointer-events: none;
-  -webkit-backdrop-filter: saturate(1.12) brightness(1.04);
-  backdrop-filter: saturate(1.12) brightness(1.04);
-  background: radial-gradient(
-    circle at 50% 44%,
-    transparent 18%,
-    rgba(255, 255, 255, 0.05) 58%,
-    rgba(255, 255, 255, 0.14) 88%,
-    rgba(255, 255, 255, 0.18) 100%
-  );
-}
-
-/*
- * Volume: rim bevel + bottom shadow — masked to the glass ring only (same annulus as
- * __lens). Portrait dome vignette lives on __inner::after so it never paints a dark
- * band over the photo edge.
- */
-.feature-glass-bubble__depth {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  border-radius: 50%;
-  pointer-events: none;
-  -webkit-mask-image: radial-gradient(
-    circle at 50% 50%,
-    transparent 0,
-    transparent var(--bubble-inner-edge),
-    #000 calc(var(--bubble-inner-edge) + 1%)
-  );
-  mask-image: radial-gradient(
-    circle at 50% 50%,
-    transparent 0,
-    transparent var(--bubble-inner-edge),
-    #000 calc(var(--bubble-inner-edge) + 1%)
-  );
-  background:
-    radial-gradient(
-      circle at 50% 50%,
-      transparent 58%,
-      rgba(0, 0, 0, 0.22) 66%,
-      rgba(0, 0, 0, 0.1) 72%,
-      transparent 80%
-    ),
-    radial-gradient(
-      ellipse 90% 70% at 50% 115%,
-      rgba(0, 0, 0, 0.28) 0%,
-      rgba(0, 0, 0, 0.08) 35%,
-      transparent 62%
-    );
-}
-
-/* Soft dome curve on portrait — inside __inner only, fades out before photo edge */
-.feature-glass-bubble__inner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: 50%;
-  pointer-events: none;
-  background: radial-gradient(
-    circle at 50% 48%,
-    transparent 38%,
-    rgba(0, 0, 0, 0.06) 72%,
-    transparent 92%
-  );
-}
-
-/* Specular shine — soft radial glints (no conic streaks) */
+/* Specular shine — soft radial glints over the flat circle */
 .feature-glass-bubble__shine {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 1;
   border-radius: 50%;
   pointer-events: none;
   background:
@@ -296,12 +164,5 @@
       rgba(255, 255, 255, 0.22) 0%,
       rgba(255, 255, 255, 0.06) 35%,
       transparent 62%
-    ),
-    radial-gradient(
-      circle at 50% 50%,
-      transparent 90%,
-      rgba(255, 255, 255, 0.7) 94%,
-      rgba(255, 255, 255, 0.25) 97%,
-      transparent 100%
     );
 }

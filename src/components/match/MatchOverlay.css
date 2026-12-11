@@ -72,8 +72,8 @@
 }
 
 /*
- * Match context: flex layout — override landing page position:absolute.
- * Fixed square size so rim % matches landing page proportions.
+ * Match context: flex layout — override absolute positioning from the
+ * shared circle component. Fixed square size keeps both avatars aligned.
  */
 .pp-match-overlay__bubble-slot .feature-glass-bubble-float {
   position: relative;

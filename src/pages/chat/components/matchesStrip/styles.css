@@ -50,8 +50,6 @@
   height: 4.5rem;
   border-radius: var(--pp-radius-full);
   object-fit: cover;
-  border: 3px solid var(--pp-color-bg-input-hover);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
   background: var(--pp-color-bg-elevated);
   box-sizing: border-box;
 }
