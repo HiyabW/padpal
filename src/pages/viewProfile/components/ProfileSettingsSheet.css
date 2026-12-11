@@ -355,17 +355,10 @@
   font-size: var(--pp-text-sm);
 }
 
-.pp-profile-settings__pin-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  border-radius: 999px;
-  background: #e60023;
-  color: #fff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  line-height: 1;
+.pp-profile-settings__pin-icon {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .pp-profile-settings__pin-preview {

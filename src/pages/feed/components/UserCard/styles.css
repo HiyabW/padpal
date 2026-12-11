@@ -604,8 +604,8 @@
 }
 
 .pp-user-card__pin-mark {
-  width: 0.95em;
-  height: 0.95em;
+  width: 1.15em;
+  height: 1.15em;
   flex-shrink: 0;
   display: block;
 }
