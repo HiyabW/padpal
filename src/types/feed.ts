@@ -25,6 +25,7 @@ export type FeedUser = {
   twitter?: string;
   tiktok?: string;
   prompts?: FeedPrompt[];
+  isVerified?: boolean;
   [key: string]: unknown;
 };
 

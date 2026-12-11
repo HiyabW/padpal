@@ -51,9 +51,9 @@
   margin: 0;
   color: var(--pp-color-text-primary);
   font-family: var(--pp-font-body);
-  font-size: var(--pp-text-2xl);
-  font-weight: var(--pp-font-semibold);
-  line-height: var(--pp-leading-tight);
+  font-size: clamp(1.45rem, 5.4vw, 1.75rem);
+  font-weight: var(--pp-font-bold);
+  line-height: 1.2;
   letter-spacing: -0.02em;
   text-align: center;
 }

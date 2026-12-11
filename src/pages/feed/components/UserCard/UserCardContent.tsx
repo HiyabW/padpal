@@ -9,6 +9,7 @@ import {
   hobbyChipLabel,
   isAccountNewHere,
   lifestyleTagsFromUser,
+  showVerifiedBadge,
   normalizePrompts,
   sharedHobbyTags,
   splitLeadingIcon,
@@ -136,6 +137,7 @@ function UserCardContent({
   };
 
   const nameLine = `${user.name ?? 'PadPal'}${age != null ? `, ${age}` : ''}`;
+  const verified = showVerifiedBadge(user);
 
   const handleShare = async () => {
     const shareUrl =
@@ -246,11 +248,13 @@ function UserCardContent({
               <div className="pp-user-card__identity">
                 <h2 className="pp-user-card__name">
                   {nameLine}
-                  <HowToRegRoundedIcon
-                    className="pp-user-card__name-icon"
-                    fontSize="small"
-                    aria-hidden
-                  />
+                  {verified ? (
+                    <HowToRegRoundedIcon
+                      className="pp-user-card__name-icon"
+                      fontSize="small"
+                      titleAccess="Verified"
+                    />
+                  ) : null}
                 </h2>
                 {budgetMax != null ? (
                   <p

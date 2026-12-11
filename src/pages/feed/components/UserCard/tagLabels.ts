@@ -207,6 +207,11 @@ export function isAccountNewHere(
   return nowMs - created.getTime() < NEW_HERE_MS;
 }
 
+/** Verified badge next to name and age. Only the server flag counts. */
+export function showVerifiedBadge(user: { isVerified?: boolean }): boolean {
+  return user.isVerified === true;
+}
+
 export function ageFromBirthday(birthdayStr: string | undefined): number | null {
   if (!birthdayStr) return null;
   const today = new Date();

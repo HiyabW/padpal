@@ -34,6 +34,7 @@ import { normalizeFeedImages } from '../../../utils/feedImages';
 import type { FeedImageEntry, FeedPrompt, FeedUser } from '../../../types/feed';
 import { isValidUsername } from '../../onboarding/steps';
 import CityStep from '../../onboarding/steps/CityStep';
+import IdentityVerifyFlow from './identity/IdentityVerifyFlow';
 import './ProfileSettingsSheet.css';
 
 const MAX_PROFILE_PHOTOS = 6;
@@ -143,12 +144,7 @@ function socialSublabel(user: FeedUser | null): string {
 
 function isIdentityIncomplete(user: FeedUser | null): boolean {
   if (!user) return true;
-  return !(
-    user.identityVerified ||
-    user.isVerified ||
-    user.facialVerification === true ||
-    user.facialVerification === 'complete'
-  );
+  return user.isVerified !== true;
 }
 
 function apiErrorMessage(err: unknown, fallback: string): string {
@@ -822,7 +818,11 @@ function ProfileSettingsSheet({
                 />
                 <SettingsRow
                   label="Complete your profile"
-                  sublabel="Verify your identity with Face ID"
+                  sublabel={
+                    identityIncomplete
+                      ? 'Verify your identity with Face ID'
+                      : 'Verified'
+                  }
                   icon={<VerifiedUserOutlinedIcon fontSize="small" />}
                   alert={identityIncomplete}
                   onClick={() => openPanel('verify')}
@@ -983,26 +983,12 @@ function ProfileSettingsSheet({
 
         {panel === 'verify' ? (
           <div className="pp-profile-settings__panel">
-            <p className="pp-profile-settings__hint">
-              Face ID verification keeps PadPal safer for everyone. Take a live
-              selfie and upload a photo ID when prompted.
-            </p>
-            {identityIncomplete ? (
-              <div className="pp-profile-settings__banner">
-                <ErrorOutlineRoundedIcon className="pp-profile-settings__alert" />
-                <span>Your identity still needs verification.</span>
-              </div>
-            ) : (
-              <div className="pp-profile-settings__banner pp-profile-settings__banner--ok">
-                Identity verified.
-              </div>
-            )}
-            <SettingsPrimaryButton
-              type="button"
-              onClick={() => appNavigate(ROUTES.SURVEY)}
-            >
-              Start Face ID verification
-            </SettingsPrimaryButton>
+            <IdentityVerifyFlow
+              verified={!identityIncomplete}
+              onVerified={(patch) => {
+                if (user) onUserUpdated?.({ ...user, ...patch });
+              }}
+            />
           </div>
         ) : null}
 
