@@ -7,7 +7,13 @@ import UserCard from "./components/UserCard";
 import FeedChrome from "./components/FeedChrome";
 import FeedSettingsSheet from "./components/FeedSettingsSheet";
 import FeedIntro from "./components/FeedIntro";
+import FeedSwipeCoach, { type FeedCoachPhase } from "./components/FeedSwipeCoach";
 import { dismissFeedIntro, feedIntroPending } from "./components/feedIntroStorage";
+import {
+  dismissFeedCoach,
+  feedCoachPending,
+  markFeedCoachPending,
+} from "./components/feedCoachStorage";
 import { FeedStack } from "../../components/feed";
 import "./styles.css";
 import Onboarding from "./components/onboarding";
@@ -39,6 +45,7 @@ const PREVIEW_USER: FeedUser = {
   petPreferences: "No",
   hobbies: ["fashion", "makeup", "film", "photography"],
   newHere: true,
+  isVerified: true,
   points: 1300,
   createdAt: new Date().toISOString(),
   instagram: "https://instagram.com/",
@@ -81,12 +88,29 @@ const Feed = () => {
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [verifiedOnly, setVerifiedOnly] = React.useState(false);
   const [introOpen, setIntroOpen] = React.useState(false);
+  const [coachOpen, setCoachOpen] = React.useState(false);
+  const [coachPhase, setCoachPhase] = React.useState<FeedCoachPhase>("right");
   /** Mutated every scroll sample — FeedChrome reads this via rAF (no re-renders). */
   const scrollProgressRef = React.useRef(0);
+
+  const queueSwipeCoach = useCallback(() => {
+    if (previewMode) return;
+    const userId = authUser?.id ? String(authUser.id) : "";
+    if (!userId) return;
+    markFeedCoachPending(userId);
+    if (Cookies.get("needsOnboarding")) return;
+    if (feedIntroPending(userId)) return;
+    setCoachOpen(true);
+  }, [authUser?.id, previewMode]);
 
   const handleClose = useCallback(() => {
     setOpen(false);
   }, []);
+
+  const acknowledgeLegacyOnboarding = useCallback(() => {
+    setOpen(false);
+    queueSwipeCoach();
+  }, [queueSwipeCoach]);
 
   const handleScrollProgress = useCallback((percent: number) => {
     scrollProgressRef.current = percent;
@@ -128,20 +152,47 @@ const Feed = () => {
   }, [authUser?.verifiedOnly]);
 
   useEffect(() => {
-    if (previewMode || !authUser?.id) return;
-    if (feedIntroPending(String(authUser.id))) setIntroOpen(true);
-  }, [previewMode, authUser?.id]);
+    if (previewMode) {
+      if (searchParams.get("coach") === "1") {
+        setIntroOpen(true);
+        setCoachOpen(true);
+      }
+      return;
+    }
+    if (!authUser?.id) return;
+    const userId = String(authUser.id);
+    if (feedIntroPending(userId)) {
+      setIntroOpen(true);
+      return;
+    }
+    if (!Cookies.get("needsOnboarding") && feedCoachPending(userId)) {
+      setCoachOpen(true);
+    }
+  }, [previewMode, authUser?.id, searchParams]);
 
   const dismissIntro = useCallback(() => {
-    if (authUser?.id) dismissFeedIntro(String(authUser.id));
+    if (!previewMode && authUser?.id) dismissFeedIntro(String(authUser.id));
     setIntroOpen(false);
-  }, [authUser?.id]);
+    queueSwipeCoach();
+  }, [authUser?.id, previewMode, queueSwipeCoach]);
 
   const openIntroSettings = useCallback(() => {
-    if (authUser?.id) dismissFeedIntro(String(authUser.id));
+    if (previewMode) {
+      setIntroOpen(false);
+      return;
+    }
+    if (authUser?.id) {
+      dismissFeedIntro(String(authUser.id));
+      markFeedCoachPending(String(authUser.id));
+    }
     setIntroOpen(false);
     navigate("/viewProfile?settings=1");
-  }, [authUser?.id, navigate]);
+  }, [authUser?.id, navigate, previewMode]);
+
+  const acknowledgeCoach = useCallback(() => {
+    if (!previewMode && authUser?.id) dismissFeedCoach(String(authUser.id));
+    setCoachOpen(false);
+  }, [authUser?.id, previewMode]);
 
   useEffect(() => {
     if (previewMode) {
@@ -259,8 +310,18 @@ const Feed = () => {
       {(isAuthenticated || previewMode) && (
         <>
           {!previewMode ? (
-            <Onboarding open={open} handleClose={handleClose} />
+            <Onboarding
+              open={open}
+              handleClose={handleClose}
+              onAcknowledged={acknowledgeLegacyOnboarding}
+            />
           ) : null}
+
+          <FeedSwipeCoach
+            open={coachOpen && !introOpen && !open}
+            phase={coachPhase}
+            onDone={acknowledgeCoach}
+          />
 
           <FeedChrome
             progressRef={scrollProgressRef}
@@ -305,6 +366,8 @@ const Feed = () => {
                 onScrollProgress={
                   meta.isFront ? handleScrollProgress : undefined
                 }
+                coachActive={coachOpen && !introOpen && !open && meta.isFront}
+                onCoachPhase={meta.isFront ? setCoachPhase : undefined}
               />
             )}
           />

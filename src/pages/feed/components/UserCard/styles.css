@@ -1,6 +1,7 @@
 /* KAN-9 home card — white surface on black shell, stacked photos + about. */
 
 .userFeedCardDiv {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -222,11 +223,12 @@
 .pp-user-card__name-icon {
   display: block;
   flex-shrink: 0;
-  opacity: 0.92;
-  font-size: 1.15rem !important;
-  width: 1.15rem !important;
-  height: 1.15rem !important;
+  color: var(--pp-color-accent);
+  font-size: var(--pp-icon-sm) !important;
+  width: var(--pp-icon-sm) !important;
+  height: var(--pp-icon-sm) !important;
   line-height: 1;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
 
 .pp-user-card__stats {
