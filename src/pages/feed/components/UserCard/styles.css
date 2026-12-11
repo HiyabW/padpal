@@ -491,7 +491,8 @@
   position: relative;
   width: 100%;
   margin: 0;
-  aspect-ratio: 1 / 1;
+  /* Match hero (image 1) frame so photos 2/3 share the same height. */
+  aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: 0;
   background: #111;
