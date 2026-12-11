@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import FeedSettingsSheet from './FeedSettingsSheet';
 import { apiFetch } from '../../../api/client';
 
@@ -63,6 +63,28 @@ describe('verified feed filter', () => {
     const on = screen.getByRole('button', { name: /Verified/ });
     expect(on).toHaveAttribute('aria-pressed', 'true');
     expect(on).toHaveClass('is-on');
+  });
+
+  test('stays put when the parent re-renders', async () => {
+    const { rerender } = render(
+      <FeedSettingsSheet open onClose={() => undefined} verifiedOnly={false} />
+    );
+
+    await act(async () => {
+      await new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)));
+      });
+    });
+
+    const sheet = document.querySelector('.pp-feed-settings');
+    expect(sheet).toHaveClass('is-entered');
+
+    rerender(
+      <FeedSettingsSheet open onClose={() => undefined} verifiedOnly />
+    );
+
+    expect(document.querySelector('.pp-feed-settings')).toHaveClass('is-entered');
+    expect(document.querySelector('.pp-feed-settings')).toBe(sheet);
   });
 
   test('does not include move-in date', () => {
