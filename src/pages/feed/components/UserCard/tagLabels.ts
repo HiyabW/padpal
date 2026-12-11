@@ -228,6 +228,77 @@ export function ageFromBirthday(birthdayStr: string | undefined): number | null 
   return age;
 }
 
+/** Western zodiac glyph + name for hero badges (e.g. "♍️ Virgo"). */
+export type ZodiacBadge = { key: string; label: string };
+
+const ZODIAC_SIGNS: Array<{
+  key: string;
+  name: string;
+  emoji: string;
+  /** Inclusive end as month*100 + day (Capricorn wraps year-end). */
+  endMd: number;
+}> = [
+  { key: 'capricorn', name: 'Capricorn', emoji: '♑️', endMd: 119 },
+  { key: 'aquarius', name: 'Aquarius', emoji: '♒️', endMd: 218 },
+  { key: 'pisces', name: 'Pisces', emoji: '♓️', endMd: 320 },
+  { key: 'aries', name: 'Aries', emoji: '♈️', endMd: 419 },
+  { key: 'taurus', name: 'Taurus', emoji: '♉️', endMd: 520 },
+  { key: 'gemini', name: 'Gemini', emoji: '♊️', endMd: 620 },
+  { key: 'cancer', name: 'Cancer', emoji: '♋️', endMd: 722 },
+  { key: 'leo', name: 'Leo', emoji: '♌️', endMd: 822 },
+  { key: 'virgo', name: 'Virgo', emoji: '♍️', endMd: 922 },
+  { key: 'libra', name: 'Libra', emoji: '♎️', endMd: 1022 },
+  { key: 'scorpio', name: 'Scorpio', emoji: '♏️', endMd: 1121 },
+  { key: 'sagittarius', name: 'Sagittarius', emoji: '♐️', endMd: 1221 },
+];
+
+/**
+ * Parse month/day from feed birthday payloads.
+ * Prefers YYYY-MM-DD calendar parts so UTC midnight does not shift the day.
+ */
+export function monthDayFromBirthday(
+  birthdayStr: string | undefined
+): { month: number; day: number } | null {
+  if (!birthdayStr) return null;
+  const trimmed = birthdayStr.trim();
+  if (!trimmed) return null;
+  // Plain ages like "24" are not birthdays.
+  if (/^\d{1,3}$/.test(trimmed)) return null;
+
+  const iso = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) {
+    const month = Number(iso[2]);
+    const day = Number(iso[3]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    return { month, day };
+  }
+
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return { month: parsed.getMonth() + 1, day: parsed.getDate() };
+}
+
+/** Map a birthday string to a zodiac badge label, or null when unknown. */
+export function zodiacFromBirthday(
+  birthdayStr: string | undefined
+): ZodiacBadge | null {
+  const parts = monthDayFromBirthday(birthdayStr);
+  if (!parts) return null;
+  const md = parts.month * 100 + parts.day;
+  // Capricorn spans Dec 22–Jan 19.
+  if (md >= 1222 || md <= 119) {
+    const cap = ZODIAC_SIGNS[0];
+    return { key: cap.key, label: `${cap.emoji} ${cap.name}` };
+  }
+  for (let i = 1; i < ZODIAC_SIGNS.length; i += 1) {
+    if (md <= ZODIAC_SIGNS[i].endMd) {
+      const sign = ZODIAC_SIGNS[i];
+      return { key: sign.key, label: `${sign.emoji} ${sign.name}` };
+    }
+  }
+  return null;
+}
+
 export type ProfilePrompt = {
   prompt: string;
   answer: string;
