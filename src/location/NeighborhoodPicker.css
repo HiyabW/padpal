@@ -14,7 +14,7 @@
 
 .pp-neighborhood__list {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   left: var(--pp-space-3);
   right: var(--pp-space-3);
   top: calc(48px + var(--pp-space-2));
@@ -63,9 +63,11 @@
 }
 
 .pp-neighborhood__map {
+  position: relative;
+  z-index: 0;
   width: 100%;
-  height: min(30dvh, 260px);
-  min-height: 168px;
+  height: min(36dvh, 312px);
+  min-height: 202px;
   border-radius: var(--pp-radius-xl);
   overflow: hidden;
   background: var(--pp-color-bg-input);
@@ -87,6 +89,13 @@
 
 .pp-neighborhood__map .maplibregl-map {
   font-family: var(--pp-font-body);
+}
+
+.pp-neighborhood__map .maplibregl-ctrl-top-left,
+.pp-neighborhood__map .maplibregl-ctrl-top-right,
+.pp-neighborhood__map .maplibregl-ctrl-bottom-left,
+.pp-neighborhood__map .maplibregl-ctrl-bottom-right {
+  z-index: 1;
 }
 
 .pp-neighborhood__map .maplibregl-ctrl-group {

@@ -312,7 +312,7 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
         disabled={!neighborhoods.length}
         onClick={locateMe}
       >
-        Locate me
+        📍 Locate me
       </PrimaryButton>
 
       {searching ? <p className="pp-neighborhood__hint">Finding the closest neighborhood…</p> : null}
