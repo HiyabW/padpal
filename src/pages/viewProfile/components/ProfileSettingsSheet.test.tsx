@@ -53,6 +53,7 @@ describe('profile match preferences', () => {
     expect(screen.getByRole('button', { name: /Guests/ })).toHaveTextContent('Not set');
     expect(screen.getByRole('button', { name: /Smoking/ })).toHaveTextContent('Not set');
     expect(screen.getByRole('button', { name: /Pets/ })).toHaveTextContent('Not set');
+    expect(document.querySelector('.is-menu-entered')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /Cleanliness/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Very Important' }));
@@ -68,5 +69,21 @@ describe('profile match preferences', () => {
         expect.objectContaining({ cleanlinessPreferences: 'Very Important' })
       )
     );
+  });
+
+  test('covers the page immediately when opened from a deep link', () => {
+    render(
+      <ProfileSettingsSheet
+        open
+        entrance="immediate"
+        onClose={() => undefined}
+        user={{ email: 'heyabw@gmail.com' }}
+      />
+    );
+
+    const sheet = document.querySelector('.pp-profile-settings__sheet--menu');
+    expect(sheet).toBeTruthy();
+    expect(document.querySelector('.pp-profile-settings.is-menu-entered')).toBeTruthy();
+    expect(document.querySelector('.pp-profile-settings.is-menu-instant')).toBeTruthy();
   });
 });

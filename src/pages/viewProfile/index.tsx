@@ -69,7 +69,11 @@ const ViewProfile = () => {
   const [images, setImages] = useState<FeedImageEntry[]>([]);
   const [users, setUsers] = useState<FeedUsersMap>({});
   const [loadError, setLoadError] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsFromUrl = searchParams.get('settings') === '1';
+  const [settingsOpen, setSettingsOpen] = useState(settingsFromUrl);
+  const [settingsEntrance, setSettingsEntrance] = useState<'slide' | 'immediate'>(
+    settingsFromUrl ? 'immediate' : 'slide'
+  );
   const loadedProfileIdRef = useRef<string | null>(null);
 
   const previewMode = searchParams.get('preview') === '1';
@@ -172,6 +176,8 @@ const ViewProfile = () => {
 
   // Avoid flashing the "other profile" back+Profile header before auth/ownership
   // is known (that was the jumpy first paint on production).
+  const concealProfile = settingsOpen && settingsEntrance === 'immediate';
+
   const chromeMode: 'pending' | 'own' | 'other' = previewMode
     ? previewAsOther
       ? 'other'
@@ -183,7 +189,11 @@ const ViewProfile = () => {
         : 'other';
 
   return (
-    <div className="pp-view-profile">
+    <div
+      className={`pp-view-profile${
+        concealProfile ? ' pp-view-profile--settings-first' : ''
+      }`}
+    >
       <header className="pp-view-profile__chrome">
         {chromeMode === 'own' ? (
           <>
@@ -194,7 +204,10 @@ const ViewProfile = () => {
               type="button"
               className="pp-view-profile__settings"
               aria-label="Open settings"
-              onClick={() => setSettingsOpen(true)}
+              onClick={() => {
+                setSettingsEntrance('slide');
+                setSettingsOpen(true);
+              }}
             >
               <SettingsOutlinedIcon />
             </button>
@@ -241,9 +254,10 @@ const ViewProfile = () => {
         <ViewProfileSkeleton />
       )}
 
-      {isOwnProfile ? (
+      {isOwnProfile || (settingsFromUrl && chromeMode !== 'other') ? (
         <ProfileSettingsSheet
           open={settingsOpen}
+          entrance={settingsEntrance}
           onClose={() => setSettingsOpen(false)}
           user={user}
           images={images}
