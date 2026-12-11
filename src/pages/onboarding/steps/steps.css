@@ -116,10 +116,9 @@
 }
 
 .pp-onboarding-step--city {
-  gap: var(--pp-space-4);
+  gap: var(--pp-space-3);
   align-items: stretch;
-  /* Leave room for the floating next FAB without growing past the viewport. */
-  padding-bottom: var(--pp-space-8);
+  padding-bottom: 0;
 }
 
 .pp-onboarding-step__hint {
