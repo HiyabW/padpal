@@ -3,6 +3,7 @@ import { FormField, TextInput } from './ui';
 import {
   USERNAME_AVAILABILITY_DEBOUNCE_MS,
   availabilityFromCheck,
+  type HandleAvailabilityResult,
   type UsernameAvailabilityStatus,
 } from '../pages/onboarding/steps/usernameAvailability';
 import './DebouncedHandleField.css';
@@ -17,11 +18,13 @@ export type DebouncedHandleFieldProps = {
   disabled?: boolean;
   normalize: (raw: string) => string;
   isValid: (value: string) => boolean;
-  checkAvailable: (value: string) => Promise<boolean>;
+  checkAvailable: (value: string) => Promise<HandleAvailabilityResult>;
   availableLabel?: string;
   takenLabel?: string;
+  missingLabel?: string;
   invalidLabel?: string;
   onChange: (value: string) => void;
+  onStatusChange?: (status: UsernameAvailabilityStatus) => void;
 };
 
 function defaultStatusMessage(
@@ -29,6 +32,7 @@ function defaultStatusMessage(
   labels: {
     availableLabel: string;
     takenLabel: string;
+    missingLabel: string;
     invalidLabel: string;
   }
 ): string {
@@ -39,6 +43,8 @@ function defaultStatusMessage(
       return labels.availableLabel;
     case 'taken':
       return labels.takenLabel;
+    case 'missing':
+      return labels.missingLabel;
     case 'invalid':
       return labels.invalidLabel;
     case 'error':
@@ -61,11 +67,19 @@ export function DebouncedHandleField({
   checkAvailable,
   availableLabel = 'Handle is free',
   takenLabel = 'Handle is already linked',
+  missingLabel = 'Could not find that account',
   invalidLabel = 'Enter a valid handle',
   onChange,
+  onStatusChange,
 }: DebouncedHandleFieldProps) {
   const statusId = useId();
   const [status, setStatus] = useState<UsernameAvailabilityStatus>('idle');
+
+  useEffect(() => {
+    onStatusChange?.(status);
+    // Parent often passes an inline callback; only re-notify when status changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid render loops from unstable onStatusChange
+  }, [status]);
 
   useEffect(() => {
     if (!value) {
@@ -82,14 +96,18 @@ export function DebouncedHandleField({
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       try {
-        const available = await checkAvailable(value);
+        const result = await checkAvailable(value);
         if (!cancelled) {
-          setStatus(availabilityFromCheck(available));
+          setStatus(availabilityFromCheck(result));
         }
-      } catch {
-        if (!cancelled) {
-          setStatus('error');
+      } catch (err) {
+        if (cancelled) return;
+        const message = err instanceof Error ? err.message : '';
+        if (/could not find|not found|no such/i.test(message)) {
+          setStatus('missing');
+          return;
         }
+        setStatus('error');
       }
     }, USERNAME_AVAILABILITY_DEBOUNCE_MS);
 
@@ -104,6 +122,7 @@ export function DebouncedHandleField({
   const liveMessage = defaultStatusMessage(status, {
     availableLabel,
     takenLabel,
+    missingLabel,
     invalidLabel,
   });
   const showLive = !error && Boolean(liveMessage);
@@ -123,7 +142,12 @@ export function DebouncedHandleField({
           autoCapitalize="none"
           spellCheck={false}
           disabled={disabled}
-          error={Boolean(error) || status === 'taken' || status === 'error'}
+          error={
+            Boolean(error) ||
+            status === 'taken' ||
+            status === 'missing' ||
+            status === 'error'
+          }
           aria-describedby={describedBy}
           startAdornment={<span aria-hidden="true">@</span>}
           onChange={(event) => {

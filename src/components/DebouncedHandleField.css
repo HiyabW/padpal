@@ -30,6 +30,7 @@
 }
 
 .pp-handle-availability--taken,
+.pp-handle-availability--missing,
 .pp-handle-availability--error {
   color: var(--pp-color-danger, #b42318);
 }
