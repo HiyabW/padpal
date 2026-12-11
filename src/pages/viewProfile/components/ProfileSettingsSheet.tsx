@@ -333,13 +333,28 @@ function ProfileSettingsSheet({
   );
   const [busy, setBusy] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
-  const [rendered, setRendered] = useState(open);
+  // Always start unmounted so the first paint can land at translateX(100%) /
+  // translateY(100%) before `is-*-entered` flips (single-rAF can race paint).
+  const [rendered, setRendered] = useState(false);
   const [menuEntered, setMenuEntered] = useState(false);
   const [editorEntered, setEditorEntered] = useState(false);
   const [menuInstant, setMenuInstant] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const editorBackTimerRef = useRef<number | null>(null);
-  const wasOpenRef = useRef(open);
+  const enterFrameRef = useRef<number | null>(null);
+  const wasOpenRef = useRef(false);
+
+  const scheduleEntered = (apply: () => void) => {
+    if (enterFrameRef.current != null) {
+      window.cancelAnimationFrame(enterFrameRef.current);
+    }
+    enterFrameRef.current = window.requestAnimationFrame(() => {
+      enterFrameRef.current = window.requestAnimationFrame(() => {
+        enterFrameRef.current = null;
+        apply();
+      });
+    });
+  };
 
   const identityIncomplete = useMemo(
     () => isIdentityIncomplete(user),
@@ -372,9 +387,12 @@ function ProfileSettingsSheet({
         if (event.key === 'Escape') onClose();
       };
       window.addEventListener('keydown', onKeyDown);
-      const frame = window.requestAnimationFrame(() => setMenuEntered(true));
+      scheduleEntered(() => setMenuEntered(true));
       return () => {
-        window.cancelAnimationFrame(frame);
+        if (enterFrameRef.current != null) {
+          window.cancelAnimationFrame(enterFrameRef.current);
+          enterFrameRef.current = null;
+        }
         window.removeEventListener('keydown', onKeyDown);
         document.body.style.overflow = previousOverflow;
       };
@@ -441,9 +459,7 @@ function ProfileSettingsSheet({
     setMenuInstant(false);
     setEditorEntered(false);
     setPanel(next);
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => setEditorEntered(true));
-    });
+    scheduleEntered(() => setEditorEntered(true));
   };
 
   const handleClose = () => {
@@ -917,6 +933,7 @@ function ProfileSettingsSheet({
         onClick={isEditor ? handleBack : handleClose}
       />
       <div
+        key={isEditor ? `editor-${panel}` : 'menu'}
         className={`pp-profile-settings__sheet ${
           isEditor
             ? 'pp-profile-settings__sheet--editor'
