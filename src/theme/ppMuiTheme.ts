@@ -4,9 +4,11 @@ import { createTheme } from '@mui/material/styles';
  * Thin MUI bridge for leftover Material components on padpal-v2.
  * CSS `--pp-*` tokens in `src/design/tokens.css` remain the source of truth.
  */
-const ppMuiTheme = createTheme({
+export function createPpMuiTheme(mode: 'dark' | 'light' = 'dark') {
+  const dark = mode !== 'light';
+  return createTheme({
   palette: {
-    mode: 'dark',
+    mode: dark ? 'dark' : 'light',
     primary: {
       main: '#007aff',
       light: '#0a84ff',
@@ -22,15 +24,15 @@ const ppMuiTheme = createTheme({
       main: '#68ed76',
     },
     background: {
-      default: '#000000',
-      paper: '#1c1c1e',
+      default: dark ? '#000000' : '#f5f5f7',
+      paper: dark ? '#1c1c1e' : '#ffffff',
     },
     text: {
-      primary: '#ffffff',
-      secondary: 'rgba(255, 255, 255, 0.7)',
-      disabled: 'rgba(255, 255, 255, 0.45)',
+      primary: dark ? '#ffffff' : '#000000',
+      secondary: dark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(0, 0, 0, 0.62)',
+      disabled: dark ? 'rgba(255, 255, 255, 0.45)' : 'rgba(0, 0, 0, 0.38)',
     },
-    divider: 'rgba(255, 255, 255, 0.12)',
+    divider: dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
   },
   typography: {
     fontFamily: '"Inter", sans-serif',
@@ -55,7 +57,7 @@ const ppMuiTheme = createTheme({
     MuiIconButton: {
       styleOverrides: {
         root: {
-          color: '#ffffff',
+          color: 'var(--pp-color-text-primary)',
         },
       },
     },
@@ -68,5 +70,8 @@ const ppMuiTheme = createTheme({
     },
   },
 });
+}
+
+const ppMuiTheme = createPpMuiTheme('dark');
 
 export default ppMuiTheme;

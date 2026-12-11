@@ -18,11 +18,14 @@ import CleaningServicesOutlinedIcon from '@mui/icons-material/CleaningServicesOu
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import SmokeFreeOutlinedIcon from '@mui/icons-material/SmokeFreeOutlined';
 import PetsOutlinedIcon from '@mui/icons-material/PetsOutlined';
+import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
+import Switch from '@mui/material/Switch';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import CircularProgress from '@mui/material/CircularProgress';
 import { useAuth } from '../../../context/AuthContext';
+import { applyTheme, readStoredTheme, THEME_EVENT } from '../../../themeMode';
 import { apiFetch, ApiError } from '../../../api/client';
 import {
   FALLBACK_PROMPT_CATALOG,
@@ -419,6 +422,8 @@ function ProfileSettingsSheet({
   const [menuEntered, setMenuEntered] = useState(coverOnFirstPaint);
   const [editorEntered, setEditorEntered] = useState(false);
   const [menuInstant, setMenuInstant] = useState(coverOnFirstPaint);
+  const [appearance, setAppearance] = useState(readStoredTheme);
+  const [appearanceError, setAppearanceError] = useState('');
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const editorBackTimerRef = useRef<number | null>(null);
   const enterFrameRef = useRef<number | null>(null);
@@ -441,6 +446,15 @@ function ProfileSettingsSheet({
     () => isIdentityIncomplete(user),
     [user]
   );
+
+  useEffect(() => {
+    const sync = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      setAppearance(detail === 'light' ? 'light' : 'dark');
+    };
+    window.addEventListener(THEME_EVENT, sync);
+    return () => window.removeEventListener(THEME_EVENT, sync);
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -531,6 +545,27 @@ function ProfileSettingsSheet({
   );
 
   if (!rendered) return null;
+
+  const toggleAppearance = async (darkOn: boolean) => {
+    const next = darkOn ? 'dark' : 'light';
+    const previous = appearance;
+    setAppearanceError('');
+    setAppearance(next);
+    applyTheme(next);
+    try {
+      await apiFetch('/auth/theme', {
+        method: 'POST',
+        body: JSON.stringify({ theme: next }),
+      });
+      if (user && onUserUpdated) onUserUpdated({ ...user, theme: next });
+    } catch (err) {
+      setAppearance(previous);
+      applyTheme(previous);
+      setAppearanceError(
+        err instanceof Error ? err.message : 'Could not save appearance.'
+      );
+    }
+  };
 
   const resetTransient = () => {
     setStatus(null);
@@ -1154,6 +1189,25 @@ function ProfileSettingsSheet({
                 How you use PadPal
               </h3>
               <div className="pp-profile-settings__section-list">
+                <label className="pp-profile-settings__row pp-profile-settings__row--switch">
+                  <span className="pp-profile-settings__row-leading">
+                    <span className="pp-profile-settings__row-icon">
+                      <DarkModeOutlinedIcon fontSize="small" />
+                    </span>
+                    <span className="pp-profile-settings__row-copy">
+                      <span className="pp-profile-settings__row-label">Dark mode</span>
+                    </span>
+                  </span>
+                  <Switch
+                    checked={appearance === 'dark'}
+                    onChange={(_, checked) => toggleAppearance(checked)}
+                    color="primary"
+                    inputProps={{ 'aria-label': 'Dark mode' }}
+                  />
+                </label>
+                {appearanceError ? (
+                  <p className="pp-profile-settings__row-error">{appearanceError}</p>
+                ) : null}
                 <SettingsRow
                   label="Notifications"
                   icon={<NotificationsNoneOutlinedIcon fontSize="small" />}

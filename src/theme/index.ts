@@ -1,1 +1,1 @@
-export { default as ppMuiTheme } from './ppMuiTheme';
+export { default as ppMuiTheme, createPpMuiTheme } from './ppMuiTheme';
