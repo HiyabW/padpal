@@ -1194,8 +1194,24 @@ function ProfileSettingsSheet({
               Answer at least one prepicked funny question for your feed card.
               Leave others blank to hide them.
             </p>
-            {catalogLoading ? (
-              <p className="pp-profile-settings__hint">Loading catalog…</p>
+            {catalogLoading && !promptCatalog.length ? (
+              <div
+                className="pp-profile-settings__prompt-skeleton"
+                role="status"
+                aria-live="polite"
+                aria-busy="true"
+                aria-label="Loading fun questions"
+              >
+                {Array.from({ length: 3 }, (_, index) => (
+                  <div
+                    key={index}
+                    className="pp-profile-settings__field pp-profile-settings__field--skeleton"
+                  >
+                    <Skeleton className="pp-profile-settings__prompt-skeleton-label" />
+                    <Skeleton className="pp-profile-settings__prompt-skeleton-input" />
+                  </div>
+                ))}
+              </div>
             ) : null}
             {promptCatalog.map((entry) => (
               <label key={entry.id} className="pp-profile-settings__field">
