@@ -10,8 +10,109 @@
 }
 
 .pp-onboarding-step--range {
-  gap: var(--pp-space-4);
-  text-align: left;
+  gap: var(--pp-space-6);
+  align-items: stretch;
+  width: 100%;
+  max-width: 22rem;
+  text-align: center;
+}
+
+.pp-range-slider__readout {
+  margin: 0;
+  color: var(--pp-color-text-primary);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-4xl);
+  font-weight: var(--pp-font-semibold);
+  letter-spacing: -0.03em;
+  line-height: var(--pp-leading-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.pp-range-slider {
+  width: 100%;
+  /* Inset so end thumbs are not clipped by the parent. */
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+.pp-range-slider__rail {
+  position: relative;
+  width: 100%;
+  height: 44px;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+.pp-range-slider__track,
+.pp-range-slider__fill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: var(--pp-radius-full);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.pp-range-slider__track {
+  background: var(--pp-color-bg-input-hover);
+}
+
+.pp-range-slider__fill {
+  right: auto;
+  background: var(--pp-color-accent);
+}
+
+.pp-range-slider__thumb {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: var(--pp-radius-full);
+  background: var(--pp-color-accent);
+  box-shadow: var(--pp-shadow-sm);
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.pp-range-slider__thumb::before {
+  content: '';
+  position: absolute;
+  /* Expand hit target to ≥44pt without growing the visible knob. */
+  inset: -8px;
+  border-radius: inherit;
+}
+
+.pp-range-slider__thumb:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 3px;
+}
+
+.pp-range-slider__thumb--active {
+  z-index: 2;
+  cursor: grabbing;
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.pp-range-slider__bounds {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 16px;
+  margin-top: calc(var(--pp-space-2) * -1);
+  box-sizing: border-box;
+  color: var(--pp-color-text-muted);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .pp-onboarding-step--city {
