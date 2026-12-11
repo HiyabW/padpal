@@ -142,6 +142,7 @@ export const ChatSkeleton = () => (
         <div className="Chat__conversations">
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="ChatPreview pp-skeleton-matches__row">
+              <span className="ChatPreview__unread" aria-hidden="true" />
               <Skeleton
                 className="pp-skeleton-matches__avatar"
                 variant="circle"
