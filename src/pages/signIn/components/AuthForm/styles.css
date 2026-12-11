@@ -42,18 +42,16 @@
 
 .pp-sign-in-form__title {
   margin: 0 0 var(--pp-space-2);
-  color: var(--pp-color-text-primary);
-  font-family: var(--pp-font-body);
-  font-size: var(--pp-text-3xl);
-  font-weight: var(--pp-font-bold);
-  line-height: var(--pp-leading-tight);
 }
 
 .pp-sign-in-form__subtitle {
   margin: 0 0 var(--pp-space-6);
   color: var(--pp-color-text-subtle);
+  font-family: var(--pp-font-body);
   font-size: var(--pp-text-sm);
+  font-weight: var(--pp-font-regular);
   line-height: var(--pp-leading-normal);
+  text-align: center;
 }
 
 .pp-sign-in-form__error-banner {
@@ -102,13 +100,4 @@
 
 .pp-sign-in-form__legal {
   margin: var(--pp-space-6) 0 0;
-  color: var(--pp-color-text-muted);
-  font-size: var(--pp-text-xs);
-  line-height: var(--pp-leading-normal);
-  text-align: center;
-}
-
-.pp-sign-in-form__legal-link {
-  color: inherit;
-  text-decoration: underline;
 }
