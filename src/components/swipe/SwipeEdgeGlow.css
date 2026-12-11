@@ -10,27 +10,31 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  width: min(34vw, 12rem);
+  /* Wider wash so the fade can finish before any hard inner edge. */
+  width: min(42vw, 15rem);
+  /* Soften any rectangular compositor edge on the panel itself. */
+  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 35%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, #000 35%, transparent 100%);
 }
 
 .pp-swipe-edge-glow__panel--pass {
   left: 0;
   background: linear-gradient(
     to right,
-    color-mix(in srgb, var(--pp-color-danger) 78%, transparent),
-    color-mix(in srgb, var(--pp-color-danger) 28%, transparent) 55%,
-    transparent
+    color-mix(in srgb, var(--pp-color-danger) 72%, transparent),
+    color-mix(in srgb, var(--pp-color-danger) 22%, transparent) 45%,
+    transparent 100%
   );
-  box-shadow: 10px 0 36px color-mix(in srgb, var(--pp-color-danger) 40%, transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 35%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 35%, transparent 100%);
 }
 
 .pp-swipe-edge-glow__panel--match {
   right: 0;
   background: linear-gradient(
     to left,
-    color-mix(in srgb, var(--pp-color-success) 78%, transparent),
-    color-mix(in srgb, var(--pp-color-success) 28%, transparent) 55%,
-    transparent
+    color-mix(in srgb, var(--pp-color-success) 72%, transparent),
+    color-mix(in srgb, var(--pp-color-success) 22%, transparent) 45%,
+    transparent 100%
   );
-  box-shadow: -10px 0 36px color-mix(in srgb, var(--pp-color-success) 40%, transparent);
 }
