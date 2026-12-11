@@ -1467,11 +1467,9 @@ function ProfileSettingsSheet({
                 });
                 return;
               }
+              // MoveInStep already surfaces the future-date alert inline.
               if (!isFutureMoveInDate(moveDate)) {
-                setStatus({
-                  type: 'error',
-                  message: 'Move-in date must be in the future.',
-                });
+                setStatus(null);
                 return;
               }
               const expectedMoveOut = localDateToUtcPayload(moveDate);
@@ -1516,8 +1514,14 @@ function ProfileSettingsSheet({
               compact
               value={moveDate}
               flexibilityMonths={moveFlexibility}
-              onChange={setMoveDate}
-              onFlexibilityChange={setMoveFlexibility}
+              onChange={(next) => {
+                setStatus(null);
+                setMoveDate(next);
+              }}
+              onFlexibilityChange={(months) => {
+                setStatus(null);
+                setMoveFlexibility(months);
+              }}
             />
             {status ? (
               <p
