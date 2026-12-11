@@ -1,6 +1,13 @@
-import React from 'react';
-import { FormField, TextInput } from '../../../components/ui';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { SliderRangeAnswer } from '../../../types/survey';
+import {
+  formatRangeReadout,
+  moveRangeThumb,
+  normalizeRange,
+  ratioFromValue,
+  valueFromRatio,
+  type RangeThumb,
+} from './rangeStepHelpers';
 import './steps.css';
 
 export type RangeStepProps = {
@@ -22,47 +29,185 @@ function RangeStep({
   maxLabel,
   suffix = '',
 }: RangeStepProps) {
+  const railRef = useRef<HTMLDivElement>(null);
+  const activeThumbRef = useRef<RangeThumb | null>(null);
+  const rangeRef = useRef(value);
+  const [activeThumb, setActiveThumb] = useState<RangeThumb | null>(null);
+
+  const range = normalizeRange(value, minBound, maxBound);
+  rangeRef.current = range;
+
+  const minRatio = ratioFromValue(range.min, minBound, maxBound);
+  const maxRatio = ratioFromValue(range.max, minBound, maxBound);
+
+  const updateFromClientX = useCallback(
+    (clientX: number, thumb: RangeThumb) => {
+      const rail = railRef.current;
+      if (!rail) return;
+      const rect = rail.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const ratio = (clientX - rect.left) / rect.width;
+      const nextValue = valueFromRatio(ratio, minBound, maxBound);
+      onChange(
+        moveRangeThumb(thumb, nextValue, rangeRef.current, minBound, maxBound)
+      );
+    },
+    [maxBound, minBound, onChange]
+  );
+
+  const endDrag = useCallback(() => {
+    activeThumbRef.current = null;
+    setActiveThumb(null);
+  }, []);
+
+  useEffect(() => {
+    const onPointerMove = (event: PointerEvent) => {
+      const thumb = activeThumbRef.current;
+      if (!thumb) return;
+      event.preventDefault();
+      updateFromClientX(event.clientX, thumb);
+    };
+
+    const onPointerUp = () => {
+      if (!activeThumbRef.current) return;
+      endDrag();
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [endDrag, updateFromClientX]);
+
+  const startDrag = (thumb: RangeThumb) => (event: React.PointerEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    activeThumbRef.current = thumb;
+    setActiveThumb(thumb);
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    updateFromClientX(event.clientX, thumb);
+  };
+
+  const handleRailPointerDown = (
+    event: React.PointerEvent<HTMLDivElement>
+  ) => {
+    const target = event.target as HTMLElement;
+    if (target.closest('.pp-range-slider__thumb')) return;
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = (event.clientX - rect.left) / rect.width;
+    const nextValue = valueFromRatio(ratio, minBound, maxBound);
+    const distMin = Math.abs(nextValue - range.min);
+    const distMax = Math.abs(nextValue - range.max);
+    const thumb: RangeThumb = distMin <= distMax ? 'min' : 'max';
+    activeThumbRef.current = thumb;
+    setActiveThumb(thumb);
+    onChange(moveRangeThumb(thumb, nextValue, range, minBound, maxBound));
+  };
+
+  const handleKeyDown =
+    (thumb: RangeThumb) => (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      let delta = 0;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowUp') delta = 1;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') delta = -1;
+      if (event.key === 'Home') {
+        event.preventDefault();
+        onChange(
+          moveRangeThumb(
+            thumb,
+            thumb === 'min' ? minBound : range.min,
+            range,
+            minBound,
+            maxBound
+          )
+        );
+        return;
+      }
+      if (event.key === 'End') {
+        event.preventDefault();
+        onChange(
+          moveRangeThumb(
+            thumb,
+            thumb === 'max' ? maxBound : range.max,
+            range,
+            minBound,
+            maxBound
+          )
+        );
+        return;
+      }
+      if (!delta) return;
+      event.preventDefault();
+      const current = thumb === 'min' ? range.min : range.max;
+      onChange(moveRangeThumb(thumb, current + delta, range, minBound, maxBound));
+    };
+
   return (
     <div className="pp-onboarding-step pp-onboarding-step--range">
-      <FormField id="range-min" label={minLabel}>
-        <TextInput
-          id="range-min"
-          type="number"
-          inputMode="numeric"
-          min={minBound}
-          max={maxBound}
-          value={String(value.min)}
-          onChange={(event) => {
-            const next = Number(event.target.value);
-            onChange({
-              min: Number.isFinite(next) ? next : minBound,
-              max: value.max,
-            });
-          }}
-        />
-      </FormField>
-      <FormField id="range-max" label={maxLabel}>
-        <TextInput
-          id="range-max"
-          type="number"
-          inputMode="numeric"
-          min={minBound}
-          max={maxBound}
-          value={String(value.max)}
-          onChange={(event) => {
-            const next = Number(event.target.value);
-            onChange({
-              min: value.min,
-              max: Number.isFinite(next) ? next : maxBound,
-            });
-          }}
-        />
-      </FormField>
-      <p className="pp-onboarding-step__hint">
-        {value.min}
-        {suffix} – {value.max}
-        {suffix}
+      <p className="pp-range-slider__readout" aria-live="polite">
+        {formatRangeReadout(range, suffix)}
       </p>
+
+      <div className="pp-range-slider">
+        <div
+          className="pp-range-slider__rail"
+          ref={railRef}
+          onPointerDown={handleRailPointerDown}
+        >
+          <div className="pp-range-slider__track" aria-hidden="true" />
+          <div
+            className="pp-range-slider__fill"
+            aria-hidden="true"
+            style={{
+              left: `${minRatio * 100}%`,
+              width: `${Math.max(0, maxRatio - minRatio) * 100}%`,
+            }}
+          />
+
+          <button
+            type="button"
+            className={`pp-range-slider__thumb${
+              activeThumb === 'min' ? ' pp-range-slider__thumb--active' : ''
+            }`}
+            style={{ left: `${minRatio * 100}%` }}
+            role="slider"
+            aria-label={minLabel}
+            aria-valuemin={minBound}
+            aria-valuemax={range.max}
+            aria-valuenow={range.min}
+            onPointerDown={startDrag('min')}
+            onKeyDown={handleKeyDown('min')}
+          />
+          <button
+            type="button"
+            className={`pp-range-slider__thumb${
+              activeThumb === 'max' ? ' pp-range-slider__thumb--active' : ''
+            }`}
+            style={{ left: `${maxRatio * 100}%` }}
+            role="slider"
+            aria-label={maxLabel}
+            aria-valuemin={range.min}
+            aria-valuemax={maxBound}
+            aria-valuenow={range.max}
+            onPointerDown={startDrag('max')}
+            onKeyDown={handleKeyDown('max')}
+          />
+        </div>
+      </div>
+
+      <div className="pp-range-slider__bounds" aria-hidden="true">
+        <span>
+          {suffix === '$' ? `$${minBound}` : `${minBound}${suffix}`}
+        </span>
+        <span>
+          {suffix === '$' ? `$${maxBound}` : `${maxBound}${suffix}`}
+        </span>
+      </div>
     </div>
   );
 }
