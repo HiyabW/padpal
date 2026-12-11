@@ -40,11 +40,21 @@ function PasswordToggle({ visible, onToggle }: PasswordToggleProps) {
   );
 }
 
+function isValidPhone(phone: string) {
+  return (
+    Boolean(phone) &&
+    !/[a-zA-Z]/.test(phone) &&
+    !/[-’/`~!#*$@_%+=.,^&(){}[\]|;:”<>?\\]/g.test(phone) &&
+    phone.length === 10 &&
+    phone.at(0) !== '0'
+  );
+}
+
 export type AuthSubmitPayload = {
   name: string;
-  email: string;
   password: string;
   phone: string;
+  login: string;
   isSignIn: boolean;
 };
 
@@ -66,19 +76,26 @@ function AuthForm({
   onSubmit,
 }: AuthFormProps) {
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [nameError, setNameError] = useState('');
-  const [emailError, setEmailError] = useState('');
+  const [loginError, setLoginError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [phoneError, setPhoneError] = useState('');
 
   const validate = () => {
     let valid = true;
 
-    if (!isSignIn) {
+    if (isSignIn) {
+      if (!login.trim()) {
+        setLoginError('Enter your username or phone number.');
+        valid = false;
+      } else {
+        setLoginError('');
+      }
+    } else {
       if (
         !name ||
         name.length < 2 ||
@@ -92,13 +109,7 @@ function AuthForm({
         setNameError('');
       }
 
-      if (
-        !phone ||
-        /[a-zA-Z]/.test(phone) ||
-        /[-’/`~!#*$@_%+=.,^&(){}[\]|;:”<>?\\]/g.test(phone) ||
-        phone.length !== 10 ||
-        phone.at(0) === '0'
-      ) {
+      if (!isValidPhone(phone)) {
         setPhoneError(
           /[-’/`~!#*$@_%+=.,^&(){}[\]|;:”<>?\\]/g.test(phone)
             ? 'Please only include numbers.'
@@ -110,13 +121,6 @@ function AuthForm({
       }
     }
 
-    if (!email || !/\S+@\S+\.\S+/.test(email)) {
-      setEmailError('Please enter a valid email address.');
-      valid = false;
-    } else {
-      setEmailError('');
-    }
-
     if (!password || password.length < 5) {
       setPasswordError('Password must be at least 5 characters long.');
       valid = false;
@@ -126,12 +130,12 @@ function AuthForm({
 
     if (!valid) return;
 
-    onSubmit({ name, email, password, phone, isSignIn });
+    onSubmit({ name, password, phone, login: login.trim(), isSignIn });
   };
 
   const canSubmit = isSignIn
-    ? email.length > 0 && password.length > 0
-    : name.length > 0 && email.length > 0 && password.length > 0 && phone.length > 0;
+    ? login.trim().length > 0 && password.length > 0
+    : name.length > 0 && password.length > 0 && phone.length > 0;
 
   return (
     <div className="pp-sign-in-form">
@@ -153,7 +157,7 @@ function AuthForm({
         </h1>
         <p className="pp-sign-in-form__subtitle">
           {isSignIn
-            ? 'Enter your email and password to continue.'
+            ? 'Enter your username or phone number and password to continue.'
             : 'Create your account to get started.'}
         </p>
 
@@ -171,7 +175,19 @@ function AuthForm({
           }}
           noValidate
         >
-          {!isSignIn ? (
+          {isSignIn ? (
+            <FormField id="login" label="Username or phone" error={loginError}>
+              <TextInput
+                id="login"
+                name="login"
+                value={login}
+                onChange={(e) => setLogin(e.target.value)}
+                placeholder="username or 6619772543"
+                autoComplete="username"
+                error={Boolean(loginError)}
+              />
+            </FormField>
+          ) : (
             <>
               <FormField id="name" label="First Name" error={nameError}>
                 <TextInput
@@ -203,20 +219,7 @@ function AuthForm({
                 />
               </FormField>
             </>
-          ) : null}
-
-          <FormField id="email" label="Email" error={emailError}>
-            <TextInput
-              id="email"
-              name="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="your@email.com"
-              autoComplete="email"
-              error={Boolean(emailError)}
-            />
-          </FormField>
+          )}
 
           <FormField id="password" label="Password" error={passwordError}>
             <TextInput

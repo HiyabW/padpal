@@ -73,16 +73,21 @@ describe('SignIn landing (KAN-10)', () => {
     expect(screen.getByRole('heading', { name: /sign up/i })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/first name/i), { target: { value: 'Ada' } });
     fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: '6619772543' } });
-    fireEvent.change(screen.getByLabelText(/^email$/i), {
-      target: { value: 'ada@example.com' },
-    });
+    expect(screen.queryByLabelText(/^email$/i)).toBeNull();
     fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'secret1' } });
     fireEvent.click(screen.getByRole('button', { name: /^sign up$/i }));
 
     await waitFor(() => {
       expect(mockApiFetch).toHaveBeenCalledWith(
         '/auth/register',
-        expect.objectContaining({ method: 'POST' })
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({
+            password: 'secret1',
+            phone: '6619772543',
+            name: 'Ada',
+          }),
+        })
       );
     });
     await waitFor(() => {
@@ -90,7 +95,7 @@ describe('SignIn landing (KAN-10)', () => {
     });
   });
 
-  test('Log In opens login form and submits via apiFetch', async () => {
+  test('Log In opens login form and submits username or phone via apiFetch', async () => {
     mockApiFetch.mockResolvedValue({
       json: async () => ({ id: 'u-1', gender: 'Woman' }),
     });
@@ -104,8 +109,9 @@ describe('SignIn landing (KAN-10)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^log in$/i }));
 
     expect(screen.getByRole('heading', { name: /log in/i })).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/^email$/i), {
-      target: { value: 'ada@example.com' },
+    expect(screen.queryByLabelText(/^email$/i)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/username or phone/i), {
+      target: { value: '6619772543' },
     });
     fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'secret1' } });
     fireEvent.click(screen.getByRole('button', { name: /^log in$/i }));
@@ -113,7 +119,10 @@ describe('SignIn landing (KAN-10)', () => {
     await waitFor(() => {
       expect(mockApiFetch).toHaveBeenCalledWith(
         '/auth/login',
-        expect.objectContaining({ method: 'POST' })
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({ login: '6619772543', password: 'secret1' }),
+        })
       );
     });
     await waitFor(() => {
