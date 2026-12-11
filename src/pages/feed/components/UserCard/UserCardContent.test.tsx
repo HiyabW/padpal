@@ -137,10 +137,9 @@ describe('Pinterest board on the user card', () => {
 
     const board = screen.getByLabelText('Pinterest board');
     expect(board).toHaveTextContent('Roommate mood');
-    expect(screen.getByRole('link', { name: 'Open board' })).toHaveAttribute(
-      'href',
-      'https://www.pinterest.com/jordan/mood-board/'
-    );
+    expect(
+      screen.getByRole('link', { name: 'Roommate mood on Pinterest' })
+    ).toHaveAttribute('href', 'https://www.pinterest.com/jordan/mood-board/');
     expect(screen.getByRole('link', { name: 'A lamp' })).toHaveAttribute(
       'href',
       'https://www.pinterest.com/pin/1/'
