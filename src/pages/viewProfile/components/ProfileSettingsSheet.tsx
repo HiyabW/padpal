@@ -27,6 +27,7 @@ import {
   type PromptCatalogEntry,
 } from '../../../api/prompts';
 import { checkUsernameAvailable } from '../../../api/username';
+import { Skeleton } from '../../../components/skeleton';
 import { PrimaryButton } from '../../../components/ui';
 import { ROUTES, appNavigate } from '../../../navigation';
 import { uploadProfileImage } from '../../../utils/uploadImage';
@@ -70,6 +71,7 @@ export type ProfileSettingsSheetProps = {
   open: boolean;
   onClose: () => void;
   user: FeedUser | null;
+  images?: FeedImageEntry[];
   onUserUpdated?: (user: FeedUser) => void;
   onImagesUpdated?: (images: FeedImageEntry[]) => void;
 };
@@ -120,6 +122,37 @@ function sortPhotos(list: EditablePhoto[]): EditablePhoto[] {
     const orderB = Number.isFinite(b?.order) ? Number(b.order) : 0;
     return orderA - orderB;
   });
+}
+
+function toEditablePhotos(raw: unknown, email?: string | null): EditablePhoto[] {
+  return sortPhotos(
+    normalizeFeedImages(raw, email).filter(
+      (entry): entry is EditablePhoto => Boolean(entry.image)
+    )
+  );
+}
+
+function PhotoThumb({ src, alt }: { src: string; alt: string }) {
+  const [ready, setReady] = useState(false);
+
+  return (
+    <span className="pp-profile-settings__photo-thumb">
+      {ready ? null : (
+        <Skeleton className="pp-profile-settings__photo-thumb-pending" />
+      )}
+      <img
+        src={src}
+        alt={alt}
+        className={
+          ready
+            ? 'pp-profile-settings__photo-thumb-img'
+            : 'pp-profile-settings__photo-thumb-img pp-profile-settings__photo-thumb-img--pending'
+        }
+        onLoad={() => setReady(true)}
+        onError={() => setReady(true)}
+      />
+    </span>
+  );
 }
 
 type SocialNetwork = 'instagram' | 'twitter' | 'tiktok';
@@ -264,6 +297,7 @@ function ProfileSettingsSheet({
   open,
   onClose,
   user,
+  images = [],
   onUserUpdated,
   onImagesUpdated,
 }: ProfileSettingsSheetProps) {
@@ -384,10 +418,7 @@ function ProfileSettingsSheet({
           data.message || data.error || 'Could not load photos.'
         );
       }
-      const list = normalizeFeedImages(data?.images, user?.email).filter(
-        (entry): entry is EditablePhoto => Boolean(entry.image)
-      ) as EditablePhoto[];
-      setPhotos(sortPhotos(list));
+      setPhotos(toEditablePhotos(data?.images, user?.email));
     } catch (err) {
       setStatus({
         type: 'error',
@@ -407,6 +438,9 @@ function ProfileSettingsSheet({
       setUsername(String(user?.username || '').replace(/^@/, ''));
     }
     if (next === 'photos') {
+      setPhotos((current) =>
+        current.length ? current : toEditablePhotos(images, user?.email)
+      );
       setPanel(next);
       void loadPhotos();
       return;
@@ -1041,24 +1075,35 @@ function ProfileSettingsSheet({
               Add, remove, or reorder photos. The first photo is your chat
               profile picture and leads the feed carousel.
             </p>
-            {photosLoading ? (
-              <p className="pp-profile-settings__hint">Loading photos…</p>
+            {photosLoading && !photos.length ? (
+              <ul
+                className="pp-profile-settings__photo-list"
+                aria-busy="true"
+                aria-label="Loading photos"
+              >
+                {Array.from({ length: Math.max(images.length, 1) }, (_, index) => (
+                  <li key={index} className="pp-profile-settings__photo-row">
+                    <Skeleton className="pp-profile-settings__photo-thumb" />
+                    <Skeleton className="pp-profile-settings__photo-skeleton-label" />
+                  </li>
+                ))}
+              </ul>
             ) : null}
             {!photosLoading && !photos.length && !uploadingPhoto ? (
               <p className="pp-profile-settings__hint">
                 No photos yet — add one below.
               </p>
             ) : null}
+            {photos.length ? (
             <ul className="pp-profile-settings__photo-list">
               {photos.map((photo, index) => (
                 <li
                   key={String(photo._id || photo.image || index)}
                   className="pp-profile-settings__photo-row"
                 >
-                  <img
+                  <PhotoThumb
                     src={String(photo.image)}
                     alt={`Profile photo ${index + 1}`}
-                    className="pp-profile-settings__photo-thumb"
                   />
                   <div className="pp-profile-settings__photo-meta">
                     <span>
@@ -1098,6 +1143,7 @@ function ProfileSettingsSheet({
                 </li>
               ))}
             </ul>
+            ) : null}
             <input
               ref={photoInputRef}
               type="file"
