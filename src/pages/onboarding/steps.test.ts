@@ -15,18 +15,18 @@ describe('slim onboarding steps (KAN-11 / KAN-67 / KAN-123 / KAN-125)', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test('orders identity → prefs → move-in → photos → any fun prompt', () => {
+  test('orders identity → birthday/move-in → prefs → photos → any fun prompt', () => {
     expect(ONBOARDING_STEPS.map((step) => step.id)).toEqual([
       'username',
       'phone',
       'phoneVerify',
       'age',
+      'moveIn',
       'agePreferences',
       'gender',
       'genderPreferences',
       'city',
       'budget',
-      'moveIn',
       'photos',
       'funPrompt',
     ]);
