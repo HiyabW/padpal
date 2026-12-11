@@ -31,7 +31,7 @@ City map: default Los Angeles uses a bundled chrome-free mosaic (`public/onboard
 ## API
 
 - `POST /auth/survey` with slim payload (`src/pages/onboarding/submit.ts`)
-- `GET /auth/username/available?username=` — soft-fails if undeployed; submit should still reject duplicates
+- `GET /auth/username/available?username=` — Continue is blocked when taken or when the probe fails (KAN-104)
 - `POST /auth/phone/send-code` `{ phone }` — Twilio Verify SMS (mock in test / when `TWILIO_VERIFY_MOCK=1`)
 - `POST /auth/phone/verify-code` `{ phone, code }` — sets `phoneVerifiedAt`
 

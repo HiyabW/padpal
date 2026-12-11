@@ -25,6 +25,8 @@ export type OnboardingAnswers = {
   phone: string;
   phoneCode: string;
   phoneVerified: boolean;
+  /** Digits of the phone that completed OTP (KAN-104). */
+  verifiedPhone: string;
   /** Required signup fun prompt answer (KAN-67). */
   funPromptAnswer: string;
   funPromptId: string;
