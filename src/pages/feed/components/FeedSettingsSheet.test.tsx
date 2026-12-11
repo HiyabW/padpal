@@ -1,6 +1,7 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import FeedSettingsSheet from './FeedSettingsSheet';
+import { apiFetch } from '../../../api/client';
 
 jest.mock('../../onboarding/steps/CityStep', () => () => null);
 jest.mock('../../onboarding/steps/GenderPrefsStep', () => () => null);
@@ -18,7 +19,14 @@ jest.mock('../../../api/client', () => ({
 }));
 
 describe('verified feed filter', () => {
-  test('starts off, sits above the other filters, and toggles on', () => {
+  beforeEach(() => {
+    (apiFetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: async () => ({}),
+    });
+  });
+
+  test('starts off, sits above the other filters, and saves the toggle', async () => {
     const onVerifiedOnlyChange = jest.fn();
     const { rerender } = render(
       <FeedSettingsSheet
@@ -36,7 +44,13 @@ describe('verified feed filter', () => {
     expect(verified).not.toHaveClass('is-on');
 
     fireEvent.click(verified);
-    expect(onVerifiedOnlyChange).toHaveBeenCalledWith(true);
+    await waitFor(() => {
+      expect(onVerifiedOnlyChange).toHaveBeenCalledWith(true);
+    });
+    expect(apiFetch).toHaveBeenCalledWith('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify({ verifiedOnly: true }),
+    });
 
     rerender(
       <FeedSettingsSheet

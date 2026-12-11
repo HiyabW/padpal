@@ -23,7 +23,7 @@ export type FeedSettingsSheetProps = {
   onClose: () => void;
   /** Called after a successful preference save so feed can reload. */
   onPreferencesSaved?: () => void;
-  /** Session-only. Off shows everyone; on keeps verified people. */
+  /** Saved on the profile. Off shows everyone; on keeps verified people. */
   verifiedOnly?: boolean;
   onVerifiedOnlyChange?: (next: boolean) => void;
 };
@@ -149,11 +149,21 @@ function FeedSettingsSheet({
       await refreshUser();
       onPreferencesSaved?.();
       setPanel('menu');
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save preferences.');
+      return false;
     } finally {
       setSaving(false);
     }
+  }
+
+  async function toggleVerified() {
+    if (saving) return;
+    const next = !verifiedOnly;
+    onVerifiedOnlyChange?.(next);
+    const saved = await savePayload({ verifiedOnly: next });
+    if (!saved) onVerifiedOnlyChange?.(!next);
   }
 
   function handleDone() {
@@ -280,7 +290,10 @@ function FeedSettingsSheet({
                       verifiedOnly ? ' is-on' : ''
                     }`}
                     aria-pressed={verifiedOnly}
-                    onClick={() => onVerifiedOnlyChange?.(!verifiedOnly)}
+                    disabled={saving}
+                    onClick={() => {
+                      void toggleVerified();
+                    }}
                   >
                     <span className="pp-feed-settings__rowCopy">
                       <span className="pp-feed-settings__rowLabel pp-feed-settings__verifiedLabel">
@@ -320,9 +333,8 @@ function FeedSettingsSheet({
                 ))}
               </ul>
               <p className="pp-feed-settings__footnote">
-                Gender, neighborhood, and age save to your profile. Change your
-                move-in date in profile settings. Verified applies to this visit
-                only.
+                Gender, neighborhood, age, and verified save to your profile.
+                Change your move-in date in profile settings.
               </p>
             </section>
           ) : (
