@@ -128,6 +128,27 @@
   font-size: var(--pp-text-sm);
 }
 
+.pp-username-availability {
+  margin: var(--pp-space-4) 0 0;
+  font-size: var(--pp-text-sm);
+  font-weight: var(--pp-font-medium);
+}
+
+.pp-username-availability--checking,
+.pp-username-availability--invalid {
+  color: var(--pp-color-text-muted);
+  font-weight: var(--pp-font-regular);
+}
+
+.pp-username-availability--available {
+  color: var(--pp-color-success);
+}
+
+.pp-username-availability--taken,
+.pp-username-availability--error {
+  color: var(--pp-color-danger);
+}
+
 .pp-onboarding-prompt__textarea {
   width: 100%;
   box-sizing: border-box;

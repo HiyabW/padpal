@@ -13,6 +13,7 @@ export type TextInputProps = Omit<
   error?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
+  startAdornment?: ReactNode;
   endAdornment?: ReactNode;
   className?: string;
   'aria-describedby'?: string;
@@ -28,17 +29,21 @@ const TextInput = ({
   error = false,
   disabled = false,
   fullWidth = true,
+  startAdornment = null,
   endAdornment = null,
   className = '',
   'aria-describedby': ariaDescribedBy,
   'aria-invalid': ariaInvalid,
   ...rest
 }: TextInputProps) => {
+  const hasStart = Boolean(startAdornment);
+  const hasEnd = Boolean(endAdornment);
   const inputClassNames = [
     'pp-input',
     error && 'pp-input--error',
     fullWidth && 'pp-input--full-width',
-    endAdornment && 'pp-input--with-adornment',
+    hasStart && 'pp-input--with-start-adornment',
+    hasEnd && 'pp-input--with-adornment',
     className,
   ]
     .filter(Boolean)
@@ -59,14 +64,21 @@ const TextInput = ({
     />
   );
 
-  if (!endAdornment) {
+  if (!hasStart && !hasEnd) {
     return input;
   }
 
   return (
     <div className={`pp-input-wrapper${fullWidth ? ' pp-input-wrapper--full-width' : ''}`}>
+      {hasStart ? (
+        <div className="pp-input-wrapper__adornment pp-input-wrapper__adornment--start">
+          {startAdornment}
+        </div>
+      ) : null}
       {input}
-      <div className="pp-input-wrapper__adornment">{endAdornment}</div>
+      {hasEnd ? (
+        <div className="pp-input-wrapper__adornment">{endAdornment}</div>
+      ) : null}
     </div>
   );
 };
