@@ -61,6 +61,15 @@
   letter-spacing: -0.02em;
 }
 
+/* Sits in the title line box on the black header, same shimmer as chat titles. */
+.pp-view-profile__title .pp-view-profile__title-skeleton {
+  display: inline-block;
+  width: 6.5rem;
+  height: 1em;
+  vertical-align: -0.1em;
+  border-radius: var(--pp-radius-sm, 8px);
+}
+
 .pp-view-profile__chrome-spacer,
 .pp-view-profile__back,
 .pp-view-profile__settings {
