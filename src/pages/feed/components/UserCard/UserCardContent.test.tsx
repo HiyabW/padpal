@@ -27,3 +27,23 @@ describe('verified badge on the user card', () => {
     expect(screen.getByRole('img', { name: 'Verified' })).toBeInTheDocument();
   });
 });
+
+describe('move-in date on the user card', () => {
+  test('shows abbreviated move-in beside budget', () => {
+    render(
+      <UserCardContent
+        user={{
+          ...baseUser,
+          budget: [{ min: 1000, max: 2200 }],
+          expectedMoveOut: '2027-01-12T00:00:00.000Z',
+        }}
+        images={[]}
+        feedOrViewProfile="feed"
+      />
+    );
+
+    expect(screen.getByLabelText('Budget 2200')).toBeInTheDocument();
+    expect(screen.getByLabelText('Move-in Jan 12')).toHaveTextContent('🗓️');
+    expect(screen.getByLabelText('Move-in Jan 12')).toHaveTextContent('Jan 12');
+  });
+});
