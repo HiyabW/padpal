@@ -1,5 +1,15 @@
-import React, { useId } from 'react';
-import { ageFromBirthday, formatBirthdayDisplay } from '../steps';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ageFromBirthday } from '../steps';
+import {
+  MONTH_OPTIONS,
+  clampDay,
+  dateFromParts,
+  dayOptions,
+  daysInMonth,
+  partsFromDate,
+  yearOptions,
+  type BirthdayParts,
+} from './birthdayHelpers';
 import './steps.css';
 
 export type BirthdayStepProps = {
@@ -8,77 +18,126 @@ export type BirthdayStepProps = {
 };
 
 /**
- * Birthday control for slim onboarding.
- *
- * iOS Safari ignores programmatic `showPicker()` / `.click()` on a 1×1,
- * `pointer-events: none` date input. The native input must receive the real
- * tap, so it is stretched over the styled pill (opacity 0) instead.
+ * Hero MM / DD / YYYY selects — day is always choosable (unlike some native
+ * date pickers that trap you in month/year mode).
  */
 function BirthdayStep({ value, onChange }: BirthdayStepProps) {
-  const inputId = useId();
+  const [parts, setParts] = useState<BirthdayParts>(() => partsFromDate(value));
   const age = value ? ageFromBirthday(value) : null;
-  const maxDate = eighteenYearsAgoISO();
+  const years = useMemo(() => yearOptions(), []);
+  const days = dayOptions(parts.year, parts.month);
+
+  useEffect(() => {
+    if (value) {
+      setParts(partsFromDate(value));
+    }
+  }, [value]);
+
+  const update = (patch: Partial<BirthdayParts>) => {
+    setParts((prev) => {
+      const next: BirthdayParts = { ...prev, ...patch };
+      if (next.day != null && next.month != null) {
+        const max = daysInMonth(next.year ?? 2000, next.month);
+        if (next.day > max) {
+          next.day = max;
+        }
+      }
+      if (next.month != null && next.day != null && next.year != null) {
+        next.day = clampDay(next.year, next.month, next.day);
+      }
+      onChange(dateFromParts(next));
+      return next;
+    });
+  };
 
   return (
-    <div className="pp-onboarding-step">
-      <label className="pp-onboarding-date" htmlFor={inputId}>
-        <span className="pp-onboarding-date__text">
-          {value ? formatBirthdayDisplay(value) : 'MM / DD / YYYY'}
+    <div className="pp-onboarding-step pp-onboarding-step--birthday">
+      <div className="pp-birthday" role="group" aria-label="Birthday">
+        <label className="pp-birthday__segment">
+          <span className="pp-birthday__caption">Month</span>
+          <select
+            className="pp-birthday__select"
+            aria-label="Month"
+            value={parts.month ?? ''}
+            onChange={(event) => {
+              const month = event.target.value ? Number(event.target.value) : null;
+              update({ month });
+            }}
+          >
+            <option value="" disabled>
+              MM
+            </option>
+            {MONTH_OPTIONS.map((month) => (
+              <option key={month.value} value={month.value}>
+                {String(month.value).padStart(2, '0')}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <span className="pp-birthday__slash" aria-hidden>
+          /
         </span>
-        <input
-          id={inputId}
-          className="pp-onboarding-date__native"
-          type="date"
-          max={maxDate}
-          value={value ? toISODate(value) : ''}
-          onClick={(event) => {
-            // Desktop Chrome only opens the calendar from the icon; showPicker
-            // from this same user tap opens it for the whole pill. iOS may
-            // throw — the native tap still opens the wheel picker.
-            const input = event.currentTarget;
-            try {
-              if (typeof input.showPicker === 'function') {
-                input.showPicker();
-              }
-            } catch {
-              /* ignore */
-            }
-          }}
-          onChange={(event) => {
-            const next = event.target.value ? parseISODate(event.target.value) : null;
-            onChange(next);
-          }}
-          aria-label="Birthday"
-        />
-      </label>
+
+        <label className="pp-birthday__segment">
+          <span className="pp-birthday__caption">Day</span>
+          <select
+            className="pp-birthday__select"
+            aria-label="Day"
+            value={parts.day ?? ''}
+            onChange={(event) => {
+              const day = event.target.value ? Number(event.target.value) : null;
+              update({ day });
+            }}
+          >
+            <option value="" disabled>
+              DD
+            </option>
+            {days.map((day) => (
+              <option key={day} value={day}>
+                {String(day).padStart(2, '0')}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <span className="pp-birthday__slash" aria-hidden>
+          /
+        </span>
+
+        <label className="pp-birthday__segment pp-birthday__segment--year">
+          <span className="pp-birthday__caption">Year</span>
+          <select
+            className="pp-birthday__select"
+            aria-label="Year"
+            value={parts.year ?? ''}
+            onChange={(event) => {
+              const year = event.target.value ? Number(event.target.value) : null;
+              update({ year });
+            }}
+          >
+            <option value="" disabled>
+              YYYY
+            </option>
+            {years.map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
       {age != null && age >= 18 ? (
-        <p className="pp-onboarding-step__hint">You&apos;re {age} years old! 🎂</p>
+        <p className="pp-birthday__age">You&apos;re {age}</p>
       ) : null}
       {age != null && age < 18 ? (
-        <p className="pp-onboarding-step__error" role="alert">
+        <p className="pp-onboarding-step__error pp-birthday__error" role="alert">
           PadPal users must be 18 or older.
         </p>
       ) : null}
     </div>
   );
-}
-
-function eighteenYearsAgoISO(): string {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() - 18);
-  return toISODate(d);
-}
-
-function toISODate(date: Date): string {
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
-}
-
-function parseISODate(value: string): Date {
-  const [y, m, d] = value.split('-').map(Number);
-  return new Date(y, m - 1, d);
 }
 
 export default BirthdayStep;

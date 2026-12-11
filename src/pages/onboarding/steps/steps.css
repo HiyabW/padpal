@@ -323,43 +323,95 @@
   max-width: calc(100% - 72px);
 }
 
-.pp-onboarding-date {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
+.pp-onboarding-step--birthday {
+  gap: var(--pp-space-5);
+  width: 100%;
+  max-width: 22rem;
+}
+
+.pp-birthday {
+  display: flex;
+  align-items: flex-end;
   justify-content: center;
-  width: min(100%, 220px);
-  min-height: 48px;
-  padding: var(--pp-space-3) var(--pp-space-5);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--pp-radius-full);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 50%),
-    var(--pp-color-bg-input-hover);
+  gap: var(--pp-space-2);
+  width: 100%;
+}
+
+.pp-birthday__segment {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-2);
+  min-width: 0;
+}
+
+.pp-birthday__segment--year {
+  flex: 0 0 auto;
+}
+
+.pp-birthday__caption {
+  color: var(--pp-color-text-muted);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-xs);
+  font-weight: var(--pp-font-medium);
+  letter-spacing: var(--pp-logo-letter-spacing);
+  text-transform: uppercase;
+}
+
+.pp-birthday__select {
+  /* 2 digits + breathing room; year uses 4 digits below. */
+  min-width: 3ch;
+  min-height: var(--pp-space-12);
+  margin: 0;
+  padding: 0 var(--pp-space-1);
+  border: 0;
+  border-radius: var(--pp-radius-sm);
+  background: transparent;
   color: var(--pp-color-text-primary);
   font-family: var(--pp-font-body);
-  font-size: var(--pp-text-sm);
+  font-size: var(--pp-text-4xl);
+  font-weight: var(--pp-font-semibold);
+  letter-spacing: -0.03em;
+  line-height: var(--pp-leading-tight);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
   cursor: pointer;
-}
-
-.pp-onboarding-date__text {
-  pointer-events: none;
-}
-
-/* Full-size hit target: iOS Safari only opens the picker on a real tap on the input. */
-.pp-onboarding-date__native {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 16px;
   -webkit-appearance: none;
   appearance: none;
+}
+
+.pp-birthday__segment--year .pp-birthday__select {
+  min-width: 5ch;
+}
+
+.pp-birthday__select:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: var(--pp-space-1);
+  border-radius: var(--pp-radius-sm);
+}
+
+.pp-birthday__slash {
+  align-self: flex-end;
+  padding-bottom: var(--pp-space-2);
+  color: var(--pp-color-text-subtle);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-2xl);
+  font-weight: var(--pp-font-regular);
+  line-height: var(--pp-leading-tight);
+  user-select: none;
+}
+
+.pp-birthday__age {
+  margin: 0;
+  color: var(--pp-color-text-muted);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-base);
+  font-weight: var(--pp-font-medium);
+  text-align: center;
+}
+
+.pp-birthday__error {
+  text-align: center;
 }
 
 .pp-onboarding-city-plain {
