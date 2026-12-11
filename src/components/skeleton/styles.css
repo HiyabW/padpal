@@ -11,7 +11,7 @@
 }
 
 .pp-skeleton::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
@@ -51,209 +51,338 @@
   }
 }
 
-/* Layout shells */
-.pp-skeleton-screen {
+/* Light surfaces (white feed/profile card body) need dark bones */
+.pp-skeleton-feed-card .pp-skeleton,
+.pp-skeleton-edit-profile .pp-skeleton {
+  --pp-skeleton-base: #e4e4e7;
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.7);
+}
+
+/* ── Feed / profile card shell (stacked UserCard) ───────────────── */
+
+.pp-skeleton-feed {
+  flex: 1;
+  min-height: 0;
   width: 100%;
   height: 100%;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  padding: 1.5rem;
   box-sizing: border-box;
 }
 
-.pp-skeleton-screen--fill {
-  min-height: 100%;
+.pp-skeleton-feed-card {
+  width: 100%;
+  max-width: var(--pp-layout-max-card, 480px);
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--pp-color-bg-surface, #fff);
+  border-radius: var(--pp-radius-lg, 12px);
+  box-sizing: border-box;
 }
 
-/* Feed / view-profile card shape */
-.pp-skeleton-feed-card {
-  width: min(85vw, 56rem);
-  height: min(80vh, 40rem);
-  margin-top: 5rem;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 1rem;
+.pp-skeleton-feed-card--profile {
+  flex: 1;
+  min-height: 0;
+}
+
+.pp-skeleton-feed-card__scroll {
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
   display: flex;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  flex-direction: column;
 }
 
-.pp-skeleton-feed-card__media {
-  width: 60%;
-  height: 100%;
+.pp-skeleton-feed-card__hero {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: #111;
 }
 
-.pp-skeleton-feed-card__body {
-  width: 40%;
-  height: 100%;
-  padding: 2rem;
+.pp-skeleton-feed-card__hero-media {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0;
+  --pp-skeleton-base: #2a2a2e;
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.14);
+}
+
+.pp-skeleton-feed-card__hero-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-2, 8px);
+  padding: var(--pp-space-5, 20px) var(--pp-space-5, 20px) var(--pp-space-6, 24px);
+  pointer-events: none;
+}
+
+.pp-skeleton-feed-card__name {
+  width: min(62%, 14rem) !important;
+  height: 1.75rem !important;
+  --pp-skeleton-base: rgba(255, 255, 255, 0.28);
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.5);
+}
+
+.pp-skeleton-feed-card__budget {
+  width: min(42%, 9rem) !important;
+  height: 0.95rem !important;
+  --pp-skeleton-base: rgba(255, 255, 255, 0.2);
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.4);
+}
+
+.pp-skeleton-feed-card__share {
+  position: absolute;
+  top: var(--pp-space-4, 16px);
+  right: var(--pp-space-4, 16px);
+  z-index: 1;
+  --pp-skeleton-base: rgba(255, 255, 255, 0.22);
+  --pp-skeleton-highlight: rgba(255, 255, 255, 0.4);
+}
+
+.pp-skeleton-feed-card__section,
+.pp-skeleton-feed-card__prompt {
+  padding: 2.5rem 2rem var(--pp-space-8, 32px);
   box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.pp-skeleton-feed-card__section-head {
   display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pp-space-3, 12px);
+  margin-bottom: var(--pp-space-5, 20px);
 }
 
-.pp-skeleton-feed-card__meta {
+.pp-skeleton-feed-card__section-title {
+  width: 5.5rem !important;
+  height: 0.75rem !important;
+  margin-bottom: var(--pp-space-5, 20px);
+}
+
+.pp-skeleton-feed-card__section-head .pp-skeleton-feed-card__section-title {
+  margin-bottom: 0;
+}
+
+.pp-skeleton-feed-card__edit {
+  width: 3.5rem !important;
+  height: 1.75rem !important;
+}
+
+.pp-skeleton-feed-card__bio {
+  width: 100% !important;
+  height: 1.35rem !important;
+  margin-bottom: var(--pp-space-3, 12px);
+}
+
+.pp-skeleton-feed-card__bio--short {
+  width: 72% !important;
+  margin-bottom: var(--pp-space-5, 20px);
+}
+
+.pp-skeleton-feed-card__tags {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 1rem;
+  flex-wrap: wrap;
+  gap: var(--pp-space-2, 8px);
 }
 
-@media screen and (max-width: 900px) {
-  .pp-skeleton-feed-card {
-    width: 90vw;
-    height: 70vh;
-    margin-top: 4rem;
-    flex-direction: column;
-  }
-
-  .pp-skeleton-feed-card__media {
-    width: 100%;
-    height: 55%;
-  }
-
-  .pp-skeleton-feed-card__body {
-    width: 100%;
-    height: 45%;
-    padding: 1.25rem;
-  }
+.pp-skeleton-feed-card__tag {
+  width: 5.5rem !important;
+  height: 1.75rem !important;
 }
 
-/* Matches list (KAN-8) loading shell — black page, no old two-column chat */
+.pp-skeleton-feed-card__photo {
+  width: 100% !important;
+  aspect-ratio: 1 / 1;
+  height: auto !important;
+  border-radius: 0;
+  flex-shrink: 0;
+  --pp-skeleton-base: #d4d4d8;
+}
+
+.pp-skeleton-feed-card__prompt-title {
+  width: 9rem !important;
+  height: 0.75rem !important;
+  margin-bottom: var(--pp-space-5, 20px);
+}
+
+/* ── Matches / chat list ────────────────────────────────────────── */
+
 .pp-skeleton-matches {
   width: 100%;
   max-width: var(--pp-layout-max-card, 480px);
+  height: 100%;
   margin: 0 auto;
-  min-height: 100%;
-  padding: 1.5rem 1.75rem 2rem;
+  padding: var(--pp-space-5, 20px) var(--pp-space-5, 20px) var(--pp-space-8, 32px);
   box-sizing: border-box;
-  background: var(--pp-color-bg-app);
+  background: var(--pp-color-bg-app, #000);
+}
+
+.pp-skeleton-matches__title {
+  width: 9rem !important;
+  height: 2rem !important;
+  margin-bottom: var(--pp-space-4, 16px);
+}
+
+.pp-skeleton-matches__search {
+  width: 100% !important;
+  height: 2.5rem !important;
+  margin-bottom: var(--pp-space-6, 24px);
+}
+
+.pp-skeleton-matches__label {
+  width: 7rem !important;
+  height: 0.85rem !important;
+  margin-bottom: var(--pp-space-3, 12px);
 }
 
 .pp-skeleton-matches__strip {
   display: flex;
-  gap: 1rem;
+  gap: var(--pp-space-2, 8px);
   overflow: hidden;
-  margin-bottom: 1.75rem;
+  margin-bottom: var(--pp-space-6, 24px);
+  padding-bottom: var(--pp-space-2, 8px);
 }
 
 .pp-skeleton-matches__strip-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.45rem;
+  gap: var(--pp-space-2, 8px);
   flex-shrink: 0;
+  width: 5.125rem;
+}
+
+.pp-skeleton-matches__strip-name {
+  width: 3.25rem !important;
+  height: 0.7rem !important;
 }
 
 .pp-skeleton-matches__list {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
 }
 
 .pp-skeleton-matches__row {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
+  gap: var(--pp-space-4, 16px);
+  min-height: 5.25rem;
+  padding: var(--pp-space-2, 8px) 0;
 }
 
-.pp-skeleton-matches__row-text {
+.pp-skeleton-matches__row-body {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 6px;
 }
 
-/* Edit profile card */
-.pp-skeleton-edit {
-  width: min(85vw, 56rem);
-  min-height: min(80vh, 42rem);
-  margin-top: 5rem;
-  background: var(--pp-color-bg-elevated);
-  border-radius: 1rem;
-  padding: 2rem;
+.pp-skeleton-matches__row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pp-space-3, 12px);
+}
+
+.pp-skeleton-matches__name {
+  width: 40% !important;
+  height: 0.9rem !important;
+}
+
+.pp-skeleton-matches__time {
+  width: 2.5rem !important;
+  height: 0.7rem !important;
+  flex-shrink: 0;
+}
+
+.pp-skeleton-matches__preview {
+  width: 78% !important;
+  height: 0.8rem !important;
+}
+
+/* ── View profile (fills under page chrome) ─────────────────────── */
+
+.pp-skeleton-view-profile {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
 }
 
-.pp-skeleton-edit__photos {
+/* ── Edit profile form ──────────────────────────────────────────── */
+
+.pp-skeleton-edit-profile {
+  width: 100%;
+  max-width: var(--pp-layout-max-card, 480px);
+  margin: 0 auto;
+  padding: var(--pp-space-4, 16px);
+  box-sizing: border-box;
+  background: var(--pp-color-bg-surface, #fff);
+}
+
+.pp-skeleton-edit-profile__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pp-space-3, 12px);
+  margin-bottom: var(--pp-space-6, 24px);
+}
+
+.pp-skeleton-edit-profile__title {
+  flex: 1;
+  height: 1.25rem !important;
+  max-width: 10rem;
+  margin: 0 auto;
+}
+
+.pp-skeleton-edit-profile__photos {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
+  gap: var(--pp-space-2, 8px);
+  margin-bottom: var(--pp-space-6, 24px);
 }
 
-.pp-skeleton-edit__photos .pp-skeleton {
+.pp-skeleton-edit-profile__photo {
+  width: 100% !important;
   aspect-ratio: 1;
-  width: 100%;
-  height: auto;
+  height: auto !important;
 }
 
-.pp-skeleton-edit__fields {
+.pp-skeleton-edit-profile__fields {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--pp-space-5, 20px);
 }
 
-.pp-skeleton-edit__field {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 1rem;
-  align-items: center;
-}
-
-@media screen and (max-width: 900px) {
-  .pp-skeleton-edit {
-    width: 92vw;
-    margin-top: 4rem;
-    padding: 1.25rem;
-  }
-
-  .pp-skeleton-edit__field {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Sign-in card placeholder */
-.pp-skeleton-signin {
-  width: 100%;
-  max-width: 28rem;
-  background: var(--pp-color-bg-elevated);
-  border-radius: 1rem;
-  padding: 2rem;
-  box-sizing: border-box;
+.pp-skeleton-edit-profile__field {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  margin-left: auto;
-  margin-right: auto;
+  gap: var(--pp-space-2, 8px);
 }
 
-.pp-skeleton-signin__header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.5rem;
+.pp-skeleton-edit-profile__label {
+  width: 5rem !important;
+  height: 0.75rem !important;
 }
 
-.pp-skeleton-signin__fields {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-/* Survey save / centered card */
-.pp-skeleton-survey {
-  width: min(90vw, 32rem);
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 1rem;
-  padding: 2rem;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  align-items: stretch;
+.pp-skeleton-edit-profile__input {
+  width: 100% !important;
+  height: 2.75rem !important;
 }
