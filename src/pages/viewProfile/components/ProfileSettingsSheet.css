@@ -192,9 +192,20 @@
 }
 
 .pp-profile-settings__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-4);
   overflow-y: auto;
   padding: var(--pp-space-5);
   padding-bottom: calc(var(--pp-space-8) + var(--pp-safe-bottom));
+}
+
+.pp-profile-settings__panel > .pp-profile-settings__hint,
+.pp-profile-settings__panel > .pp-profile-settings__field,
+.pp-profile-settings__panel > .pp-profile-settings__status,
+.pp-profile-settings__panel > .pp-profile-settings__add-photo,
+.pp-profile-settings__panel > .pp-profile-settings__photo-list {
+  margin: 0;
 }
 
 .pp-profile-settings__hint {
@@ -323,12 +334,38 @@
 }
 
 .pp-profile-settings__photo-thumb {
+  position: relative;
+  display: block;
   width: 3.5rem;
   height: 3.5rem;
-  object-fit: cover;
   border-radius: var(--pp-radius-sm);
   background: rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.pp-profile-settings__photo-thumb-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pp-profile-settings__photo-thumb-img--pending {
+  opacity: 0;
+}
+
+.pp-profile-settings__photo-thumb .pp-profile-settings__photo-thumb-pending {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.pp-profile-settings__photo-skeleton-label {
+  width: 7rem;
+  height: var(--pp-text-sm);
 }
 
 .pp-profile-settings__photo-meta {

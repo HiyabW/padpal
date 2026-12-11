@@ -244,6 +244,7 @@ const ViewProfile = () => {
           open={settingsOpen}
           onClose={() => setSettingsOpen(false)}
           user={user}
+          images={images}
           onUserUpdated={(next) => {
             setUser(next);
             if (next.email) {
