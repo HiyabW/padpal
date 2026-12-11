@@ -6,9 +6,8 @@ jest.mock('../../../utils/uploadImage', () => ({
   deleteProfileImage: jest.fn(async () => undefined),
 }));
 
-const { uploadProfileImage } = jest.requireMock('../../../utils/uploadImage') as {
-  uploadProfileImage: jest.Mock;
-};
+const uploadProfileImage = jest.requireMock('../../../utils/uploadImage')
+  .uploadProfileImage as jest.Mock;
 
 function asFileList(files: File[]): FileList {
   const list = {
