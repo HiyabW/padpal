@@ -78,6 +78,10 @@ function FeedSettingsSheet({
   const userRecord = (user ?? null) as Record<string, unknown> | null;
 
   const [panel, setPanel] = useState<PanelId>('menu');
+  /** Drill-in slides L→R; back reverses R→L. */
+  const [paneDirection, setPaneDirection] = useState<'forward' | 'back'>(
+    'forward'
+  );
   const [rendered, setRendered] = useState(false);
   const [entered, setEntered] = useState(false);
   const [genderPreferences, setGenderPreferences] = useState<string[]>([]);
@@ -240,16 +244,27 @@ function FeedSettingsSheet({
     });
   }
 
+  function openPanel(next: FeedFilterId) {
+    setPaneDirection('forward');
+    setError('');
+    setPanel(next);
+  }
+
   function handleBack() {
     if (panel === 'menu') {
       onClose();
       return;
     }
     setError('');
+    setPaneDirection('back');
     setPanel('menu');
   }
 
   const isEditor = panel !== 'menu';
+  const paneClass =
+    paneDirection === 'back'
+      ? 'pp-feed-settings__pane pp-feed-settings__pane--back'
+      : 'pp-feed-settings__pane pp-feed-settings__pane--forward';
 
   return (
     <div
@@ -312,7 +327,7 @@ function FeedSettingsSheet({
         <div className="pp-feed-settings__scroll" key={panel}>
           {panel === 'menu' ? (
             <section
-              className="pp-feed-settings__section pp-feed-settings__pane"
+              className={`pp-feed-settings__section ${paneClass}`}
               aria-label="Filter options"
             >
               <p className="pp-feed-settings__sectionTitle">Preferences</p>
@@ -348,7 +363,7 @@ function FeedSettingsSheet({
                     <button
                       type="button"
                       className="pp-feed-settings__row"
-                      onClick={() => setPanel(row.id)}
+                      onClick={() => openPanel(row.id)}
                     >
                       <span className="pp-feed-settings__rowCopy">
                         <span className="pp-feed-settings__rowLabel">
@@ -372,7 +387,7 @@ function FeedSettingsSheet({
               </p>
             </section>
           ) : (
-            <div className="pp-feed-settings__editor pp-feed-settings__pane">
+            <div className={`pp-feed-settings__editor ${paneClass}`}>
               <p className="pp-feed-settings__editorLead">
                 {PREFERENCE_ROWS.find((row) => row.id === panel)?.subtitle}
               </p>
