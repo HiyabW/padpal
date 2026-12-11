@@ -117,6 +117,14 @@
   --pp-layout-max-card: 480px;
   --pp-layout-max-nav: 400px;
   --pp-layout-nav-clearance: calc(72px + var(--pp-safe-bottom));
+
+  /* Motion — sheet / overlay language (feed filters, settings, chat stage) */
+  --pp-motion-sheet-duration: 0.34s;
+  --pp-motion-sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --pp-motion-fade-duration: 0.22s;
+  --pp-motion-fade-ease: ease;
+  --pp-motion-step-duration: 0.2s;
+  --pp-motion-step-ease: ease-out;
 }
 
 .pp-logo {
