@@ -122,15 +122,21 @@
 }
 
 .pp-onboarding-step__hint {
+  align-self: stretch;
+  width: 100%;
   margin: var(--pp-space-4) 0 0;
   color: var(--pp-color-text-muted);
   font-size: var(--pp-text-sm);
+  text-align: left;
 }
 
 .pp-username-availability {
+  align-self: stretch;
+  width: 100%;
   margin: var(--pp-space-4) 0 0;
   font-size: var(--pp-text-sm);
   font-weight: var(--pp-font-medium);
+  text-align: left;
 }
 
 .pp-username-availability--checking,
@@ -173,9 +179,12 @@
 }
 
 .pp-onboarding-step__error {
+  align-self: stretch;
+  width: 100%;
   margin: var(--pp-space-3) 0 0;
   color: var(--pp-color-danger);
   font-size: var(--pp-text-sm);
+  text-align: left;
 }
 
 .pp-onboarding-step__error--city {

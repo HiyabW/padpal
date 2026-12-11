@@ -1,12 +1,16 @@
 .pp-form-field {
   display: flex;
   flex-direction: column;
+  align-self: stretch;
+  width: 100%;
   gap: var(--pp-space-2);
+  text-align: left;
 }
 
 .pp-form-field__label {
   font-family: var(--pp-font-body);
   color: var(--pp-color-text-primary);
+  text-align: left;
 }
 
 .pp-form-field__label--sm {
@@ -29,6 +33,7 @@
   font-weight: var(--pp-font-regular);
   color: var(--pp-color-text-subtle);
   line-height: var(--pp-leading-normal);
+  text-align: left;
 }
 
 .pp-form-field__control {
@@ -43,6 +48,7 @@
   font-weight: var(--pp-font-medium);
   color: var(--pp-color-danger);
   line-height: var(--pp-leading-normal);
+  text-align: left;
 }
 
 .pp-form-field__helper {
@@ -52,4 +58,5 @@
   font-weight: var(--pp-font-regular);
   color: var(--pp-color-text-muted);
   line-height: var(--pp-leading-normal);
+  text-align: left;
 }

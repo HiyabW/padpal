@@ -213,6 +213,7 @@
   font-family: var(--pp-font-body);
   font-size: var(--pp-text-sm);
   color: #a8a8a8;
+  text-align: left;
 }
 
 .pp-profile-settings__field input,
