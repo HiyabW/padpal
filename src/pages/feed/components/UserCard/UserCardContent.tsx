@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded';
 import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded';
+import { isNativePlatform } from '../../../../native/capacitor';
+import { shareOrigin } from '../../../../native/deepLinks';
 import { normalizeFeedImages } from '../../../../utils/feedImages';
 import type { FeedImageEntry, FeedUser } from '../../../../types/feed';
 import SocialIcon, { type SocialKind } from './SocialIcon';
@@ -181,12 +183,9 @@ function UserCardContent({
   const verified = showVerifiedBadge(user);
 
   const handleShare = async () => {
-    const shareUrl =
-      typeof window !== 'undefined'
-        ? `${window.location.origin}/viewProfile?id=${encodeURIComponent(
-            String(user._id ?? user.email)
-          )}`
-        : '';
+    const shareUrl = `${shareOrigin(isNativePlatform)}/viewProfile?id=${encodeURIComponent(
+      String(user._id ?? user.email)
+    )}`;
     const payload = {
       title: `${user.name ?? 'PadPal'} on PadPal`,
       text: user.bio ? String(user.bio).slice(0, 120) : 'Check out this PadPal',

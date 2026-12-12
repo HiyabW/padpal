@@ -6,6 +6,7 @@ import { apiFetch } from './api/client';
 import { useAuth } from './context/AuthContext';
 import { setAppNavigate, ROUTES } from './navigation';
 import { AppShell } from './layouts';
+import { registerUniversalLinkHandler } from './native/deepLinks';
 
 const Feed = React.lazy(() => import('./pages/feed'));
 const Chat = React.lazy(() => import('./pages/chat'));
@@ -21,7 +22,11 @@ function App() {
 
   useEffect(() => {
     setAppNavigate(navigate);
-    return () => setAppNavigate(null);
+    const unregisterLinks = registerUniversalLinkHandler(navigate);
+    return () => {
+      setAppNavigate(null);
+      unregisterLinks();
+    };
   }, [navigate]);
 
   useEffect(() => {

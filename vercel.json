@@ -17,5 +17,16 @@
       "source": "/((?!api/|models/|animatedIcons/|favicon.ico|manifest.json|robots.txt|.*\\..*).*)",
       "destination": "/index.html"
     }
+  ],
+  "headers": [
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ]
+    }
   ]
 }
