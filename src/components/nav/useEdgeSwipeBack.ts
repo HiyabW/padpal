@@ -70,7 +70,6 @@ export function useEdgeSwipeBack({
     /**
      * Starts tracking a single touch that begins at the left edge.
      * @param event - Touch start.
-     * @returns Nothing.
      */
     const onStart = (event: TouchEvent) => {
       tracking = false;
@@ -90,7 +89,6 @@ export function useEdgeSwipeBack({
     /**
      * Locks to a rightward drag, then moves the target with the finger and tracks velocity.
      * @param event - Touch move.
-     * @returns Nothing.
      */
     const onMove = (event: TouchEvent) => {
       if (!tracking || !target) return;

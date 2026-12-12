@@ -65,7 +65,6 @@ export function useSheetSwipeDown({ enabled, onClose, sheetRef }: SheetSwipeDown
     /**
      * Starts tracking a single touch unless it began on a map, slider or scrolled list.
      * @param event - Touch start.
-     * @returns Nothing.
      */
     const onStart = (event: TouchEvent) => {
       tracking = false;
@@ -85,7 +84,6 @@ export function useSheetSwipeDown({ enabled, onClose, sheetRef }: SheetSwipeDown
     /**
      * Locks to a downward drag, then moves the sheet with the finger and tracks velocity.
      * @param event - Touch move.
-     * @returns Nothing.
      */
     const onMove = (event: TouchEvent) => {
       if (!tracking) return;

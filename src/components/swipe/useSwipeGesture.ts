@@ -120,7 +120,6 @@ export function useSwipeGesture({
       /**
        * Locks the gesture to an axis once the pointer moves far enough; starts the drag if horizontal.
        * @param moveEvent - Pointer move.
-       * @returns Nothing.
        */
       const onPointerMove = (moveEvent: PointerEvent) => {
         const dx = moveEvent.clientX - pointerStartRef.current.x;
@@ -140,7 +139,6 @@ export function useSwipeGesture({
       window.addEventListener('pointermove', onPointerMove);
       /**
        * Removes the pointer listeners when the press ends.
-       * @returns Nothing.
        */
       const cleanup = () => {
         window.removeEventListener('pointermove', onPointerMove);
