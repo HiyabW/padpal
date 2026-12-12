@@ -1,25 +1,71 @@
 /**
- * @fileoverview Sign-in landing: photo collage, tagline and the sign up / log in buttons.
+ * @fileoverview Landing screen: photo collage, headline, Apple/Google sign-in, Sign Up and Log In.
  */
-
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PrimaryButton } from '../../../../components/ui';
 import { SIGN_IN_ASSETS } from '../../constants';
 import PhotoCollage from '../PhotoCollage';
+import type { SsoProvider } from '../../sso/providers';
 import './styles.css';
 
 export type LandingHeroProps = {
   onSignUp: () => void;
   onLogIn: () => void;
+  ssoProviders?: SsoProvider[];
+  onSso?: (provider: SsoProvider) => void;
+  ssoBusy?: boolean;
+  ssoError?: string;
+};
+
+const SSO_LABELS: Record<SsoProvider, string> = {
+  apple: 'Continue with Apple',
+  google: 'Continue with Google',
 };
 
 /**
- * Landing hero.
- * @param props - onSignUp and onLogIn.
+ * Apple logo for the Continue with Apple button.
+ * @returns The logo SVG.
+ */
+function AppleLogo() {
+  return (
+    <svg width="17" height="20" viewBox="0 0 384 512" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Google "G" logo for the Continue with Google button.
+ * @returns The logo SVG.
+ */
+function GoogleLogo() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.15 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
+/**
+ * Landing hero shown before sign-in.
+ * @param props - Handlers for each entry point and the configured SSO providers.
  * @returns The landing section.
  */
-function LandingHero({ onSignUp, onLogIn }: LandingHeroProps) {
+function LandingHero({
+  onSignUp,
+  onLogIn,
+  ssoProviders = [],
+  onSso,
+  ssoBusy = false,
+  ssoError = '',
+}: LandingHeroProps) {
   return (
     <section className="pp-sign-in-landing" aria-label="Welcome">
       <div className="pp-sign-in-landing__visual">
@@ -39,6 +85,29 @@ function LandingHero({ onSignUp, onLogIn }: LandingHeroProps) {
           <br />
           coming home to
         </h1>
+
+        {ssoError ? (
+          <p className="pp-sign-in-landing__error" role="alert">
+            {ssoError}
+          </p>
+        ) : null}
+
+        {ssoProviders.length > 0 ? (
+          <div className="pp-sign-in-landing__sso">
+            {ssoProviders.map((provider) => (
+              <button
+                key={provider}
+                type="button"
+                className={`pp-btn pp-btn--full-width pp-sign-in-landing__sso-btn pp-sign-in-landing__sso-btn--${provider}`}
+                disabled={ssoBusy}
+                onClick={() => onSso?.(provider)}
+              >
+                {provider === 'apple' ? <AppleLogo /> : <GoogleLogo />}
+                <span>{SSO_LABELS[provider]}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <PrimaryButton type="button" variant="primary" fullWidth onClick={onSignUp}>
           Sign Up

@@ -78,6 +78,6 @@ export type SlimSurveyPayload = {
   gender: string;
   genderPreferences: string[];
   username: string;
-  phone: string;
+  phone?: string;
   prompts: PromptAnswer[];
 };

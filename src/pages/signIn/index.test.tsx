@@ -178,4 +178,100 @@ describe('SignIn landing (KAN-10 / KAN-150)', () => {
       );
     });
   });
+
+  describe('Sign in with Apple and Google (KAN-182)', () => {
+    beforeAll(() => {
+      if (!globalThis.crypto?.getRandomValues) {
+        Object.defineProperty(globalThis, 'crypto', {
+          value: jest.requireActual('crypto').webcrypto,
+          configurable: true,
+        });
+      }
+    });
+
+    const jsonResponse = (body: unknown, ok = true) => ({
+      ok,
+      json: () => Promise.resolve(body),
+    });
+
+    test('shows configured providers above Sign Up, Apple first', async () => {
+      mockApiFetch.mockImplementation((path: string) =>
+        Promise.resolve(
+          path === '/auth/sso/config'
+            ? jsonResponse({ apple: { clientId: 'web.apple' }, google: { clientId: 'g.web' } })
+            : jsonResponse({})
+        )
+      );
+      render(
+        <MemoryRouter>
+          <SignIn />
+        </MemoryRouter>
+      );
+
+      const apple = await screen.findByRole('button', { name: /continue with apple/i });
+      const google = screen.getByRole('button', { name: /continue with google/i });
+      const signUp = screen.getByRole('button', { name: /^sign up$/i });
+      const buttons = screen.getAllByRole('button');
+      expect(buttons.indexOf(apple)).toBeLessThan(buttons.indexOf(google));
+      expect(buttons.indexOf(google)).toBeLessThan(buttons.indexOf(signUp));
+    });
+
+    test('hides SSO buttons when no provider is configured', async () => {
+      mockApiFetch.mockResolvedValue(jsonResponse({ apple: null, google: null }));
+      render(
+        <MemoryRouter>
+          <SignIn />
+        </MemoryRouter>
+      );
+      await waitFor(() => expect(mockApiFetch).toHaveBeenCalledWith('/auth/sso/config'));
+      expect(screen.queryByRole('button', { name: /continue with/i })).not.toBeInTheDocument();
+    });
+
+    test('Google popup token signs in and opens onboarding for a new account', async () => {
+      mockApiFetch.mockImplementation((path: string) =>
+        Promise.resolve(
+          path === '/auth/sso/config'
+            ? jsonResponse({ apple: null, google: { clientId: 'g.web' } })
+            : jsonResponse({ id: 'u1', created: true })
+        )
+      );
+      const popup = { closed: false };
+      const openSpy = jest.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+      render(
+        <MemoryRouter>
+          <SignIn />
+        </MemoryRouter>
+      );
+
+      fireEvent.click(await screen.findByRole('button', { name: /continue with google/i }));
+      const authorizeUrl = new URL(String(openSpy.mock.calls[0][0]));
+      expect(authorizeUrl.searchParams.get('client_id')).toBe('g.web');
+      expect(authorizeUrl.searchParams.get('response_type')).toBe('id_token');
+
+      const state = authorizeUrl.searchParams.get('state');
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: window.location.origin,
+          data: { type: 'padpal:sso-callback', hash: `#id_token=tok&state=${state}` },
+        })
+      );
+
+      await waitFor(() => {
+        expect(mockApiFetch).toHaveBeenCalledWith(
+          '/auth/sso',
+          expect.objectContaining({ method: 'POST' })
+        );
+        expect(mockNavigate).toHaveBeenCalledWith('/survey', { replace: true });
+      });
+      const body = JSON.parse(
+        mockApiFetch.mock.calls.find(([path]) => path === '/auth/sso')[1].body
+      );
+      expect(body).toMatchObject({
+        provider: 'google',
+        idToken: 'tok',
+        nonce: authorizeUrl.searchParams.get('nonce'),
+      });
+      openSpy.mockRestore();
+    });
+  });
 });

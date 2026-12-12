@@ -17,8 +17,14 @@ import type { ApiErrorBody, ApiFetchOptions } from './types';
 // DefinePlugin inlines this at build time; a `typeof process` guard always failed in browsers.
 export const baseURL = process.env.REACT_APP_API_URL || 'http://localhost:3007';
 
-const AUTH_PATHS_NO_REFRESH = ['/auth/login', '/auth/register', '/auth/refreshToken'];
-const TOKEN_ISSUING_PATHS = ['/auth/login', '/auth/register'];
+const AUTH_PATHS_NO_REFRESH = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/refreshToken',
+  '/auth/sso',
+  '/auth/sso/config',
+];
+const TOKEN_ISSUING_PATHS = ['/auth/login', '/auth/register', '/auth/sso'];
 const SESSION_ENDING_PATHS = ['/auth/logout', '/auth/deleteAccount'];
 
 /**
