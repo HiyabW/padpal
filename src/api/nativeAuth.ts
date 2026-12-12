@@ -42,3 +42,7 @@ export function applyNativeAuthHeaders(headers: Headers): void {
     headers.set('Authorization', `Bearer ${accessToken}`);
   }
 }
+
+export function hasNativeSession(): boolean {
+  return Boolean(getNativeAccessToken() || getNativeRefreshToken());
+}
