@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Slim onboarding step list, defaults, photo limits and field validators.
+ */
+
 import type { OnboardingStep } from './types';
 
 /**
@@ -85,6 +89,11 @@ export const GENDER_PREF_OPTIONS = ['Men', 'Women', 'Non binary'] as const;
 export const DEFAULT_AGE_PREFS = { min: 18, max: 35 };
 export const DEFAULT_BUDGET = { min: 800, max: 2500 };
 
+/**
+ * Age in whole years today.
+ * @param date - Birthday.
+ * @returns The age.
+ */
 export function ageFromBirthday(date: Date): number {
   const now = new Date();
   let age = now.getFullYear() - date.getFullYear();
@@ -95,6 +104,11 @@ export function ageFromBirthday(date: Date): number {
   return age;
 }
 
+/**
+ * Formats a birthday as "MM / DD / YYYY".
+ * @param date - Birthday.
+ * @returns The display string.
+ */
 export function formatBirthdayDisplay(date: Date): string {
   const mm = String(date.getMonth() + 1).padStart(2, '0');
   const dd = String(date.getDate()).padStart(2, '0');
@@ -102,16 +116,29 @@ export function formatBirthdayDisplay(date: Date): string {
   return `${mm} / ${dd} / ${yyyy}`;
 }
 
-/** Username: 3–20 chars, lowercase letters, numbers, underscore. */
+/**
+ * Username: 3–20 chars, lowercase letters, numbers, underscore.
+ * @param value - Username without the @.
+ * @returns True when valid.
+ */
 export function isValidUsername(value: string): boolean {
   return /^[a-z0-9_]{3,20}$/.test(value);
 }
 
+/**
+ * US phone: 10 digits, not starting with 0.
+ * @param value - Digits only.
+ * @returns True when valid.
+ */
 export function isValidPhone(value: string): boolean {
   return /^\d{10}$/.test(value) && value[0] !== '0';
 }
 
-/** SMS OTP: 4–10 digits (Twilio Verify default is 6). */
+/**
+ * SMS OTP: 4–10 digits (Twilio Verify default is 6).
+ * @param value - Code as typed.
+ * @returns True when valid.
+ */
 export function isValidPhoneCode(value: string): boolean {
   return /^\d{4,10}$/.test(value);
 }

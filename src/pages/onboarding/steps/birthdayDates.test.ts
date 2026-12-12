@@ -5,10 +5,10 @@ import {
   daysInMonth,
   isAtLeastEighteen,
   partsFromDate,
-  yearOptions,
-} from './birthdayHelpers';
+  birthdayYearOptions,
+} from './datePillHelpers';
 
-describe('birthdayHelpers', () => {
+describe('birthday date helpers', () => {
   test('daysInMonth handles leap years', () => {
     expect(daysInMonth(2024, 2)).toBe(29);
     expect(daysInMonth(2023, 2)).toBe(28);
@@ -42,9 +42,9 @@ describe('birthdayHelpers', () => {
     expect(dayOptions(2023, 2)).toHaveLength(28);
   });
 
-  test('yearOptions are 18+ through 100 years', () => {
+  test('birthdayYearOptions are 18+ through 100 years', () => {
     const now = new Date(2026, 11, 10);
-    const years = yearOptions(now);
+    const years = birthdayYearOptions(now);
     expect(years[0]).toBe(2008);
     expect(years[years.length - 1]).toBe(1926);
   });
