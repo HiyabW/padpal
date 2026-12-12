@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Profile shapes used by the profile screens.
+ */
+
 import type { FeedImageEntry } from "./feed";
 
 export type ProfileUser = {

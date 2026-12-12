@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Survey question, answer and profile payload types.
+ */
+
 export type SurveyQuestionOption = {
   name: string;
 };
@@ -31,6 +35,11 @@ export type SurveyAnswerValue =
 
 export type SurveyAnswers = Record<string, SurveyAnswerValue>;
 
+/**
+ * Extracts the string entries from a survey answer.
+ * @param value - Stored answer.
+ * @returns The string items, or an empty array for non-array answers.
+ */
 export function stringsFromAnswer(value: SurveyAnswerValue | undefined): string[] {
   if (!Array.isArray(value)) return [];
   // Array.isArray leaves a union of array types, whose filter overloads are not mutually callable.
