@@ -38,7 +38,21 @@ describe('FeedStack', () => {
     expect(screen.getAllByText(/card-/)).toHaveLength(VISIBLE_STACK_DEPTH);
     expect(metas).toHaveLength(VISIBLE_STACK_DEPTH);
     expect(metas[metas.length - 1].isFront).toBe(true);
-    expect(metas[metas.length - 1].item).toBe(5);
+    expect(metas[metas.length - 1].item).toBe(1);
+    expect(metas.map((meta) => meta.item)).toEqual([3, 2, 1]);
+  });
+
+  test('puts the first (best-ranked) item in front and drops it to reveal the next', () => {
+    const fronts: number[] = [];
+    const renderCard = (item: unknown, meta: { isFront: boolean }) => {
+      if (meta.isFront) fronts.push(item as number);
+      return <div key={String(item)}>card-{String(item)}</div>;
+    };
+
+    const { rerender } = render(<FeedStack items={[10, 20, 30]} renderCard={renderCard} />);
+    rerender(<FeedStack items={[20, 30]} renderCard={renderCard} />);
+
+    expect(fronts).toEqual([10, 20]);
   });
 });
 

@@ -5,6 +5,8 @@
 import { expect, test } from '@playwright/test';
 import { SAM, mockApi } from './support/mockApi';
 
+const RILEY = { ...SAM, _id: 'u3', email: 'riley@padpal.dev', name: 'Riley', age: '29' };
+
 test.describe('feed', () => {
   test('shows the ranked candidate for a signed-in user', async ({ page }) => {
     // Arrange
@@ -16,6 +18,32 @@ test.describe('feed', () => {
     // Assert
     await expect(page.getByRole('heading', { name: 'Sam, 27' })).toBeVisible();
     await expect(page.getByText(SAM.bio)).toBeVisible();
+  });
+
+  test('the best-ranked candidate is in front, then the next one after a swipe', async ({ page }) => {
+    // Arrange
+    await mockApi(page, {
+      routes: {
+        'POST /feed': {
+          body: {
+            compatibleUsers: { [SAM.email]: SAM, [RILEY.email]: RILEY },
+            images: {
+              [SAM.email]: [{ image: '/sign-in/bubbles/card-0.jpeg' }],
+              [RILEY.email]: [{ image: '/sign-in/bubbles/card-1.jpeg' }],
+            },
+          },
+        },
+      },
+    });
+    await page.goto('/feed');
+    const frontCard = page.locator('.userFeedCardDiv--front');
+    await expect(frontCard.getByRole('heading', { name: 'Sam, 27' })).toBeVisible();
+
+    // Act
+    await frontCard.getByRole('button', { name: 'Reject' }).click();
+
+    // Assert
+    await expect(frontCard.getByRole('heading', { name: 'Riley, 29' })).toBeVisible();
   });
 
   test('passing on a candidate saves a non-match and empties the stack', async ({ page }) => {
