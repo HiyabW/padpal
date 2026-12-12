@@ -159,16 +159,16 @@
   height: 1.5rem;
 }
 
-.pp-hub__preview--games img,
-.pp-hub__preview--video img {
+.pp-profile-settings__pin-preview.pp-hub__preview--games img,
+.pp-profile-settings__pin-preview.pp-hub__preview--video img {
   aspect-ratio: 184 / 69;
 }
 
-.pp-hub__preview--posters img {
+.pp-profile-settings__pin-preview.pp-hub__preview--posters img {
   aspect-ratio: 2 / 3;
 }
 
-.pp-hub__preview--tracks img {
+.pp-profile-settings__pin-preview.pp-hub__preview--tracks img {
   aspect-ratio: 1;
 }
 
