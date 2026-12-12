@@ -14,19 +14,12 @@
       "destination": "https://padpal-api.vercel.app/:path*"
     },
     {
+      "source": "/.well-known/apple-app-site-association",
+      "destination": "https://padpal-api.vercel.app/.well-known/apple-app-site-association"
+    },
+    {
       "source": "/((?!api/|animatedIcons/|favicon.ico|manifest.json|robots.txt|.*\\..*).*)",
       "destination": "/index.html"
-    }
-  ],
-  "headers": [
-    {
-      "source": "/.well-known/apple-app-site-association",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/json"
-        }
-      ]
     }
   ]
 }

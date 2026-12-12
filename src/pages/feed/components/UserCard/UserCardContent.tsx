@@ -6,7 +6,7 @@ import React, { useMemo, useState } from 'react';
 import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded';
 import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded';
 import { isNativePlatform } from '../../../../native/capacitor';
-import { shareOrigin } from '../../../../native/deepLinks';
+import { profileShareUrl } from '../../../../native/deepLinks';
 import { normalizeFeedImages } from '../../../../utils/feedImages';
 import type { FeedImageEntry, FeedUser } from '../../../../types/feed';
 import SocialIcon, { type SocialKind } from './SocialIcon';
@@ -213,7 +213,6 @@ function UserCardContent({
   /**
    * Hides an image whose source failed to load.
    * @param src - The failed image URL.
-   * @returns Nothing.
    */
   const markBroken = (src: string | undefined) => {
     if (!src) return;
@@ -230,9 +229,7 @@ function UserCardContent({
    * @returns Resolves once shared, copied or cancelled.
    */
   const handleShare = async () => {
-    const shareUrl = `${shareOrigin(isNativePlatform)}/viewProfile?id=${encodeURIComponent(
-      String(user._id ?? user.email)
-    )}`;
+    const shareUrl = profileShareUrl(String(user._id ?? user.email), isNativePlatform);
     const payload = {
       title: `${user.name ?? 'PadPal'} on PadPal`,
       text: user.bio ? String(user.bio).slice(0, 120) : 'Check out this PadPal',

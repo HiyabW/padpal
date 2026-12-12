@@ -1,0 +1,9 @@
+// Apple Developer Program switch (KAN-166). Free personal teams can't sign the Associated
+// Domains entitlement, so it stays off until the paid membership exists. Flip to YES at the
+// same time as SSO_APPLE_ENABLED + APPLE_TEAM_ID on padpal-api, then enable Associated
+// Domains for com.padpal.app in the Apple Developer portal.
+APPLE_DEVELOPER_PROGRAM = NO
+
+PADPAL_ENTITLEMENTS_YES = App/App.entitlements
+PADPAL_ENTITLEMENTS_NO =
+CODE_SIGN_ENTITLEMENTS = $(PADPAL_ENTITLEMENTS_$(APPLE_DEVELOPER_PROGRAM))

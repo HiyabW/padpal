@@ -1,4 +1,13 @@
-import { PUBLIC_WEB_ORIGIN, registerUniversalLinkHandler, shareOrigin, universalLinkToPath } from './deepLinks';
+/**
+ * @fileoverview Unit tests for shared profile links and universal link routing (KAN-166).
+ */
+import {
+  PUBLIC_WEB_ORIGIN,
+  profileShareUrl,
+  registerUniversalLinkHandler,
+  shareOrigin,
+  universalLinkToPath,
+} from './deepLinks';
 
 describe('universalLinkToPath', () => {
   it('routes shared profile links', () => {
@@ -18,6 +27,10 @@ describe('shareOrigin', () => {
   it('uses the public web origin in the native app', () => {
     expect(shareOrigin(true)).toBe(PUBLIC_WEB_ORIGIN);
     expect(shareOrigin(false)).toBe(window.location.origin);
+  });
+
+  it('builds an encoded profile link', () => {
+    expect(profileShareUrl('a b&c', true)).toBe(`${PUBLIC_WEB_ORIGIN}/viewProfile?id=a%20b%26c`);
   });
 });
 
