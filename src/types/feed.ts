@@ -43,6 +43,7 @@ export type FeedUser = {
   gender?: string;
   pfp?: string;
   bio?: string;
+  bioGenerated?: boolean;
   budget?: Array<{ max: number; min?: number }>;
   city?: string[] | string;
   neighborhood?: string;
