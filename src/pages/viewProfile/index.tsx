@@ -1,13 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import UserCard from '../feed/components/UserCard';
 import { useAuth } from '../../context/AuthContext';
-import { apiFetch } from '../../api/client';
+import { queryKeys } from '../../api/queryClient';
+import { fetchProfile, type ProfileData } from '../../api/queries';
 import { ROUTES } from '../../navigation';
 import { Skeleton, ViewProfileSkeleton } from '../../components/skeleton';
-import { normalizeFeedImages } from '../../utils/feedImages';
 import type { FeedImageEntry, FeedUser, FeedUsersMap } from '../../types/feed';
 import ProfileSettingsSheet from './components/ProfileSettingsSheet';
 import { isIosApp, useEdgeSwipeBack } from '../../components/nav/useEdgeSwipeBack';
@@ -59,17 +60,12 @@ const ViewProfile = () => {
   const navigate = useNavigate();
   const { user: authUser, loading: authLoading, isAuthenticated } = useAuth();
   const [searchParams] = useSearchParams();
-  const [user, setUser] = useState<FeedUser | null>(null);
-  const [images, setImages] = useState<FeedImageEntry[]>([]);
-  const [users, setUsers] = useState<FeedUsersMap>({});
-  const [loadError, setLoadError] = useState(false);
   const settingsFromUrl = searchParams.get('settings') === '1';
   const [settingsOpen, setSettingsOpen] = useState(settingsFromUrl);
   const [settingsEntrance, setSettingsEntrance] = useState<'slide' | 'immediate'>(
     settingsFromUrl ? 'immediate' : 'slide'
   );
   const [settingsPanel, setSettingsPanel] = useState<'menu' | 'profile'>('menu');
-  const loadedProfileIdRef = useRef<string | null>(null);
   const pageRef = useRef<HTMLDivElement | null>(null);
 
   const previewMode = searchParams.get('preview') === '1';
@@ -97,6 +93,59 @@ const ViewProfile = () => {
     return String(profileId) === String(authUser.id);
   }, [authUser?.id, profileId, previewMode, previewAsOther]);
 
+  const queryClient = useQueryClient();
+  const viewerId = authUser?.id ? String(authUser.id) : '';
+  const profileQuery = useQuery({
+    queryKey: queryKeys.profile(viewerId, profileId ?? ''),
+    queryFn: () => fetchProfile(String(profileId)),
+    enabled: !previewMode && isAuthenticated && Boolean(viewerId && profileId),
+  });
+
+  const previewFixture = useMemo(
+    () =>
+      previewAsOther
+        ? PREVIEW_OTHER
+        : previewStarterBio
+          ? { ...PREVIEW_OWN, bioGenerated: true }
+          : PREVIEW_OWN,
+    [previewAsOther, previewStarterBio]
+  );
+  const user: FeedUser | null = previewMode
+    ? previewFixture
+    : profileQuery.data?.user ?? null;
+  const images: FeedImageEntry[] = previewMode
+    ? PREVIEW_IMAGES
+    : profileQuery.data?.images ?? [];
+  const users: FeedUsersMap = useMemo(
+    () => (user ? { [user.email]: user } : {}),
+    [user]
+  );
+  const loadError = !previewMode && profileQuery.isError && !profileQuery.data;
+
+  const updateCachedProfile = useCallback(
+    (patch: Partial<ProfileData>) => {
+      queryClient.setQueryData<ProfileData>(
+        queryKeys.profile(viewerId, profileId ?? ''),
+        (prev) =>
+        prev ? { ...prev, ...patch } : prev
+      );
+      if (isOwnProfile) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.ownProfile(viewerId),
+        });
+      }
+    },
+    [queryClient, viewerId, profileId, isOwnProfile]
+  );
+  const setUsers = useCallback<React.Dispatch<React.SetStateAction<FeedUsersMap>>>(
+    (action) => {
+      const next = typeof action === 'function' ? action(users) : action;
+      const updated = user ? next[user.email] : undefined;
+      if (updated) updateCachedProfile({ user: updated });
+    },
+    [users, user, updateCachedProfile]
+  );
+
   // Drop stale cards on the same route when `?id=` changes (chat → peer).
   const visibleUser = visibleProfileUser(user, profileId);
   const username = chromeUsername({
@@ -106,72 +155,11 @@ const ViewProfile = () => {
   });
 
   useEffect(() => {
-    if (previewMode) {
-      const fixture = previewAsOther
-        ? PREVIEW_OTHER
-        : previewStarterBio
-          ? { ...PREVIEW_OWN, bioGenerated: true }
-          : PREVIEW_OWN;
-      loadedProfileIdRef.current = String(fixture._id);
-      setUser(fixture);
-      setUsers({ [fixture.email]: fixture });
-      setImages(PREVIEW_IMAGES);
-      setLoadError(false);
-      return;
-    }
-
-    if (authLoading) return;
-
+    if (previewMode || authLoading) return;
     if (!isAuthenticated || !profileId) {
       navigate('/', { replace: true });
-      return;
     }
-
-    let cancelled = false;
-    setLoadError(false);
-    // Keep the previous card while refetching the same profile to avoid a
-    // skeleton flash; clear only when switching to a different id.
-    const keepCurrent = loadedProfileIdRef.current === String(profileId);
-    if (!keepCurrent) {
-      loadedProfileIdRef.current = null;
-      setUser(null);
-      setImages([]);
-    }
-
-    apiFetch('/feed/getUser', {
-      method: 'POST',
-      body: JSON.stringify({ id: profileId }),
-    })
-      .then((response) => response.json())
-      .then((data) => {
-        if (cancelled) return;
-        const fetchedUser = data?.user as FeedUser | undefined;
-        if (!fetchedUser?.email) {
-          setLoadError(true);
-          return;
-        }
-        loadedProfileIdRef.current = String(fetchedUser._id || profileId);
-        setUser(fetchedUser);
-        setUsers({ [fetchedUser.email]: fetchedUser });
-        setImages(normalizeFeedImages(data?.images, fetchedUser.email));
-      })
-      .catch((err) => {
-        console.log(err);
-        if (!cancelled) setLoadError(true);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    profileId,
-    authLoading,
-    navigate,
-    previewMode,
-    previewAsOther,
-    isAuthenticated,
-    previewStarterBio,
-  ]);
+  }, [profileId, authLoading, navigate, previewMode, isAuthenticated]);
 
   useEffect(() => {
     if (searchParams.get('settings') === '1' && isOwnProfile) {
@@ -312,13 +300,8 @@ const ViewProfile = () => {
           onClose={() => setSettingsOpen(false)}
           user={visibleUser}
           images={images}
-          onUserUpdated={(next) => {
-            setUser(next);
-            if (next.email) {
-              setUsers({ [next.email]: next });
-            }
-          }}
-          onImagesUpdated={setImages}
+          onUserUpdated={(next) => updateCachedProfile({ user: next })}
+          onImagesUpdated={(next) => updateCachedProfile({ images: next })}
         />
       ) : null}
     </div>

@@ -3,8 +3,15 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { BrowserRouter } from 'react-router-dom';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { ThemeProvider } from '@mui/material/styles';
 import { AuthProvider } from './context/AuthContext';
+import {
+  CACHE_BUSTER,
+  CACHE_MAX_AGE_MS,
+  queryClient,
+  queryPersister,
+} from './api/queryClient';
 import { initCapacitorNative } from './native/capacitor';
 import { createPpMuiTheme } from './theme';
 import { readStoredTheme, THEME_EVENT, type ThemeMode } from './themeMode';
@@ -36,9 +43,18 @@ function ThemedApp() {
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 root.render(
   <React.StrictMode>
-    <BrowserRouter basename={'/'}>
-      <ThemedApp />
-    </BrowserRouter>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{
+        persister: queryPersister,
+        maxAge: CACHE_MAX_AGE_MS,
+        buster: CACHE_BUSTER,
+      }}
+    >
+      <BrowserRouter basename={'/'}>
+        <ThemedApp />
+      </BrowserRouter>
+    </PersistQueryClientProvider>
   </React.StrictMode>
 );
 
