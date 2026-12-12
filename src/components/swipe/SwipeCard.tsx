@@ -9,6 +9,8 @@ type SwipeCardProps = {
   className?: string;
   children?: ReactNode;
   dragEnabled?: boolean;
+  /** Shrink the card while it waits underneath. Off when an outer shell owns the card frame. */
+  scaleWhenStacked?: boolean;
 };
 
 const SwipeCard = ({
@@ -17,6 +19,7 @@ const SwipeCard = ({
   className = '',
   children,
   dragEnabled = true,
+  scaleWhenStacked = true,
 }: SwipeCardProps) => {
   const isFront = !isStacked;
 
@@ -33,7 +36,7 @@ const SwipeCard = ({
   return (
     <motion.div
       className={classNames}
-      animate={{ scale: isFront ? 1 : 0.95 }}
+      animate={{ scale: isFront || !scaleWhenStacked ? 1 : 0.95 }}
       transition={{ duration: 0.125 }}
       {...(dragEnabled && isFront ? gesture.dragProps : {})}
       transformTemplate={dragEnabled && isFront ? stripDragTransform : undefined}

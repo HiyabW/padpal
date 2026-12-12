@@ -239,7 +239,7 @@ const UserCard = ({
       >
         <div className="userFeedCardClip">
           <div className="userFeedCardScroll" ref={scrollRef}>
-            <SwipeCard gesture={gesture} isStacked={!isFront}>
+            <SwipeCard gesture={gesture} isStacked={!isFront} scaleWhenStacked={false}>
               <UserCardContent
                 user={user}
                 images={images}
