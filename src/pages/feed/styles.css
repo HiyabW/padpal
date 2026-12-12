@@ -29,7 +29,8 @@
 /* KAN-195 pull to refresh: the stack follows the finger and a spinner shows in the gap. */
 .feed > .pp-feed-stack {
   transform: translate3d(0, var(--pp-feed-pull, 0px), 0);
-  transition: transform 220ms ease-out;
+  /* Slight overshoot so the stack springs back instead of stopping dead (KAN-201). */
+  transition: transform 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .feed--pulling > .pp-feed-stack {
