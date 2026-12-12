@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Username step with a debounced availability check.
+ */
+
 import React, { useCallback } from 'react';
 import { checkUsernameAvailable } from '../../../api/username';
 import DebouncedHandleField from '../../../components/DebouncedHandleField';
@@ -11,6 +15,11 @@ export type UsernameStepProps = {
   onChange: (value: string) => void;
 };
 
+/**
+ * Username field.
+ * @param props - value, error and onChange.
+ * @returns The step body.
+ */
 function UsernameStep({ value, error = '', onChange }: UsernameStepProps) {
   const checkAvailable = useCallback(
     (next: string) => checkUsernameAvailable(next),

@@ -15,6 +15,8 @@ const DOCUMENTED = [
   "src/types/**",
   "src/utils/**",
   "src/components/**",
+  "src/pages/onboarding/**",
+  "src/pages/viewProfile/**",
   "src/pages/feed/**",
   "src/pages/rooms/**",
   "src/pages/chat/**",

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Gender single-select step.
+ */
+
 import React from 'react';
 import { SelectionPill } from '../../../components/ui';
 import { GENDER_OPTIONS } from '../steps';
@@ -8,6 +12,11 @@ export type GenderStepProps = {
   onChange: (value: string) => void;
 };
 
+/**
+ * Gender pills.
+ * @param props - value and onChange.
+ * @returns The step body.
+ */
 function GenderStep({ value, onChange }: GenderStepProps) {
   return (
     <div className="pp-onboarding-step pp-onboarding-step--stack">

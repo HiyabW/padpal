@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Move-in date step with flexibility in months.
+ */
+
 import React, { useMemo } from 'react';
 import {
   FLEXIBILITY_OPTIONS,
@@ -17,7 +21,9 @@ export type MoveInStepProps = {
 };
 
 /**
- * Preferred move-in date (birthday-style pill) + ± months flexibility (KAN-125).
+ * Preferred move-in date (birthday-style pill) plus ± months flexibility (KAN-125).
+ * @param props - Date, flexibility and their change handlers.
+ * @returns The step body.
  */
 function MoveInStep({
   value,

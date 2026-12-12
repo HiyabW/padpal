@@ -16,7 +16,7 @@ jest.mock('./api/client', () => ({
 }));
 
 jest.mock('./pages/signIn', () => () => <div>Sign In Page</div>);
-jest.mock('./pages/survey', () => () => <div>Survey Page</div>);
+jest.mock('./pages/onboarding', () => () => <div>Survey Page</div>);
 jest.mock('./pages/feed', () => () => <div>Feed Page</div>);
 jest.mock('./pages/chat', () => () => <div>Chat Page</div>);
 jest.mock('./pages/viewProfile', () => () => <div>View Profile Page</div>);

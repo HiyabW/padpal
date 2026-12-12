@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Two-thumb range slider step (age and budget) with pointer and keyboard control.
+ */
+
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { SliderRangeAnswer } from '../../../types/survey';
 import {
@@ -20,6 +24,11 @@ export type RangeStepProps = {
   suffix?: string;
 };
 
+/**
+ * Range slider between bounds.
+ * @param props - Range value, bounds, bound labels, suffix and onChange.
+ * @returns The step body.
+ */
 function RangeStep({
   value,
   onChange,
@@ -61,6 +70,10 @@ function RangeStep({
   }, []);
 
   useEffect(() => {
+    /**
+     * Moves the active thumb with the pointer.
+     * @param event - Pointer move.
+     */
     const onPointerMove = (event: PointerEvent) => {
       const thumb = activeThumbRef.current;
       if (!thumb) return;
@@ -68,6 +81,9 @@ function RangeStep({
       updateFromClientX(event.clientX, thumb);
     };
 
+    /**
+     * Ends the drag.
+     */
     const onPointerUp = () => {
       if (!activeThumbRef.current) return;
       endDrag();
@@ -83,6 +99,11 @@ function RangeStep({
     };
   }, [endDrag, updateFromClientX]);
 
+  /**
+   * Starts dragging a thumb.
+   * @param thumb - Which thumb.
+   * @returns Pointer-down handler.
+   */
   const startDrag = (thumb: RangeThumb) => (event: React.PointerEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -92,6 +113,10 @@ function RangeStep({
     updateFromClientX(event.clientX, thumb);
   };
 
+  /**
+   * Jumps the nearest thumb to a tap on the rail and starts dragging it.
+   * @param event - Pointer down on the rail.
+   */
   const handleRailPointerDown = (
     event: React.PointerEvent<HTMLDivElement>
   ) => {
@@ -110,6 +135,11 @@ function RangeStep({
     onChange(moveRangeThumb(thumb, nextValue, range, minBound, maxBound));
   };
 
+  /**
+   * Arrow keys, Home and End move a thumb.
+   * @param thumb - Which thumb.
+   * @returns Key-down handler.
+   */
   const handleKeyDown =
     (thumb: RangeThumb) => (event: React.KeyboardEvent<HTMLButtonElement>) => {
       let delta = 0;

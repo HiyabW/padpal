@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Profile page: the signed-in user's card with settings, or another user's card,
+ * with header chrome and iOS edge-swipe back. `?preview=1&settings=1` renders fixtures.
+ */
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -56,6 +61,10 @@ const PREVIEW_IMAGES = [
   { image: '/sign-in/bubbles/card-2.jpeg' },
 ];
 
+/**
+ * Profile screen for `/viewProfile?id=<user>`.
+ * @returns The profile page.
+ */
 const ViewProfile = () => {
   const navigate = useNavigate();
   const { user: authUser, loading: authLoading, isAuthenticated } = useAuth();
@@ -183,6 +192,9 @@ const ViewProfile = () => {
 
   // While the peer card is still loading, the title is a skeleton instead of
   // the word "Profile", then swaps to the real name.
+  /**
+   * Goes back, or to the feed when there is no history.
+   */
   const goBack = () => {
     if (window.history.length > 1) navigate(-1);
     else navigate(ROUTES.FEED);

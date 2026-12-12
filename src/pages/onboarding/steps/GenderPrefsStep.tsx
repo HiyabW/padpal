@@ -1,3 +1,7 @@
+/**
+ * @fileoverview "Who do you want to live with" multi-select step.
+ */
+
 import React from 'react';
 import { SelectionPill } from '../../../components/ui';
 import { GENDER_PREF_OPTIONS } from '../steps';
@@ -8,7 +12,16 @@ export type GenderPrefsStepProps = {
   onChange: (value: string[]) => void;
 };
 
+/**
+ * Gender preference pills.
+ * @param props - value and onChange.
+ * @returns The step body.
+ */
 function GenderPrefsStep({ value, onChange }: GenderPrefsStepProps) {
+  /**
+   * Adds or removes an option.
+   * @param option - Tapped option.
+   */
   const toggle = (option: string) => {
     if (value.includes(option)) {
       onChange(value.filter((item) => item !== option));

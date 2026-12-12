@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Onboarding API calls: build and submit the survey payload, save photos,
+ * and send/verify the phone code.
+ */
+
 import { apiFetch } from '../../api/client';
 import {
   FALLBACK_PROMPT_CATALOG,
@@ -17,6 +22,13 @@ import type { OnboardingAnswers, SlimSurveyPayload } from './types';
 
 export { checkUsernameAvailable };
 
+/**
+ * Validates onboarding answers and builds the /auth/survey payload.
+ * @param answers - Collected answers.
+ * @param catalog - Prompt catalog used to map answers to prompts.
+ * @returns The payload.
+ * @throws {Error} When the birthday, a future move-in date or a prompt answer is missing.
+ */
 export function buildSlimSurveyPayload(
   answers: OnboardingAnswers,
   catalog = FALLBACK_PROMPT_CATALOG
@@ -68,6 +80,12 @@ export function buildSlimSurveyPayload(
   };
 }
 
+/**
+ * Saves the uploaded photo URLs to the profile.
+ * @param photoUrls - Uploaded photo URLs.
+ * @returns Resolves once saved.
+ * @throws {Error} When the count is out of range or saving fails.
+ */
 export async function saveOnboardingPhotos(photoUrls: string[]): Promise<void> {
   const urls = photoUrls.filter(Boolean);
   if (urls.length < MIN_ONBOARDING_PHOTOS) {
@@ -87,6 +105,12 @@ export async function saveOnboardingPhotos(photoUrls: string[]): Promise<void> {
   }
 }
 
+/**
+ * Error message from an API error body.
+ * @param response - Failed response.
+ * @param fallback - Message to use when the body has none.
+ * @returns The message.
+ */
 async function readApiError(
   response: Response,
   fallback: string
@@ -98,7 +122,12 @@ async function readApiError(
   return data?.error?.message || data?.message || fallback;
 }
 
-/** KAN-59: start Twilio Verify SMS for the given phone. */
+/**
+ * KAN-59: starts Twilio Verify SMS for the given phone.
+ * @param phone - 10-digit phone.
+ * @returns `{ mock: true }` when the API is in mock mode.
+ * @throws {Error} When sending fails.
+ */
 export async function sendPhoneCode(phone: string): Promise<{ mock?: boolean }> {
   const response = await apiFetch('/auth/phone/send-code', {
     method: 'POST',
@@ -112,7 +141,13 @@ export async function sendPhoneCode(phone: string): Promise<{ mock?: boolean }> 
   return (await response.json().catch(() => ({}))) as { mock?: boolean };
 }
 
-/** KAN-59: confirm SMS code and mark phone verified on the user. */
+/**
+ * KAN-59: confirms the SMS code and marks the phone verified on the user.
+ * @param phone - 10-digit phone.
+ * @param code - Code from the SMS.
+ * @returns Resolves once verified.
+ * @throws {Error} When the code is rejected.
+ */
 export async function verifyPhoneCode(phone: string, code: string): Promise<void> {
   const response = await apiFetch('/auth/phone/verify-code', {
     method: 'POST',
@@ -124,6 +159,13 @@ export async function verifyPhoneCode(phone: string, code: string): Promise<void
   }
 }
 
+/**
+ * Submits onboarding answers to /auth/survey.
+ * @param answers - Collected answers.
+ * @param catalog - Prompt catalog used to map answers to prompts.
+ * @returns Resolves once saved.
+ * @throws {Error} When validation or saving fails.
+ */
 export async function submitSlimSurvey(
   answers: OnboardingAnswers,
   catalog = FALLBACK_PROMPT_CATALOG

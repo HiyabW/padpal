@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Stripe Identity verification: opens Stripe's hosted flow and, on return,
+ * polls until the API marks the user verified.
+ */
+
 import React, { useEffect, useRef, useState } from 'react';
 import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded';
 import { ApiError, apiFetch } from '../../../../api/client';
@@ -16,16 +21,30 @@ type IdentityVerifyFlowProps = {
   onVerified: (patch: IdentityVerifiedPatch) => void;
 };
 
+/**
+ * User-facing message for a failed Stripe session request.
+ * @param err - Thrown error.
+ * @returns The message.
+ */
 function readError(err: unknown): string {
   if (err instanceof ApiError) return err.message || 'Could not open Stripe.';
   if (err instanceof Error && err.message) return err.message;
   return 'Could not open Stripe.';
 }
 
+/**
+ * Whether the page loaded from Stripe's return URL.
+ * @returns True when `?identity=return` is present.
+ */
 function returningFromStripe(): boolean {
   return new URLSearchParams(window.location.search).get('identity') === 'return';
 }
 
+/**
+ * Verify button, waiting state and result message.
+ * @param props - verified flag and onVerified.
+ * @returns The verification panel.
+ */
 function IdentityVerifyFlow({ verified, onVerified }: IdentityVerifyFlowProps) {
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState(false);
@@ -38,6 +57,10 @@ function IdentityVerifyFlow({ verified, onVerified }: IdentityVerifyFlowProps) {
     let stopped = false;
     let attempts = 0;
 
+    /**
+     * Checks verification status, retrying for a while after the Stripe return.
+     * @returns Resolves when done.
+     */
     const poll = async () => {
       if (stopped) return;
       attempts += 1;
@@ -73,6 +96,9 @@ function IdentityVerifyFlow({ verified, onVerified }: IdentityVerifyFlowProps) {
     };
   }, [verified]);
 
+  /**
+   * Creates a Stripe Identity session and redirects to it.
+   */
   async function start() {
     setBusy(true);
     setMessage(null);
