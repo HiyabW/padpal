@@ -23,6 +23,7 @@ const AUTH_PATHS_NO_REFRESH = [
   '/auth/refreshToken',
   '/auth/sso',
   '/auth/sso/config',
+  '/auth/analytics/config',
 ];
 const TOKEN_ISSUING_PATHS = ['/auth/login', '/auth/register', '/auth/sso'];
 const SESSION_ENDING_PATHS = ['/auth/logout', '/auth/deleteAccount'];
