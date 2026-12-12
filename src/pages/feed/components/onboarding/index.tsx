@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Legacy "Getting started" dialog shown while the needsOnboarding cookie is set.
+ */
+
 import * as React from "react";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
@@ -25,39 +29,36 @@ type OnboardingProps = {
   onAcknowledged?: () => void;
 };
 
+/**
+ * Stepper dialog explaining how the feed works.
+ * @param props - open, handleClose and onAcknowledged.
+ * @returns The dialog.
+ */
 export default function Onboarding({ open, handleClose, onAcknowledged }: OnboardingProps) {
   const theme = useTheme();
   const [activeStep, setActiveStep] = React.useState(0);
 
+  /**
+   * Goes to the next step.
+   */
   const handleNext = () => {
     setActiveStep((prevActiveStep) => prevActiveStep + 1);
   };
 
+  /**
+   * Goes to the previous step.
+   */
   const handleBack = () => {
     setActiveStep((prevActiveStep) => prevActiveStep - 1);
   };
 
+  /**
+   * Clears the needsOnboarding cookie and closes the dialog.
+   */
   const isOnboarded = () => {
     Cookies.remove("needsOnboarding");
     if (onAcknowledged) onAcknowledged();
     else handleClose();
-    // apiFetch("/auth/onboarded", {
-    //   method: "POST",
-    //   headers: {
-    //     "Content-Type": "application/json",
-    //   },
-    //   body: JSON.stringify({
-    //     id: `${Cookies.get("id")}`,
-    //   }),
-    // })
-    //   .then((response) => response.json())
-    //   .then((data) => {
-    //     console.log(data)
-    //     handleClose()
-    //   })
-    //   .catch((err) => {
-    //     console.log(err);
-    //   });
   };
 
   return (

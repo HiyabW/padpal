@@ -1,7 +1,15 @@
+/**
+ * @fileoverview Decorative circular photo collage for the sign-in landing.
+ */
+
 import React from 'react';
 import { LANDING_COLLAGE } from '../../constants';
 import './styles.css';
 
+/**
+ * Collage of the LANDING_COLLAGE photos.
+ * @returns The collage.
+ */
 function PhotoCollage() {
   return (
     <div className="pp-sign-in-collage" aria-hidden="true">

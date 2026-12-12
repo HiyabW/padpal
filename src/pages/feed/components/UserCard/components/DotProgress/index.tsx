@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Photo carousel progress dots with previous/next buttons.
+ */
+
 import React from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
@@ -15,6 +19,11 @@ type DotProgressProps = {
   images: FeedImageEntry[];
 };
 
+/**
+ * Dots for each photo, filled up to the current one, between previous/next buttons.
+ * @param props - Steps, current step, photo index, images and the previous/next handlers.
+ * @returns The progress row.
+ */
 const DotProgress = ({
   steps,
   currentStep,
@@ -28,7 +37,7 @@ const DotProgress = ({
       <IconButton
         className="mobilePictureCaroselButtons"
         sx={{ marginRight: "4rem"}}
-        disabled={imageIndex===0 ? true : false}
+        disabled={imageIndex === 0}
       >
         <ChevronLeftIcon sx={{marginBottom: '0.5rem'}} onClick={previousPicture} />
       </IconButton>
@@ -42,7 +51,7 @@ const DotProgress = ({
       <IconButton
         className="mobilePictureCaroselButtons"
         sx={{ marginLeft: "4rem"}}
-        disabled={imageIndex===images.length-1 ? true : false}
+        disabled={imageIndex === images.length - 1}
       >
         <ChevronRightIcon sx={{marginBottom: '0.5rem'}} onClick={nextPicture} />
       </IconButton>

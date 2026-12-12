@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Sign-in landing: photo collage, tagline and the sign up / log in buttons.
+ */
+
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PrimaryButton } from '../../../../components/ui';
@@ -10,6 +14,11 @@ export type LandingHeroProps = {
   onLogIn: () => void;
 };
 
+/**
+ * Landing hero.
+ * @param props - onSignUp and onLogIn.
+ * @returns The landing section.
+ */
 function LandingHero({ onSignUp, onLogIn }: LandingHeroProps) {
   return (
     <section className="pp-sign-in-landing" aria-label="Welcome">
