@@ -1,9 +1,9 @@
-import { io, type Socket } from 'socket.io-client';
-import { baseURL } from './client';
+import * as Ably from 'ably';
+import { apiFetch } from './client';
 import type { ChatSocketHandlers } from './types';
 
-let socket: Socket | null = null;
-let isConnecting = false;
+let realtime: Ably.Realtime | null = null;
+let channel: Ably.RealtimeChannel | null = null;
 let handlers: ChatSocketHandlers = {
   onNewMessage: null,
   onMatchCreated: null,
@@ -11,71 +11,51 @@ let handlers: ChatSocketHandlers = {
 /** App-shell unread hint — kept separate so Chat page handlers can still own message fan-in. */
 let unreadHintHandler: ((payload: unknown) => void) | null = null;
 
-function bindSocketEvents(): void {
-  if (!socket) return;
+export async function fetchRealtimeToken(): Promise<Ably.TokenRequest> {
+  const response = await apiFetch('/auth/realtimeToken');
+  if (!response.ok) {
+    throw new Error(`realtimeToken ${response.status}`);
+  }
+  return (await response.json()) as Ably.TokenRequest;
+}
 
-  socket.off('new_message');
-  socket.off('match_created');
-
-  socket.on('new_message', (payload: unknown) => {
-    handlers.onNewMessage?.(payload);
-    unreadHintHandler?.(payload);
-  });
-
-  if (handlers.onMatchCreated) {
-    socket.on('match_created', handlers.onMatchCreated);
+function onChannelMessage(message: Ably.InboundMessage): void {
+  if (message.name === 'new_message') {
+    handlers.onNewMessage?.(message.data);
+    unreadHintHandler?.(message.data);
+  } else if (message.name === 'match_created') {
+    handlers.onMatchCreated?.(message.data);
   }
 }
 
-function createSocket(): Socket {
-  const shared = {
-    withCredentials: true,
-    transports: ['websocket', 'polling'] as ('websocket' | 'polling')[],
-    reconnection: true,
-    reconnectionDelay: 1000,
-    reconnectionDelayMax: 30000,
-    randomizationFactor: 0.5,
-  };
-
-  // Relative baseURL (e.g. "/api") is same-origin via the Vercel proxy.
-  // socket.io treats a string starting with "/" as a namespace, so use `path` instead.
-  if (baseURL.startsWith('/')) {
-    return io({
-      ...shared,
-      path: `${baseURL}/socket.io`,
-    });
-  }
-
-  return io(baseURL, shared);
+function subscribeUserChannel(client: Ably.Realtime): void {
+  const clientId = client.auth.clientId;
+  if (!clientId || channel) return;
+  channel = client.channels.get(`user:${clientId}`);
+  void channel.subscribe(onChannelMessage).catch((err: unknown) => {
+    console.error('[realtime] subscribe failed:', err);
+  });
 }
 
-export function ensureChatSocketConnected(): Socket {
-  if (socket) {
-    if (!socket.connected && !isConnecting) {
-      isConnecting = true;
-      socket.connect();
-    }
-    bindSocketEvents();
-    return socket;
+function createRealtime(): Ably.Realtime {
+  const client = new Ably.Realtime({
+    authCallback: (_params, callback) => {
+      fetchRealtimeToken()
+        .then((tokenRequest) => callback(null, tokenRequest))
+        .catch((err: Error) => callback(err.message, null));
+    },
+  });
+  client.connection.on('connected', () => subscribeUserChannel(client));
+  return client;
+}
+
+export function ensureChatSocketConnected(): Ably.Realtime {
+  if (!realtime) {
+    realtime = createRealtime();
+  } else if (['closed', 'failed', 'suspended'].includes(realtime.connection.state)) {
+    realtime.connect();
   }
-
-  isConnecting = true;
-  socket = createSocket();
-
-  socket.on('connect', () => {
-    isConnecting = false;
-  });
-
-  socket.on('disconnect', () => {
-    isConnecting = false;
-  });
-
-  socket.on('connect_error', () => {
-    isConnecting = false;
-  });
-
-  bindSocketEvents();
-  return socket;
+  return realtime;
 }
 
 export function setChatSocketHandlers({
@@ -84,33 +64,29 @@ export function setChatSocketHandlers({
 }: ChatSocketHandlers = {}): void {
   handlers.onNewMessage = onNewMessage || null;
   handlers.onMatchCreated = onMatchCreated || null;
-  bindSocketEvents();
 }
 
 export function clearChatSocketHandlers(): void {
   handlers.onNewMessage = null;
   handlers.onMatchCreated = null;
-  bindSocketEvents();
 }
 
 export function setChatUnreadHintHandler(
   onUnreadHint?: ((payload: unknown) => void) | null
 ): void {
   unreadHintHandler = onUnreadHint || null;
-  bindSocketEvents();
 }
 
 export function clearChatUnreadHintHandler(): void {
   unreadHintHandler = null;
-  if (socket) {
-    bindSocketEvents();
-  }
 }
 
 export function updateChatSocketAuth(): void {
-  if (!socket) return;
-  if (!socket.connected && !isConnecting) {
-    socket.connect();
+  if (!realtime) return;
+  if (realtime.connection.state === 'connected') {
+    void realtime.auth.authorize().catch(() => undefined);
+  } else {
+    realtime.connect();
   }
 }
 
@@ -119,16 +95,12 @@ export function destroyChatSocket(): void {
   handlers.onMatchCreated = null;
   unreadHintHandler = null;
 
-  if (socket) {
-    socket.off('new_message');
-    socket.off('match_created');
-    socket.disconnect();
-    socket = null;
+  if (channel) {
+    channel.unsubscribe();
+    channel = null;
   }
-
-  isConnecting = false;
-}
-
-export function getChatSocket(): Socket | null {
-  return socket;
+  if (realtime) {
+    realtime.close();
+    realtime = null;
+  }
 }

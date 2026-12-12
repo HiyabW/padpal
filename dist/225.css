@@ -12,7 +12,11 @@
   font-weight: var(--pp-font-semibold);
   line-height: var(--pp-leading-tight);
   cursor: pointer;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
+  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
+}
+
+.pp-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .pp-btn--primary {
@@ -78,6 +82,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pp-btn:active:not(:disabled) {
+    transform: none;
+  }
+
   .pp-btn__spinner {
     animation: none;
     border-right-color: currentColor;
@@ -88,12 +96,16 @@
 .pp-form-field {
   display: flex;
   flex-direction: column;
+  align-self: stretch;
+  width: 100%;
   gap: var(--pp-space-2);
+  text-align: left;
 }
 
 .pp-form-field__label {
   font-family: var(--pp-font-body);
   color: var(--pp-color-text-primary);
+  text-align: left;
 }
 
 .pp-form-field__label--sm {
@@ -116,6 +128,7 @@
   font-weight: var(--pp-font-regular);
   color: var(--pp-color-text-subtle);
   line-height: var(--pp-leading-normal);
+  text-align: left;
 }
 
 .pp-form-field__control {
@@ -130,6 +143,7 @@
   font-weight: var(--pp-font-medium);
   color: var(--pp-color-danger);
   line-height: var(--pp-leading-normal);
+  text-align: left;
 }
 
 .pp-form-field__helper {
@@ -139,9 +153,11 @@
   font-weight: var(--pp-font-regular);
   color: var(--pp-color-text-muted);
   line-height: var(--pp-leading-normal);
+  text-align: left;
 }
 
 .pp-input {
+  box-sizing: border-box;
   min-height: 48px;
   padding: var(--pp-space-3) var(--pp-space-4);
   border: none;
@@ -163,13 +179,19 @@
   background-color: var(--pp-color-bg-input-hover);
 }
 
+.pp-input:focus,
 .pp-input:focus-visible {
-  outline: 2px solid var(--pp-color-border-focus);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--pp-color-border-focus);
 }
 
 .pp-input--error {
   box-shadow: inset 0 0 0 1px var(--pp-color-danger);
+}
+
+.pp-input--error:focus,
+.pp-input--error:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--pp-color-danger);
 }
 
 .pp-input:disabled {
@@ -185,9 +207,10 @@
 .pp-input-wrapper {
   display: inline-flex;
   align-items: center;
+  overflow: hidden;
   border-radius: var(--pp-radius-full);
   background-color: var(--pp-color-bg-input);
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .pp-input-wrapper:hover:not(:has(.pp-input:disabled)) {
@@ -201,16 +224,37 @@
 .pp-input-wrapper .pp-input {
   flex: 1;
   min-width: 0;
+  border-radius: 0;
   background-color: transparent;
+  box-shadow: none;
 }
 
 .pp-input-wrapper .pp-input:hover:not(:disabled),
+.pp-input-wrapper .pp-input:focus,
 .pp-input-wrapper .pp-input:focus-visible {
   background-color: transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+.pp-input-wrapper:focus-within {
+  box-shadow: inset 0 0 0 2px var(--pp-color-border-focus);
+}
+
+.pp-input-wrapper:has(.pp-input--error) {
+  box-shadow: inset 0 0 0 1px var(--pp-color-danger);
+}
+
+.pp-input-wrapper:focus-within:has(.pp-input--error) {
+  box-shadow: inset 0 0 0 2px var(--pp-color-danger);
 }
 
 .pp-input-wrapper .pp-input--with-adornment {
   padding-right: var(--pp-space-2);
+}
+
+.pp-input-wrapper .pp-input--with-start-adornment {
+  padding-left: var(--pp-space-1);
 }
 
 .pp-input-wrapper__adornment {
@@ -218,6 +262,68 @@
   align-items: center;
   padding-right: var(--pp-space-3);
   flex-shrink: 0;
+  color: var(--pp-color-text-muted);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-base);
+  line-height: var(--pp-leading-normal);
+}
+
+.pp-input-wrapper__adornment--start {
+  padding-left: var(--pp-space-4);
+  padding-right: 0;
+  color: var(--pp-color-text-primary);
+}
+
+/* Chrome/Safari autofill paints a yellow box on the input only, which
+   splits adorned fields (password + eye) into two colors. */
+.pp-input:-webkit-autofill,
+.pp-input:-webkit-autofill:hover,
+.pp-input:-webkit-autofill:focus,
+.pp-input:-webkit-autofill:focus-visible,
+.pp-input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--pp-color-text-primary) !important;
+  caret-color: var(--pp-color-text-primary);
+  transition: background-color 9999s ease-out 0s;
+  box-shadow: inset 0 0 0 1000px var(--pp-color-bg-input) !important;
+}
+
+.pp-input:hover:-webkit-autofill {
+  box-shadow: inset 0 0 0 1000px var(--pp-color-bg-input-hover) !important;
+}
+
+.pp-input:-webkit-autofill:focus,
+.pp-input:-webkit-autofill:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--pp-color-border-focus),
+    inset 0 0 0 1000px var(--pp-color-bg-input) !important;
+}
+
+.pp-input--error:-webkit-autofill,
+.pp-input--error:-webkit-autofill:hover,
+.pp-input--error:-webkit-autofill:focus,
+.pp-input--error:-webkit-autofill:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--pp-color-danger),
+    inset 0 0 0 1000px var(--pp-color-bg-input) !important;
+}
+
+.pp-input--error:-webkit-autofill:focus,
+.pp-input--error:-webkit-autofill:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--pp-color-danger),
+    inset 0 0 0 1000px var(--pp-color-bg-input) !important;
+}
+
+.pp-input-wrapper .pp-input:-webkit-autofill,
+.pp-input-wrapper .pp-input:-webkit-autofill:hover,
+.pp-input-wrapper .pp-input:-webkit-autofill:focus,
+.pp-input-wrapper .pp-input:-webkit-autofill:focus-visible,
+.pp-input-wrapper .pp-input:-webkit-autofill:active {
+  box-shadow: inset 0 0 0 1000px var(--pp-color-bg-input) !important;
+}
+
+.pp-input-wrapper:hover .pp-input:-webkit-autofill {
+  box-shadow: inset 0 0 0 1000px var(--pp-color-bg-input-hover) !important;
 }
 
 .pp-selection-pill {
@@ -227,7 +333,7 @@
   width: 100%;
   min-height: 44px;
   padding: var(--pp-space-3) var(--pp-space-6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--pp-color-hairline);
   border-radius: var(--pp-radius-full);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 55%),
@@ -269,8 +375,8 @@
   min-height: 0;
   height: 100%;
   padding:
-    calc(var(--pp-safe-top) + var(--pp-space-3))
-    var(--pp-space-6)
+    calc(var(--pp-safe-top) + var(--pp-space-5))
+    var(--pp-space-5)
     calc(var(--pp-safe-bottom) + var(--pp-space-6));
   box-sizing: border-box;
   overflow-x: hidden;
@@ -281,8 +387,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   margin-left: calc(-1 * var(--pp-space-2));
   border: none;
   background: transparent;
@@ -300,24 +406,21 @@
   flex-direction: column;
   flex: 1;
   width: 100%;
-  max-width: 400px;
-  margin: var(--pp-space-4) auto 0;
+  margin: clamp(24px, 6vh, 88px) auto 0;
 }
 
 .pp-sign-in-form__title {
-  margin: 0 0 var(--pp-space-2);
-  color: var(--pp-color-text-primary);
-  font-family: var(--pp-font-body);
-  font-size: var(--pp-text-3xl);
-  font-weight: var(--pp-font-bold);
-  line-height: var(--pp-leading-tight);
+  margin: 0;
 }
 
 .pp-sign-in-form__subtitle {
-  margin: 0 0 var(--pp-space-6);
+  margin: var(--pp-space-3) 0 0;
   color: var(--pp-color-text-subtle);
+  font-family: var(--pp-font-body);
   font-size: var(--pp-text-sm);
+  font-weight: var(--pp-font-regular);
   line-height: var(--pp-leading-normal);
+  text-align: center;
 }
 
 .pp-sign-in-form__error-banner {
@@ -333,6 +436,38 @@
   display: flex;
   flex-direction: column;
   gap: var(--pp-space-4);
+  margin-top: clamp(var(--pp-space-5), 4vh, var(--pp-space-8));
+}
+
+.pp-sign-in-form__segments {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--pp-space-1);
+  padding: var(--pp-space-1);
+  border-radius: var(--pp-radius-lg);
+  background: var(--pp-color-bg-elevated);
+}
+
+.pp-sign-in-form__segment {
+  min-height: 44px;
+  border: none;
+  border-radius: var(--pp-radius-md);
+  background: transparent;
+  color: var(--pp-color-text-subtle);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  font-weight: var(--pp-font-semibold);
+  cursor: pointer;
+}
+
+.pp-sign-in-form__segment--active {
+  background: var(--pp-color-bg-surface);
+  color: var(--pp-color-text-on-surface);
+}
+
+.pp-sign-in-form__segment:focus-visible {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 2px;
 }
 
 .pp-sign-in-form__password-toggle {
@@ -366,26 +501,16 @@
 
 .pp-sign-in-form__legal {
   margin: var(--pp-space-6) 0 0;
-  color: var(--pp-color-text-muted);
-  font-size: var(--pp-text-xs);
-  line-height: var(--pp-leading-normal);
-  text-align: center;
-}
-
-.pp-sign-in-form__legal-link {
-  color: inherit;
-  text-decoration: underline;
 }
 
 .pp-sign-in-collage {
   position: relative;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-height: 0;
-  width: auto;
-  height: 100%;
-  max-height: 100%;
-  max-width: 114%;
-  aspect-ratio: 1 / 1.18;
+  width: min(100%, 320px);
+  height: auto;
+  max-height: clamp(220px, 40vh, 340px);
+  aspect-ratio: 1 / 1.05;
   margin: 0 auto;
   overflow: visible;
 }
@@ -397,6 +522,79 @@
   overflow: hidden;
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55);
   background: #1a1a1a;
+  animation: pp-bubble-drift-0 11s ease-in-out infinite;
+}
+
+.pp-sign-in-collage__bubble--1 {
+  animation-name: pp-bubble-drift-1;
+  animation-duration: 8.4s;
+  animation-delay: -2.1s;
+}
+
+.pp-sign-in-collage__bubble--2 {
+  animation-name: pp-bubble-drift-2;
+  animation-duration: 12.6s;
+  animation-delay: -4.4s;
+}
+
+.pp-sign-in-collage__bubble--3 {
+  animation-name: pp-bubble-drift-3;
+  animation-duration: 7.6s;
+  animation-delay: -1.3s;
+}
+
+.pp-sign-in-collage__bubble--4 {
+  animation-name: pp-bubble-drift-4;
+  animation-duration: 9.8s;
+  animation-delay: -6.2s;
+}
+
+.pp-sign-in-collage__bubble--5 {
+  animation-name: pp-bubble-drift-5;
+  animation-duration: 10.7s;
+  animation-delay: -3.5s;
+}
+
+@keyframes pp-bubble-drift-0 {
+  50% {
+    transform: translate3d(0, -8px, 0) scale(1.02);
+  }
+}
+
+@keyframes pp-bubble-drift-1 {
+  50% {
+    transform: translate3d(-7px, 6px, 0) scale(1.015);
+  }
+}
+
+@keyframes pp-bubble-drift-2 {
+  50% {
+    transform: translate3d(5px, -10px, 0);
+  }
+}
+
+@keyframes pp-bubble-drift-3 {
+  50% {
+    transform: translate3d(8px, 5px, 0) scale(1.03);
+  }
+}
+
+@keyframes pp-bubble-drift-4 {
+  50% {
+    transform: translate3d(-6px, -5px, 0);
+  }
+}
+
+@keyframes pp-bubble-drift-5 {
+  50% {
+    transform: translate3d(4px, 9px, 0) scale(1.012);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-sign-in-collage__bubble {
+    animation: none;
+  }
 }
 
 .pp-sign-in-collage__img {
@@ -435,9 +633,9 @@
   min-height: 0;
   height: 100%;
   padding:
-    calc(var(--pp-safe-top) + 0.8vh)
+    calc(var(--pp-safe-top) + var(--pp-space-5))
     var(--pp-space-5)
-    calc(var(--pp-safe-bottom) + var(--pp-space-3));
+    calc(var(--pp-safe-bottom) + var(--pp-space-6));
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -454,11 +652,9 @@
 
 .pp-sign-in-landing__house {
   display: block;
-  flex: 0 0 auto;
   width: 38px;
   height: auto;
-  margin-top: clamp(6px, 1vh, 12px);
-  margin-bottom: clamp(4px, 0.8vh, 10px);
+  margin: 0 0 var(--pp-space-4);
   object-fit: contain;
   background: transparent;
 }
@@ -468,57 +664,27 @@
   flex-direction: column;
   align-items: center;
   flex: 0 0 auto;
-  padding-top: clamp(4px, 0.6vh, 8px);
+  width: 100%;
+  margin: 0 auto;
+  padding-top: var(--pp-space-5);
   text-align: center;
 }
 
-.pp-sign-in-landing__headline {
-  margin: 0 0 clamp(12px, 2.4vh, 28px);
-  color: var(--pp-color-text-primary);
-  font-family: var(--pp-font-body);
-  font-size: clamp(1.35rem, 5.2vw, 1.85rem);
-  font-weight: var(--pp-font-semibold);
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-}
-
-.pp-sign-in-landing__cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: min(100%, 318px);
-  min-height: 36px;
-  height: 36px;
-  padding: 0 var(--pp-space-6);
-  border: none;
-  border-radius: var(--pp-radius-full);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 45%),
-    #3a3c38;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.4);
-  color: var(--pp-color-text-primary);
-  font-family: var(--pp-font-body);
-  font-size: 0.9rem;
-  font-weight: var(--pp-font-regular);
-  cursor: pointer;
-}
-
-.pp-sign-in-landing__cta:focus-visible {
-  outline: 2px solid var(--pp-color-border-focus);
-  outline-offset: 2px;
+.pp-sign-in-landing__copy .pp-sign-in__title {
+  margin-bottom: clamp(var(--pp-space-5), 4vh, var(--pp-space-8));
 }
 
 .pp-sign-in-landing__login {
-  margin-top: clamp(8px, 1.2vh, 16px);
+  margin-top: var(--pp-space-4);
+  min-height: 44px;
   padding: var(--pp-space-2) var(--pp-space-4);
   border: none;
   background: transparent;
   color: var(--pp-color-text-primary);
   font-family: var(--pp-font-body);
-  font-size: 0.95rem;
-  font-weight: var(--pp-font-regular);
+  font-size: var(--pp-text-sm);
+  font-weight: var(--pp-font-medium);
+  line-height: var(--pp-leading-tight);
   cursor: pointer;
 }
 
@@ -528,19 +694,8 @@
 }
 
 .pp-sign-in-landing__legal {
-  margin: clamp(8px, 1.6vh, 18px) 0 0;
+  margin: var(--pp-space-5) 0 0;
   max-width: 340px;
-  color: rgba(235, 235, 234, 0.98);
-  font-family: var(--pp-font-body);
-  font-size: 0.72rem;
-  font-weight: var(--pp-font-regular);
-  line-height: 1.35;
-}
-
-.pp-sign-in-landing__legal-link {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 .pp-sign-in {
@@ -565,6 +720,57 @@
   max-height: 100%;
   margin: 0 auto;
   overflow: hidden;
+}
+
+.pp-sign-in__phase {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  animation: pp-sign-in-enter 200ms ease;
+}
+
+@keyframes pp-sign-in-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-sign-in__phase {
+    animation: none;
+  }
+}
+
+.pp-sign-in__title {
+  margin: 0;
+  color: var(--pp-color-text-primary);
+  font-family: var(--pp-font-body);
+  font-size: clamp(1.45rem, 5.4vw, 1.75rem);
+  font-weight: var(--pp-font-bold);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.pp-sign-in__legal {
+  color: var(--pp-color-text-subtle);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-xs);
+  font-weight: var(--pp-font-regular);
+  line-height: var(--pp-leading-normal);
+  text-align: center;
+}
+
+.pp-sign-in__legal-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 @media (min-width: 900px) {
