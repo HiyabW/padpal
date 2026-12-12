@@ -10,9 +10,10 @@ import { ME, mockApi } from './support/mockApi';
 const INGEST = 'https://ph.e2e.test';
 
 /**
- * Reads a request body, unzipping the gzip bodies the PostHog SDK sends.
+ * Reads a request body as text. The PostHog SDK sends gzip, or a `data=` form field holding
+ * base64 JSON, depending on the endpoint and what the browser supports.
  * @param request - Intercepted request.
- * @returns The body as text.
+ * @returns The decoded body.
  */
 function bodyText(request: Request): string {
   const raw = request.postDataBuffer();
@@ -20,7 +21,9 @@ function bodyText(request: Request): string {
   try {
     return gunzipSync(raw).toString('utf8');
   } catch {
-    return raw.toString('utf8');
+    const text = raw.toString('utf8');
+    const form = new URLSearchParams(text).get('data');
+    return form ? Buffer.from(form, 'base64').toString('utf8') : text;
   }
 }
 
