@@ -1,5 +1,3 @@
-/*! Capacitor: https://capacitorjs.com/ - MIT License */
-
 /**
  * @license React
  * react-dom.production.min.js
@@ -89,10 +87,3 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
-
-/*@license Copyright 2015-2022 Ably Real-time Ltd (ably.com)
-
-Ably JavaScript Library v2.30.0
-https://github.com/ably/ably-pubsub-js
-
-Released under the Apache Licence v2.0*/
