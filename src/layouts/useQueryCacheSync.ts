@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Hook that writes realtime chat events into the query cache and prefetches tabs.
+ */
+
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../api/queryClient';
@@ -6,9 +10,15 @@ import { setRealtimeCacheHandlers } from '../api/socket';
 import { appendMessageToData, fetchChats } from '../pages/chat/chatCache';
 import type { ChatMessage, ChatsResponse } from '../types/chat';
 
+/**
+ * Delay before prefetching other tabs, so the first screen paints first.
+ */
 const PREFETCH_DELAY_MS = 1200;
 
-/** Keeps cached screens current from Ably events and warms the other tabs after first paint. */
+/**
+ * Keeps cached screens current from Ably events and warms the other tabs after first paint.
+ * @param userId - Signed-in user id, or null when signed out.
+ */
 export function useQueryCacheSync(userId: string | null): void {
   const queryClient = useQueryClient();
 

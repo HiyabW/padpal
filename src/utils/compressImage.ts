@@ -1,4 +1,6 @@
-/** Client-side resize + JPEG compress before profile photo upload (KAN-64 / KAN-85). */
+/**
+ * @fileoverview Client-side resize and JPEG compression before profile photo upload (KAN-64, KAN-85).
+ */
 
 export type CompressImageOptions = {
   /** Longest edge in CSS pixels. */
@@ -11,7 +13,22 @@ export type CompressImageOptions = {
 
 const DEFAULT_MAX_EDGE = 1600;
 const DEFAULT_QUALITY = 0.82;
+/** JPEGs at or under this size and edge limit are uploaded untouched. */
+const SMALL_JPEG_BYTES = 450_000;
 
+/**
+ * Frees a decoded bitmap's memory; HTML images need no cleanup.
+ * @param source - Decoded image.
+ */
+function releaseSource(source: ImageBitmap | HTMLImageElement): void {
+  releaseSource(source);
+}
+
+/**
+ * Loads a URL into an `<img>` element.
+ * @param url - Image URL.
+ * @returns The loaded image.
+ */
 function loadHtmlImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -21,12 +38,17 @@ function loadHtmlImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
+/**
+ * Decodes a file with `createImageBitmap`, falling back to an `<img>` element.
+ * @param file - Image file.
+ * @returns The decoded image.
+ */
 async function decodeToBitmap(file: File): Promise<ImageBitmap | HTMLImageElement> {
   if (typeof createImageBitmap === 'function') {
     try {
       return await createImageBitmap(file);
     } catch {
-      // Fall through — iOS HEIC sometimes needs an <img> decode path.
+      // iOS HEIC sometimes only decodes through an <img>.
     }
   }
 
@@ -38,6 +60,12 @@ async function decodeToBitmap(file: File): Promise<ImageBitmap | HTMLImageElemen
   }
 }
 
+/**
+ * Encodes a canvas as a JPEG blob.
+ * @param canvas - Source canvas.
+ * @param quality - JPEG quality from 0 to 1.
+ * @returns The JPEG blob.
+ */
 function canvasToJpegBlob(
   canvas: HTMLCanvasElement,
   quality: number
@@ -58,9 +86,12 @@ function canvasToJpegBlob(
 }
 
 /**
- * Downscale and re-encode as JPEG so feed heroes stay light to decode.
+ * Downscales and re-encodes an image as JPEG so feed heroes stay light to decode.
  * Returns the original file when compression would not help or is unavailable,
  * unless `forceJpeg` is set (HEIC must never be returned unchanged).
+ * @param file - Image to compress.
+ * @param options - Size, quality and forced re-encode options.
+ * @returns A JPEG file, or the original when it is already optimal or cannot be decoded.
  */
 export async function compressImageFile(
   file: File,
@@ -89,7 +120,7 @@ export async function compressImageFile(
       : source.height;
 
   if (!width || !height) {
-    if ('close' in source) source.close();
+    releaseSource(source);
     return file;
   }
 
@@ -97,14 +128,13 @@ export async function compressImageFile(
   const targetW = Math.max(1, Math.round(width * scale));
   const targetH = Math.max(1, Math.round(height * scale));
 
-  // Skip work when already small JPEG and under the edge limit.
   if (
     !forceJpeg &&
     scale === 1 &&
     file.type === 'image/jpeg' &&
-    file.size <= 450_000
+    file.size <= SMALL_JPEG_BYTES
   ) {
-    if ('close' in source) source.close();
+    releaseSource(source);
     return file;
   }
 
@@ -113,12 +143,12 @@ export async function compressImageFile(
   canvas.height = targetH;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    if ('close' in source) source.close();
+    releaseSource(source);
     return file;
   }
 
   ctx.drawImage(source, 0, 0, targetW, targetH);
-  if ('close' in source) source.close();
+  releaseSource(source);
 
   let blob: Blob;
   try {

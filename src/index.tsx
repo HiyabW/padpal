@@ -1,3 +1,7 @@
+/**
+ * @fileoverview App entry: mounts providers (persisted query cache, router, theme, auth) and starts the native shell.
+ */
+
 import React, { useEffect, useMemo, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
@@ -17,10 +21,18 @@ import { createPpMuiTheme } from './theme';
 import { readStoredTheme, THEME_EVENT, type ThemeMode } from './themeMode';
 import './index.css';
 
+/**
+ * Wraps the app in an MUI theme that follows the current light/dark mode.
+ * @returns The themed app.
+ */
 function ThemedApp() {
   const [mode, setMode] = useState<ThemeMode>(readStoredTheme);
 
   useEffect(() => {
+    /**
+     * Updates the mode from a theme-change event.
+     * @param event - The theme {@link CustomEvent}.
+     */
     const sync = (event: Event) => {
       const detail = (event as CustomEvent<ThemeMode>).detail;
       setMode(detail === 'light' ? 'light' : 'dark');
@@ -60,7 +72,4 @@ root.render(
 
 initCapacitorNative();
 
-// If you want to start measuring performance in your app, pass a function
-// to log results (for example: reportWebVitals(console.log))
-// or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
 reportWebVitals();

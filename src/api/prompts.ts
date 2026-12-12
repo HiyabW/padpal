@@ -1,4 +1,8 @@
-import { apiFetch, ApiError } from './client';
+/**
+ * @fileoverview Profile prompt catalog: fetching it, counting answers and building the survey payload.
+ */
+
+import { apiFetch } from './client';
 
 export type PromptCatalogEntry = {
   id: string;
@@ -14,10 +18,16 @@ export type PromptAnswer = {
   answer: string;
 };
 
-/** At least one answered prompt to continue; never more than three at once. */
+/** Minimum answered prompts needed to continue. */
 export const MIN_PROMPT_ANSWERS = 1;
+/** Maximum prompts a profile shows at once. */
 export const MAX_PROMPT_ANSWERS = 3;
 
+/**
+ * Counts prompts with a non-blank answer.
+ * @param answersById - Answers keyed by prompt id.
+ * @returns Number of answered prompts.
+ */
 export function countAnsweredPrompts(
   answersById: Record<string, string>
 ): number {
@@ -26,7 +36,7 @@ export function countAnsweredPrompts(
   ).length;
 }
 
-/** Matches palpal-api KAN-66 catalog so onboarding still works if the endpoint is down. */
+/** Copy of the palpal-api KAN-66 catalog so onboarding still works if the endpoint is down. */
 export const FALLBACK_PROMPT_CATALOG: PromptCatalogEntry[] = [
   {
     id: 'hear-me-out',
@@ -60,6 +70,9 @@ export const FALLBACK_PROMPT_CATALOG: PromptCatalogEntry[] = [
   },
 ];
 
+/**
+ * Prompt every new user must answer when the catalog does not mark one as required.
+ */
 export const REQUIRED_SIGNUP_PROMPT_ID = 'hear-me-out';
 
 export type PromptCatalogResponse = {
@@ -68,6 +81,13 @@ export type PromptCatalogResponse = {
   fromFallback?: boolean;
 };
 
+/**
+ * Finds the required prompt: the entry marked required, else the one with `requiredPromptId`,
+ * else the first fallback prompt.
+ * @param catalog - Prompt catalog.
+ * @param requiredPromptId - Id the API named as required.
+ * @returns The required catalog entry.
+ */
 export function getRequiredCatalogEntry(
   catalog: PromptCatalogEntry[],
   requiredPromptId: string = REQUIRED_SIGNUP_PROMPT_ID
@@ -79,9 +99,16 @@ export function getRequiredCatalogEntry(
   );
 }
 
+const FALLBACK_RESPONSE: PromptCatalogResponse = {
+  prompts: FALLBACK_PROMPT_CATALOG,
+  requiredPromptId: REQUIRED_SIGNUP_PROMPT_ID,
+  fromFallback: true,
+};
+
 /**
- * GET /auth/prompt-catalog — public catalog for onboarding + settings.
- * Falls back to the known mockup list when the API is unavailable.
+ * Loads the public prompt catalog (`GET /auth/prompt-catalog`) for onboarding and settings.
+ * Falls back to {@link FALLBACK_PROMPT_CATALOG} when the API is down or returns no prompts.
+ * @returns The catalog and the id of the prompt every user must answer.
  */
 export async function fetchPromptCatalog(): Promise<PromptCatalogResponse> {
   try {
@@ -91,34 +118,24 @@ export async function fetchPromptCatalog(): Promise<PromptCatalogResponse> {
       requiredPromptId?: string;
     };
     const prompts = Array.isArray(data.prompts) ? data.prompts : [];
-    if (!prompts.length) {
-      return {
-        prompts: FALLBACK_PROMPT_CATALOG,
-        requiredPromptId: REQUIRED_SIGNUP_PROMPT_ID,
-        fromFallback: true,
-      };
-    }
+    if (!prompts.length) return FALLBACK_RESPONSE;
     return {
       prompts,
       requiredPromptId: data.requiredPromptId || REQUIRED_SIGNUP_PROMPT_ID,
     };
-  } catch (error) {
-    if (error instanceof ApiError || error instanceof Error) {
-      return {
-        prompts: FALLBACK_PROMPT_CATALOG,
-        requiredPromptId: REQUIRED_SIGNUP_PROMPT_ID,
-        fromFallback: true,
-      };
-    }
-    return {
-      prompts: FALLBACK_PROMPT_CATALOG,
-      requiredPromptId: REQUIRED_SIGNUP_PROMPT_ID,
-      fromFallback: true,
-    };
+  } catch {
+    return FALLBACK_RESPONSE;
   }
 }
 
-/** Build survey `prompts` payload from catalog ids → answers map (skips blanks). */
+/**
+ * Builds the survey `prompts` payload from answers keyed by catalog id, in catalog order.
+ * Blank answers are skipped and at most `maxAnswers` are returned.
+ * @param catalog - Prompt catalog.
+ * @param answersById - Answers keyed by prompt id.
+ * @param maxAnswers - Maximum number of answers to include.
+ * @returns The prompt answers to send to the API.
+ */
 export function buildPromptAnswersPayload(
   catalog: PromptCatalogEntry[],
   answersById: Record<string, string>,

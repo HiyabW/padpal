@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Shared types for API requests, responses and the realtime client.
+ */
+
 export type JsonPrimitive = string | number | boolean | null;
 export type JsonValue = JsonPrimitive | JsonObject | JsonValue[];
 export type JsonObject = { [key: string]: JsonValue };

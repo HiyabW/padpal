@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Auth context: loads the signed-in user from `/auth/me`, caches it for fast
+ * launches, applies their saved theme, and clears the query cache when the account changes.
+ */
+
 import React, {
   createContext,
   useCallback,
@@ -37,14 +42,23 @@ type AuthProviderProps = {
   children: ReactNode;
 };
 
-// The native app knows a session exists from its stored tokens, so it can open on the
-// last signed-in user while /auth/me confirms it. Web cookies are httpOnly, so web waits.
+/**
+ * Picks the user to render before `/auth/me` answers. Native builds know a session exists from
+ * their stored tokens, so they open on the last signed-in user; web cookies are httpOnly, so web waits.
+ * @returns The cached user on native with a session, else null.
+ */
 function initialCachedUser(): AuthUser | null {
   if (!hasNativeSession()) return null;
   const cached = readLastUser<AuthUser>();
   return cached?.id ? cached : null;
 }
 
+/**
+ * Provides the signed-in user and helpers to refresh or clear it.
+ * @param props - Provider props.
+ * @param props.children - App tree.
+ * @returns The provider element.
+ */
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(initialCachedUser);
   const [loading, setLoading] = useState(() => user === null);
@@ -54,6 +68,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
   });
   const ownerIdRef = useRef<string | null>(lastOwnerId);
 
+  /**
+   * Sets the current user, clearing cached queries when it belongs to a different account.
+   * @param next - New user, or null when signed out.
+   */
   const adoptUser = useCallback((next: AuthUser | null) => {
     const nextId = next?.id ? String(next.id) : null;
     if (ownerIdRef.current && ownerIdRef.current !== nextId) {
@@ -64,6 +82,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setUser(next);
   }, []);
 
+  /**
+   * Reloads the user from `/auth/me` and applies their theme unless the user changed it locally
+   * while the request was in flight.
+   * @returns The user, or null when signed out.
+   */
   const refreshUser = useCallback(async () => {
     const started = themeRevision();
     try {
@@ -81,6 +104,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [adoptUser]);
 
+  /**
+   * Signs the user out locally.
+   */
   const clearUser = useCallback(() => {
     adoptUser(null);
     setLoading(false);
@@ -105,6 +131,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 }
 
+/**
+ * Reads the auth context.
+ * @returns The current auth state and helpers.
+ */
 export function useAuth(): AuthContextValue {
   return useContext(AuthContext);
 }

@@ -3,7 +3,18 @@
  * padpal-lint TSDoc rules, enforced as errors on every path in DOCUMENTED.
  */
 
-const DOCUMENTED = [];
+const DOCUMENTED = [
+  "src/*.{ts,tsx}",
+  "src/api/**",
+  "src/context/**",
+  "src/layouts/**",
+  "src/location/**",
+  "src/testUtils/**",
+  "src/native/**",
+  "src/theme/**",
+  "src/types/**",
+  "src/utils/**",
+];
 
 const strictTsdocRules = {
   "jsdoc/require-file-overview": "error",
