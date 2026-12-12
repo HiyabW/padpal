@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Horizontal swipe gesture for feed cards: drag with direction lock, threshold
+ * commit, arrow-key swipes and programmatic swipes for the action buttons.
+ */
+
 import {
   useCallback,
   useEffect,
@@ -19,6 +24,11 @@ const DRAG_COMMIT_DURATION = 0.2;
 const PROGRAMMATIC_COMMIT_DURATION = 0.45;
 
 export type SwipeDirection = 'left' | 'right';
+
+const ARROW_KEY_DIRECTIONS: Record<string, SwipeDirection> = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+};
 
 export type SwipeProgrammaticOptions = {
   slow?: boolean;
@@ -44,6 +54,11 @@ export type SwipeGestureResult = {
   threshold: number;
 };
 
+/**
+ * Drives a card's x/rotate motion values and commits left/right swipes.
+ * @param options - enabled/isActive flags, onSwipeLeft/onSwipeRight, threshold, directionLockPx and stackRotateOffset.
+ * @returns Motion values, drag props for the card and swipeProgrammatic for buttons.
+ */
 export function useSwipeGesture({
   enabled = true,
   isActive = false,
@@ -83,12 +98,6 @@ export function useSwipeGesture({
     [enabled, onSwipeLeft, onSwipeRight, x]
   );
 
-  const swipeProgrammatic = useCallback(
-    (direction: SwipeDirection, options: SwipeProgrammaticOptions = {}) =>
-      commitSwipe(direction, options),
-    [commitSwipe]
-  );
-
   const handleDragEnd = useCallback(() => {
     setIsDragging(false);
     axisLockedRef.current = null;
@@ -108,6 +117,11 @@ export function useSwipeGesture({
       pointerStartRef.current = { x: event.clientX, y: event.clientY };
       axisLockedRef.current = null;
 
+      /**
+       * Locks the gesture to an axis once the pointer moves far enough; starts the drag if horizontal.
+       * @param moveEvent - Pointer move.
+       * @returns Nothing.
+       */
       const onPointerMove = (moveEvent: PointerEvent) => {
         const dx = moveEvent.clientX - pointerStartRef.current.x;
         const dy = moveEvent.clientY - pointerStartRef.current.y;
@@ -124,6 +138,10 @@ export function useSwipeGesture({
       };
 
       window.addEventListener('pointermove', onPointerMove);
+      /**
+       * Removes the pointer listeners when the press ends.
+       * @returns Nothing.
+       */
       const cleanup = () => {
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', cleanup);
@@ -138,20 +156,21 @@ export function useSwipeGesture({
   useEffect(() => {
     if (!isActive || !enabled) return;
 
+    /**
+     * Swipes on ArrowLeft/ArrowRight.
+     * @param event - Key press.
+     * @returns Nothing.
+     */
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        swipeProgrammatic('right');
-      }
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        swipeProgrammatic('left');
-      }
+      const direction = ARROW_KEY_DIRECTIONS[event.key];
+      if (!direction) return;
+      event.preventDefault();
+      commitSwipe(direction);
     };
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [enabled, isActive, swipeProgrammatic]);
+  }, [enabled, isActive, commitSwipe]);
 
   const shellStyle = { x, rotate };
 
@@ -172,7 +191,7 @@ export function useSwipeGesture({
     rotate,
     shellStyle,
     dragProps,
-    swipeProgrammatic,
+    swipeProgrammatic: commitSwipe,
     isDragging,
     threshold,
   };

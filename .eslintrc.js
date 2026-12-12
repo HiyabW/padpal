@@ -14,6 +14,7 @@ const DOCUMENTED = [
   "src/theme/**",
   "src/types/**",
   "src/utils/**",
+  "src/components/**",
 ];
 
 const strictTsdocRules = {

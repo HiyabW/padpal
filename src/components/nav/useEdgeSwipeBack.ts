@@ -1,4 +1,16 @@
+/**
+ * @fileoverview iOS-style left-edge swipe back gesture for the native app.
+ */
+
 import { useEffect, useRef } from 'react';
+import {
+  FLICK_MIN_PX,
+  FLICK_PX_PER_MS,
+  RELEASE_STYLES_MS,
+  SETTLE_EASE,
+  SETTLE_MS,
+  releaseDragStyles,
+} from '../swipe/dragSettle';
 import { nativePlatform } from '../../native/capacitor';
 
 /** The iOS app has no browser chrome, so the edge-swipe back gesture is ours to provide. */
@@ -7,12 +19,6 @@ export const isIosApp = nativePlatform === 'ios';
 const EDGE_PX = 48;
 const LOCK_PX = 10;
 const COMMIT_RATIO = 0.35;
-const FLICK_PX_PER_MS = 0.5;
-const FLICK_MIN_PX = 40;
-const SETTLE_MS = 260;
-/** Longer than the sheet/stage transitions so the component's own off-screen state has landed. */
-const RELEASE_STYLES_MS = 420;
-const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 export type EdgeSwipeBackOptions = {
   enabled: boolean;
@@ -23,17 +29,17 @@ export type EdgeSwipeBackOptions = {
   translate?: (dx: number) => string;
 };
 
+/**
+ * Default drag transform: moves the target right.
+ * @param dx - Drag distance in px.
+ * @returns The CSS transform.
+ */
 const defaultTranslate = (dx: number) => `translate3d(${dx}px, 0, 0)`;
 
-function releaseStyles(el: HTMLElement) {
-  el.style.transform = '';
-  el.style.transition = '';
-  el.style.willChange = '';
-}
-
 /**
- * iOS-style back: a touch that starts at the left screen edge and moves right
- * drags `getTarget()` with the finger, then either commits (`onBack`) or snaps back.
+ * iOS-style back: a touch that starts at the left screen edge and moves right drags
+ * `getTarget()` with the finger, then either commits (`onBack`) or snaps back.
+ * @param options - enabled flag, onBack, getTarget and an optional translate.
  */
 export function useEdgeSwipeBack({
   enabled,
@@ -61,6 +67,11 @@ export function useEdgeSwipeBack({
     let target: HTMLElement | null = null;
     let commitTimer: number | null = null;
 
+    /**
+     * Starts tracking a single touch that begins at the left edge.
+     * @param event - Touch start.
+     * @returns Nothing.
+     */
     const onStart = (event: TouchEvent) => {
       tracking = false;
       engaged = false;
@@ -76,6 +87,11 @@ export function useEdgeSwipeBack({
       velocity = 0;
     };
 
+    /**
+     * Locks to a rightward drag, then moves the target with the finger and tracks velocity.
+     * @param event - Touch move.
+     * @returns Nothing.
+     */
     const onMove = (event: TouchEvent) => {
       if (!tracking || !target) return;
       const touch = event.touches[0];
@@ -101,6 +117,12 @@ export function useEdgeSwipeBack({
       target.style.transform = translateRef.current(Math.max(0, dx));
     };
 
+    /**
+     * Commits or snaps back on release, then calls onBack after the slide-out.
+     * @param event - Touch end or cancel.
+     * @param cancelled - Whether the system cancelled the touch.
+     * @returns Nothing.
+     */
     const finish = (event: TouchEvent, cancelled: boolean) => {
       if (!tracking) return;
       tracking = false;
@@ -114,21 +136,31 @@ export function useEdgeSwipeBack({
         !cancelled &&
         (dx > width * COMMIT_RATIO ||
           (velocity > FLICK_PX_PER_MS && dx > FLICK_MIN_PX));
-      el.style.transition = `transform ${SETTLE_MS}ms ${EASE}`;
+      el.style.transition = `transform ${SETTLE_MS}ms ${SETTLE_EASE}`;
       el.style.transform = translateRef.current(commit ? width : 0);
       commitTimer = window.setTimeout(() => {
         commitTimer = null;
         if (!commit) {
-          releaseStyles(el);
+          releaseDragStyles(el);
           return;
         }
         onBackRef.current();
         // Not tied to this effect: onBack usually disables the hook before this fires.
-        window.setTimeout(() => releaseStyles(el), RELEASE_STYLES_MS);
+        window.setTimeout(() => releaseDragStyles(el), RELEASE_STYLES_MS);
       }, SETTLE_MS);
     };
 
+    /**
+     * Finishes the drag on touch end.
+     * @param event - Touch end.
+     * @returns Nothing.
+     */
     const onEnd = (event: TouchEvent) => finish(event, false);
+    /**
+     * Snaps back when the touch is cancelled.
+     * @param event - Touch cancel.
+     * @returns Nothing.
+     */
     const onCancel = (event: TouchEvent) => finish(event, true);
 
     window.addEventListener('touchstart', onStart, { capture: true, passive: true });
@@ -144,7 +176,7 @@ export function useEdgeSwipeBack({
         window.clearTimeout(commitTimer);
         commitTimer = null;
       }
-      if (target) releaseStyles(target);
+      if (target) releaseDragStyles(target);
     };
   }, [enabled]);
 }

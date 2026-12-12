@@ -55,8 +55,7 @@
  * Light surfaces need darker bones + a brighter sweep so shimmer reads as
  * strongly as the dark-theme chat skeletons.
  */
-.pp-skeleton-feed-card .pp-skeleton,
-.pp-skeleton-edit-profile .pp-skeleton {
+.pp-skeleton-feed-card .pp-skeleton {
   --pp-skeleton-base: #d4d4d8;
   --pp-skeleton-highlight: rgba(255, 255, 255, 0.85);
 }
@@ -289,65 +288,4 @@
   max-width: 14rem;
   height: 0.875rem !important;
   border-radius: var(--pp-radius-sm, 8px);
-}
-
-/* ── Edit profile form ──────────────────────────────────────────── */
-
-.pp-skeleton-edit-profile {
-  width: 100%;
-  max-width: var(--pp-layout-max-card, 480px);
-  margin: 0 auto;
-  padding: var(--pp-space-4, 16px);
-  box-sizing: border-box;
-  background: var(--pp-color-bg-surface, #fff);
-}
-
-.pp-skeleton-edit-profile__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--pp-space-3, 12px);
-  margin-bottom: var(--pp-space-6, 24px);
-}
-
-.pp-skeleton-edit-profile__title {
-  flex: 1;
-  height: 1.25rem !important;
-  max-width: 10rem;
-  margin: 0 auto;
-}
-
-.pp-skeleton-edit-profile__photos {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--pp-space-2, 8px);
-  margin-bottom: var(--pp-space-6, 24px);
-}
-
-.pp-skeleton-edit-profile__photo {
-  width: 100% !important;
-  aspect-ratio: 1;
-  height: auto !important;
-}
-
-.pp-skeleton-edit-profile__fields {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pp-space-5, 20px);
-}
-
-.pp-skeleton-edit-profile__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pp-space-2, 8px);
-}
-
-.pp-skeleton-edit-profile__label {
-  width: 5rem !important;
-  height: 0.75rem !important;
-}
-
-.pp-skeleton-edit-profile__input {
-  width: 100% !important;
-  height: 2.75rem !important;
 }

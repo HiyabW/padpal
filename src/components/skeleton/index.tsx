@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Shimmer loading placeholders for the feed card, matches list and profile.
+ */
+
 import React, { type CSSProperties } from 'react';
 import './styles.css';
 
@@ -13,7 +17,9 @@ type SkeletonProps = {
 };
 
 /**
- * Base shimmer block — grey placeholder with a moving gradient sweep.
+ * Base shimmer block: a grey placeholder with a moving gradient sweep.
+ * @param props - Size, variant (rect, circle, pill, rounded), className, style and an optional aria-label.
+ * @returns The placeholder span.
  */
 export const Skeleton = ({
   width,
@@ -23,14 +29,7 @@ export const Skeleton = ({
   style,
   'aria-label': ariaLabel,
 }: SkeletonProps) => {
-  const variantClass =
-    variant === 'circle'
-      ? 'pp-skeleton--circle'
-      : variant === 'pill'
-        ? 'pp-skeleton--pill'
-        : variant === 'rounded'
-          ? 'pp-skeleton--rounded'
-          : '';
+  const variantClass = variant === 'rect' ? '' : `pp-skeleton--${variant}`;
 
   return (
     <span
@@ -43,7 +42,10 @@ export const Skeleton = ({
   );
 };
 
-/** Stacked feed card: mirrors `userFeedCardDiv` inside FeedStack padding. */
+/**
+ * Stacked feed card placeholder; mirrors `userFeedCardDiv` inside FeedStack padding.
+ * @returns The feed card skeleton.
+ */
 export const FeedSkeleton = () => (
   <div
     className="pp-skeleton-feed-card userFeedCardDiv"
@@ -90,8 +92,9 @@ export const FeedSkeleton = () => (
 );
 
 /**
- * Matches list skeleton — reuses Chat panel/list layout classes so padding,
- * max-width, and row metrics match the loaded UI exactly.
+ * Matches list placeholder. Reuses the chat panel/list layout classes so padding,
+ * max-width and row metrics match the loaded UI exactly.
+ * @returns The matches list skeleton.
  */
 export const ChatSkeleton = () => (
   <div
@@ -164,7 +167,10 @@ export const ChatSkeleton = () => (
   </div>
 );
 
-/** Own/other profile card under page chrome (same card shell as feed). */
+/**
+ * Own/other profile card placeholder under the page chrome (same card shell as feed).
+ * @returns The profile skeleton.
+ */
 export const ViewProfileSkeleton = () => (
   <div
     className="pp-view-profile__card"
@@ -204,46 +210,6 @@ export const ViewProfileSkeleton = () => (
           <Skeleton className="pp-skeleton-feed-card__bio" />
         </section>
       </div>
-    </div>
-  </div>
-);
-
-/** Edit profile form (kept for sheets / future routes). */
-export const EditProfileSkeleton = () => (
-  <div
-    className="pp-skeleton-edit-profile"
-    role="status"
-    aria-live="polite"
-    aria-busy="true"
-    aria-label="Loading edit profile"
-  >
-    <div className="pp-skeleton-edit-profile__header">
-      <Skeleton
-        className="pp-skeleton-edit-profile__back"
-        variant="circle"
-        width="2rem"
-        height="2rem"
-      />
-      <Skeleton className="pp-skeleton-edit-profile__title" />
-      <Skeleton
-        className="pp-skeleton-edit-profile__save"
-        variant="pill"
-        width="4rem"
-        height="2rem"
-      />
-    </div>
-    <div className="pp-skeleton-edit-profile__photos">
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <Skeleton key={i} className="pp-skeleton-edit-profile__photo" variant="rounded" />
-      ))}
-    </div>
-    <div className="pp-skeleton-edit-profile__fields">
-      {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="pp-skeleton-edit-profile__field">
-          <Skeleton className="pp-skeleton-edit-profile__label" />
-          <Skeleton className="pp-skeleton-edit-profile__input" variant="rounded" />
-        </div>
-      ))}
     </div>
   </div>
 );
