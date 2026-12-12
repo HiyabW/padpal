@@ -36,6 +36,7 @@ export const queryPersister = createSyncStoragePersister({
 export const queryKeys = {
   feed: (userId: string) => ['feed', userId] as const,
   ownProfile: (userId: string) => ['ownProfile', userId] as const,
+  chats: (userId: string) => ['chats', userId] as const,
   profile: (viewerId: string, profileId: string) =>
     ['profile', viewerId, profileId] as const,
 };

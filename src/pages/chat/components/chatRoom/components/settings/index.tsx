@@ -1,12 +1,15 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../../../../../api/client';
-import type { ChatThread } from '../../../../../../types/chat';
+import type { ChatThread, ChatsResponse } from '../../../../../../types/chat';
+import { removeThreadFromData } from '../../../../chatCache';
 import './styles.css';
 
 export default function Settings({ user }: { user: ChatThread }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -48,6 +51,9 @@ export default function Settings({ user }: { user: ChatThread }) {
         console.log(err);
       });
 
+    queryClient.setQueriesData<ChatsResponse>({ queryKey: ['chats'] }, (prev) =>
+      removeThreadFromData(prev, String(user.id)) ?? undefined
+    );
     setConfirmOpen(false);
     navigate('/chat', { replace: true });
   }
