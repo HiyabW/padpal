@@ -1,5 +1,5 @@
 import { apiFetch } from './client';
-import { fetchFeed, fetchOwnProfile, fetchProfile } from './queries';
+import { fetchFeed, fetchFeedPage, fetchOwnProfile, fetchProfile } from './queries';
 
 jest.mock('./client', () => ({ apiFetch: jest.fn(), baseURL: 'https://api.test' }));
 
@@ -33,7 +33,19 @@ describe('fetchFeed', () => {
 
   test('returns empty maps when the API omits them or sends an images array', async () => {
     respondWith({ images: [] });
-    await expect(fetchFeed()).resolves.toEqual({ users: {}, images: {} });
+    await expect(fetchFeed()).resolves.toEqual({ users: {}, images: {}, hasMore: false });
+  });
+
+  test('asks for the next page without the cards already in the stack', async () => {
+    respondWith({ compatibleUsers: {}, images: {}, hasMore: true });
+
+    const page = await fetchFeedPage(['u1', 'u2']);
+
+    expect(mockedFetch).toHaveBeenCalledWith('/feed/', {
+      method: 'POST',
+      body: JSON.stringify({ exclude: ['u1', 'u2'] }),
+    });
+    expect(page.hasMore).toBe(true);
   });
 });
 
