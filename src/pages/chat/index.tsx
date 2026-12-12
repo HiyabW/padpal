@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Chat page: matches strip, searchable inbox and the open chat room,
+ * backed by the cached chats query.
+ */
+
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import './styles.css';
 import React, {
@@ -39,6 +44,10 @@ import {
   threadMatchesQuery,
 } from './threadHelpers';
 
+/**
+ * Chats screen. `?preview=1` renders fixture chats without the API.
+ * @returns The chats page.
+ */
 const Chat = () => {
   const navigate = useNavigate();
   const location = useLocation();

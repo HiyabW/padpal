@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Search field for the Matches list.
+ */
+
 import React from 'react';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
@@ -11,7 +15,9 @@ export type ChatListSearchProps = {
 };
 
 /**
- * Instagram / iOS Messages-style pill search for the Matches list.
+ * Instagram / iOS Messages-style pill search for the Matches list, with a clear button.
+ * @param props - value, onChange, placeholder and accessible label.
+ * @returns The search field.
  */
 function ChatListSearch({
   value,

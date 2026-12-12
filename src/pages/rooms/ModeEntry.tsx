@@ -1,3 +1,7 @@
+/**
+ * @fileoverview First-visit Rooms picker: choose between listing a vacancy and filling one.
+ */
+
 import React, { useState } from 'react';
 import { PrimaryButton, SelectionPill } from '../../components/ui';
 import { ROOMS_MODE_OPTIONS, type RoomsMode } from './mode';
@@ -9,6 +13,11 @@ export type ModeEntryProps = {
   onConfirm: (mode: RoomsMode) => void;
 };
 
+/**
+ * Mode picker with a Continue button.
+ * @param props - saving flag, error text and onConfirm.
+ * @returns The picker section.
+ */
 function ModeEntry({ saving = false, error = '', onConfirm }: ModeEntryProps) {
   const [selected, setSelected] = useState<RoomsMode | null>(null);
 

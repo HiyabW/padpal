@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Sign-in page: landing hero, then the log in / sign up form. Signed-in users
+ * are sent on to the feed or onboarding.
+ */
+
 import React, { startTransition, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth, type AuthUser } from '../../context/AuthContext';
@@ -9,12 +14,21 @@ import LandingHero from './components/LandingHero';
 import { writeSignupOtpHandoff } from './signupOtpHandoff';
 import './styles.css';
 
+/**
+ * Whether a signed-in user still has to finish onboarding.
+ * @param user - Signed-in user.
+ * @returns True when not onboarded and no gender is saved yet.
+ */
 function needsOnboarding(user: AuthUser | null) {
   if (!user) return false;
   if (user.isOnboarded) return false;
   return !user.gender;
 }
 
+/**
+ * Sign-in screen.
+ * @returns The page, or null while redirecting a signed-in user.
+ */
 function SignIn() {
   const navigate = useNavigate();
   const { user, loading, refreshUser } = useAuth();
@@ -36,28 +50,36 @@ function SignIn() {
     });
   }, [loading, user, navigate]);
 
-  const openSignUp = () => {
-    setIsSignIn(false);
+  /**
+   * Shows the auth form in log in or sign up mode.
+   * @param signingIn - True for log in, false for sign up.
+   */
+  const openAuth = (signingIn: boolean) => {
+    setIsSignIn(signingIn);
     setError('');
     setPhase('auth');
   };
 
-  const openLogIn = () => {
-    setIsSignIn(true);
-    setError('');
-    setPhase('auth');
-  };
-
+  /**
+   * Returns to the landing hero.
+   */
   const backToLanding = () => {
     setError('');
     setPhase('landing');
   };
 
+  /**
+   * Switches the form between log in and sign up.
+   */
   const toggleAuthMode = () => {
     setIsSignIn((prev) => !prev);
     setError('');
   };
 
+  /**
+   * Routes a valid form submission to log in or sign up.
+   * @param payload - Form values and which mode was submitted.
+   */
   const handleAuthSubmit = ({
     name,
     password,
@@ -72,6 +94,11 @@ function SignIn() {
     }
   };
 
+  /**
+   * Logs in, refreshes the user and goes to the feed (or onboarding when unfinished).
+   * @param login - Phone number or username.
+   * @param password - Password.
+   */
   function signInUser(login: string, password: string) {
     setIsLoading(true);
     setError('');
@@ -83,9 +110,7 @@ function SignIn() {
       .then(async (data) => {
         if (data?.id) {
           await refreshUser();
-          data?.gender
-            ? navigate('/feed', { replace: true })
-            : navigate('/survey', { replace: true });
+          navigate(data?.gender ? '/feed' : '/survey', { replace: true });
         } else {
           setError(data?.error?.message || 'Login failed');
           setIsLoading(false);
@@ -97,6 +122,10 @@ function SignIn() {
       });
   }
 
+  /**
+   * Registers, pre-sends the phone code for onboarding, and goes to onboarding.
+   * @param fields - name, password and phone.
+   */
   function signUpUser({
     name,
     password,
@@ -152,7 +181,7 @@ function SignIn() {
       <div className="pp-sign-in__shell">
         <div key={phase} className="pp-sign-in__phase">
           {phase === 'landing' ? (
-            <LandingHero onSignUp={openSignUp} onLogIn={openLogIn} />
+            <LandingHero onSignUp={() => openAuth(false)} onLogIn={() => openAuth(true)} />
           ) : (
             <AuthForm
               isSignIn={isSignIn}

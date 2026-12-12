@@ -1,39 +1,13 @@
-const PENDING_KEY = 'padpal.feedIntro.pending';
-const SEEN_PREFIX = 'padpal.feedIntro.seen.';
+/**
+ * @fileoverview Whether to show the one-time feed intro to an account that just signed up.
+ */
+import { createOnceHint } from './onceHintStorage';
 
-function seenKey(userId: string): string {
-  return `${SEEN_PREFIX}${userId}`;
-}
-
-function storage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
+const feedIntro = createOnceHint('padpal.feedIntro');
 
 /** Remember that this account just finished signup and has not seen the feed intro. */
-export function markFeedIntroPending(userId: string): void {
-  const store = storage();
-  if (!store || !userId) return;
-  if (store.getItem(seenKey(userId))) return;
-  store.setItem(PENDING_KEY, userId);
-}
-
-export function feedIntroPending(userId: string): boolean {
-  const store = storage();
-  if (!store || !userId) return false;
-  if (store.getItem(seenKey(userId))) return false;
-  return store.getItem(PENDING_KEY) === userId;
-}
-
+export const markFeedIntroPending = feedIntro.markPending;
+/** Whether this account should see the feed intro. */
+export const feedIntroPending = feedIntro.isPending;
 /** Hide the intro for this account on later visits. */
-export function dismissFeedIntro(userId: string): void {
-  const store = storage();
-  if (!store || !userId) return;
-  store.setItem(seenKey(userId), '1');
-  if (store.getItem(PENDING_KEY) === userId) {
-    store.removeItem(PENDING_KEY);
-  }
-}
+export const dismissFeedIntro = feedIntro.dismiss;

@@ -17,6 +17,10 @@ const DOCUMENTED = [
   "src/components/**",
   "src/pages/onboarding/**",
   "src/pages/viewProfile/**",
+  "src/pages/feed/**",
+  "src/pages/rooms/**",
+  "src/pages/chat/**",
+  "src/pages/signIn/**",
 ];
 
 const strictTsdocRules = {

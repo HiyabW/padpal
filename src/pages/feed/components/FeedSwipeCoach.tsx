@@ -1,3 +1,7 @@
+/**
+ * @fileoverview First-run swipe hint: a sheet explaining swipes and a hand that follows the preview drag.
+ */
+
 import React from 'react';
 import TouchAppRoundedIcon from '@mui/icons-material/TouchAppRounded';
 import { PrimaryButton } from '../../../components/ui';
@@ -11,6 +15,11 @@ type FeedSwipeCoachProps = {
   onDone: () => void;
 };
 
+/**
+ * Swipe hint sheet with a live "showing a pass/match" status.
+ * @param props - open, current phase and onDone.
+ * @returns The sheet, or null when closed.
+ */
 function FeedSwipeCoach({ open, phase, onDone }: FeedSwipeCoachProps) {
   if (!open) return null;
 
@@ -48,6 +57,11 @@ type FeedCoachHandProps = {
   phase: FeedCoachPhase;
 };
 
+/**
+ * Pointer hand and Pass/Match pill drawn over the card during the preview drag.
+ * @param props - phase: which way the card is moving.
+ * @returns The hand overlay.
+ */
 export function FeedCoachHand({ phase }: FeedCoachHandProps) {
   const label = phase === 'left' ? 'Pass' : 'Match';
 

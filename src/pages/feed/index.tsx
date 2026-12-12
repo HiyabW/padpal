@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Home feed: the swipeable candidate stack with filters, undo, match overlay,
+ * first-run intro and swipe hint. `?preview=1` and `?skeleton=1` render fixtures for QA.
+ */
+
 import React, { useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Cookies from "js-cookie";
@@ -77,6 +82,10 @@ const PREVIEW_IMAGES = [
   { image: "/sign-in/bubbles/card-2.jpeg" },
 ];
 
+/**
+ * Feed screen backed by the cached feed query.
+ * @returns The feed page.
+ */
 const Feed = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();

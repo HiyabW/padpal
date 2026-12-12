@@ -1,7 +1,16 @@
+/**
+ * @fileoverview Pinterest brand mark for the card's board section.
+ */
+
 type PinterestIconProps = {
   className?: string;
 };
 
+/**
+ * Pinterest logo SVG.
+ * @param props - className.
+ * @returns The icon.
+ */
 function PinterestIcon({ className }: PinterestIconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
