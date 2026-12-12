@@ -21,6 +21,8 @@ const DOCUMENTED = [
   "src/pages/rooms/**",
   "src/pages/chat/**",
   "src/pages/signIn/**",
+  "e2e/**",
+  "playwright.config.ts",
 ];
 
 const strictTsdocRules = {
