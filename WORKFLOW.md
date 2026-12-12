@@ -31,6 +31,7 @@ Always read `AUDIT.md` and the [product requirements](https://padpal.atlassian.n
 - **DO NOT** perform unrelated optimizations, cleanups, or fixes
 - **DO NOT** bundle changes from multiple tickets into one branch or PR
 - **ONLY** work within the scope of the current Jira ticket
+- **ALWAYS** run the `padpal-cleanup`, `padpal-lint` and `padpal-test` skills (`.claude/skills/`) on your changes before opening every PR, in both repos. Cleanup that these skills make inside the files you touched is in scope
 - **CONTINUE by default** after a PR is opened — do **not** wait for user permission to merge, deploy, or smoke-test. Merge into `padpal-v2` only after that PR's `typecheck` and `test` checks have finished and passed, then redeploy, smoke-test the live site yourself, mark the ticket Done, and start the next assigned ticket in the same conversation unless the user explicitly says to wait. A pending check is not a pass. Do not push commits directly to `padpal-v2`
 - **NEVER claim done** on a production / Vercel bugfix until **you** have exercised the live deployment yourself (login + the broken path on https://padpal-web.vercel.app or the relevant API host) and confirmed the user-visible fix. CI green, a merged PR, a “READY” deploy, or a curl that only hits a related endpoint is **not** enough. If the fix is not on production yet, say that — do not imply the site is fixed.
 
@@ -134,13 +135,14 @@ Follow this exact sequence for every ticket:
 3. **Create the feature branch** off `padpal-v2`
 4. **Implement only the scoped change** — nothing more
 5. **Commit atomically** — one commit per logical change, using the correct format
-6. **Push the branch**
-7. **Open a PR** into `padpal-v2` using the mandatory PR template below
-8. **Update the Jira ticket status** to "In Review"
-9. **Merge into `padpal-v2` without waiting for user approval** once the PR's [`typecheck` and `test` checks](https://github.com/HiyabW/padpal/actions/workflows/ci.yml) have completed successfully. Do not merge while either check is pending or failing. Do not push directly to `padpal-v2`. `npm start` is not the merge gate; those two CI jobs are.
-10. **Redeploy** without waiting for permission — frontend to Vercel (see [Vercel Deploy](#vercel-deploy) below); also redeploy `padpal-api` when the ticket changed the API
-11. **Smoke-test the live deployment yourself** before reporting the ticket done (see STRICT RULES)
-12. **Mark the Jira ticket Done**, then continue to the next assigned ticket in the same conversation unless the user explicitly says to wait
+6. **Run the quality skills** — `padpal-cleanup`, `padpal-lint` and `padpal-test` (in `.claude/skills/`) on the code you changed, in that order, before every PR. Commit what they produce. `npm run lint`, `npm run typecheck` and `npm run test:ci` must pass locally
+7. **Push the branch**
+8. **Open a PR** into `padpal-v2` using the mandatory PR template below
+9. **Update the Jira ticket status** to "In Review"
+10. **Merge into `padpal-v2` without waiting for user approval** once the PR's [`typecheck` and `test` checks](https://github.com/HiyabW/padpal/actions/workflows/ci.yml) have completed successfully. Do not merge while either check is pending or failing. Do not push directly to `padpal-v2`. `npm start` is not the merge gate; those two CI jobs are.
+11. **Redeploy** without waiting for permission — frontend to Vercel (see [Vercel Deploy](#vercel-deploy) below); also redeploy `padpal-api` when the ticket changed the API
+12. **Smoke-test the live deployment yourself** before reporting the ticket done (see STRICT RULES)
+13. **Mark the Jira ticket Done**, then continue to the next assigned ticket in the same conversation unless the user explicitly says to wait
 
 ---
 
@@ -203,6 +205,7 @@ Every PR must include all of the following sections:
 - [ ] No unrelated changes included
 - [ ] No regressions introduced
 - [ ] Acceptance criteria from the Jira ticket are all met
+- [ ] Ran `padpal-cleanup`, `padpal-lint` and `padpal-test` on the changed code
 ```
 
 ---
