@@ -2,6 +2,7 @@ import React from "react";
 import { useState, useRef, useEffect } from "react";
 import "./styles.css";
 import Cookies from "js-cookie";
+import posthog from "posthog-js";
 import { apiFetch } from "../../utils/apiFetch";
 import SurveyOptionsButtons from "./components/surveyOptionsButtons";
 import { surveyQuestions } from "./questions";
@@ -133,6 +134,16 @@ const Survey = () => {
     }
     if (question?.type === "facialVerification") {
       const resultOfFacialVerification = await compareFaces();
+      if (resultOfFacialVerification !== 0) {
+        posthog.capture("face_verification_attempted", {
+          result:
+            resultOfFacialVerification === 2
+              ? "passed"
+              : resultOfFacialVerification === 1
+              ? "mismatch"
+              : "no_face_detected",
+        });
+      }
       if (resultOfFacialVerification === 0) {
         setError(`Please upload both photos before continuing.`);
         return;
@@ -213,6 +224,12 @@ const Survey = () => {
         .then((response) => response.json())
         .then(async function (data) {
           Cookies.set("needsOnboarding", true);
+          posthog.capture("survey_completed", {
+            lease_type: addedUserAnswers["leaseType"],
+            hobbies_count: Array.isArray(addedUserAnswers["hobbies"])
+              ? addedUserAnswers["hobbies"].length
+              : 0,
+          });
           await addImages();
           console.log(data);
         })

@@ -10,6 +10,7 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 import DialogActions from "@mui/material/DialogActions";
 import { useNavigate } from "react-router-dom";
+import posthog from "posthog-js";
 import { apiFetch } from "../../../../../../utils/apiFetch";
 
 export default function Settings({ user }) {
@@ -41,6 +42,7 @@ export default function Settings({ user }) {
       .then((response) => response.json())
       .then((data) => {
         console.log(data);
+        posthog.capture("user_unmatched", { unmatched_user_id: user.id });
       })
       .catch((err) => {
         console.log(err);

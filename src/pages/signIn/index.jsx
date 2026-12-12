@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import "./styles.css"; // Import your CSS file for the fade effect
 import Cookies from "js-cookie";
+import posthog from "posthog-js";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
@@ -174,6 +175,14 @@ function SignIn() {
             expires: inOneHour,
           });
 
+          if (data["id"]) {
+            posthog.identify(String(data["id"]), { email: email });
+          }
+          posthog.capture("user_signed_in");
+          posthog.logger?.info("user login succeeded", {
+            has_completed_survey: Boolean(data?.gender),
+          });
+
           data?.gender
             ? (window.location = "/feed")
             : (window.location = "/survey");
@@ -212,6 +221,16 @@ function SignIn() {
           Cookies.set("id", `${data["id"]}`, {
             expires: inOneHour,
           });
+
+          if (data["id"]) {
+            posthog.identify(String(data["id"]), {
+              email: email,
+              name: name,
+              phone: phone,
+            });
+          }
+          posthog.capture("user_signed_up");
+          posthog.logger?.info("user signup succeeded");
 
           window.location = "/survey";
         } else {

@@ -8,6 +8,7 @@ import TextField from "@mui/material/TextField";
 import SendIcon from "@mui/icons-material/Send";
 import InputAdornment from "@mui/material/InputAdornment";
 import Cookies from "js-cookie";
+import posthog from "posthog-js";
 import { apiFetch } from "../../../../utils/apiFetch";
 import Settings from "./components/settings";
 import Tooltip from "@mui/material/Tooltip";
@@ -229,6 +230,10 @@ const ChatRoom = ({ user, justSent, setJustSent }) => {
     })
       .then((response) => response.json())
       .then(() => {
+        posthog.capture("chat_message_sent", {
+          recipient_id: user.id,
+          message_length: currMessage.length,
+        });
         // Own sends always pin and animate the list up to the new bubble.
         pinToBottomRef.current = true;
         forceScrollRef.current = true;

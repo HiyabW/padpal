@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useCallback } from "react";
 import { motion, useMotionValue, useTransform } from "framer-motion";
+import posthog from "posthog-js";
 import { apiFetch } from "../../../../utils/apiFetch";
 import "./styles.css";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -120,6 +121,10 @@ const UserCard = ({
           setReject(false)
         }, "1000");
       }
+      posthog.capture("profile_swiped", {
+        direction: isAMatch ? "right" : "left",
+        candidate_id: user._id,
+      });
       // first POST req to /saveMatch
       apiFetch("/match/saveMatch", {
         method: "POST",
@@ -148,6 +153,7 @@ const UserCard = ({
         .then((data) => {
           if (data.isAMatch) {
             console.log("matched!");
+            posthog.capture("match_made", { matched_user_id: user._id });
             setMatch({ name: user.name, pfp: images[0].image });
           }
         })
