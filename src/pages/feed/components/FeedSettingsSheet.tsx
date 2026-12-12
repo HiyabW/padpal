@@ -16,6 +16,7 @@ import {
   readStringList,
   summarizePreference,
 } from './feedPreferenceHelpers';
+import { useSheetSwipeDown } from '../../../components/swipe/useSheetSwipeDown';
 import './FeedSettingsSheet.css';
 
 export type FeedSettingsSheetProps = {
@@ -96,6 +97,7 @@ function FeedSettingsSheet({
   const wasOpenRef = useRef(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const sheetRef = useRef<HTMLDivElement | null>(null);
 
   const scheduleEntered = (apply: () => void) => {
     if (enterFrameRef.current != null) {
@@ -147,6 +149,12 @@ function FeedSettingsSheet({
     }, SHEET_MOTION_MS);
     return () => window.clearTimeout(timer);
   }, [open]);
+
+  useSheetSwipeDown({
+    enabled: open && entered,
+    onClose: () => onCloseRef.current(),
+    sheetRef,
+  });
 
   useEffect(() => {
     if (!open || panel === 'menu') return;
@@ -278,6 +286,7 @@ function FeedSettingsSheet({
         onClick={onClose}
       />
       <div
+        ref={sheetRef}
         className="pp-feed-settings__sheet"
         role="dialog"
         aria-modal="true"
