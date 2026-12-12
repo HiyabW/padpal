@@ -76,7 +76,7 @@ const UserCard = ({
   }, []);
   const stackRotateOffset = isViewProfile ? 0 : stackRotateOffsetProp;
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  useNoTopOverscroll(scrollRef);
+  useNoTopOverscroll(scrollRef, { dragStretch: isViewProfile });
 
   const handleSwipe = useCallback(
     (isAMatch: boolean) => {
