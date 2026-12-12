@@ -18,6 +18,9 @@
   background: var(--pp-color-bg-app);
   color: var(--pp-color-text-primary);
   overflow: hidden;
+  padding-top: var(--pp-safe-top);
+  padding-left: var(--pp-safe-left);
+  padding-right: var(--pp-safe-right);
 }
 
 /* Full-height shell: slides in from the right (R→L), out to the right (L→R). */
