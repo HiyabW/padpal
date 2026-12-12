@@ -1,4 +1,5 @@
 import Cookies from 'js-cookie';
+import posthog from 'posthog-js';
 import API_BASE from '../config/api';
 
 const AUTH_PATHS_NO_REFRESH = ['/auth/login', '/auth/register', '/auth/refreshToken'];
@@ -24,8 +25,10 @@ async function refreshAccessToken() {
         Cookies.set('isLoggedIn', data.accessToken, { expires: inOneHour });
         return data.accessToken;
     } catch {
+        posthog.logger?.warn('session refresh failed, signing user out');
         Cookies.remove('isLoggedIn');
         Cookies.remove('id');
+        posthog.reset();
         window.location = '/';
         return null;
     }

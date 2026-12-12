@@ -24,6 +24,7 @@ import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import CollectionsOutlinedIcon from "@mui/icons-material/CollectionsOutlined";
 import Cookies from "js-cookie";
+import posthog from "posthog-js";
 import { apiFetch } from "../../utils/apiFetch";
 import "./styles.css";
 
@@ -79,6 +80,8 @@ function promptsById(prompts) {
 function logout() {
   Cookies.remove("id");
   Cookies.remove("isLoggedIn");
+  posthog.capture("user_signed_out");
+  posthog.reset();
   window.location = "/";
 }
 
@@ -283,6 +286,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
         type: "success",
         message: data.message || "Check your inbox to confirm the new email.",
       });
+      posthog.capture("email_change_requested");
       onUserUpdated?.({ ...user, email: email.trim() });
     } catch (err) {
       setStatus({
@@ -322,6 +326,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
         type: "success",
         message: data.message || "Password updated.",
       });
+      posthog.capture("password_changed");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -351,6 +356,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
         throw new Error(apiErrorMessage(data, "Could not save profile."));
       }
       setStatus({ type: "success", message: "Profile updated." });
+      posthog.capture("profile_updated", { section: "bio" });
       onUserUpdated?.({ ...user, bio: bio.trim() });
     } catch (err) {
       setStatus({
@@ -384,6 +390,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       setTwitter(next.twitter);
       setTiktok(next.tiktok);
       setStatus({ type: "success", message: "Social links updated." });
+      posthog.capture("profile_updated", { section: "socials" });
       onUserUpdated?.({ ...user, ...next });
     } catch (err) {
       setStatus({
@@ -454,6 +461,10 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
         );
       }
       setStatus({ type: "success", message: "Fun questions updated." });
+      posthog.capture("profile_updated", {
+        section: "prompts",
+        prompts_answered: prompts.length,
+      });
       onUserUpdated?.({ ...user, prompts });
     } catch (err) {
       setStatus({
@@ -506,6 +517,10 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
         type: "success",
         message: "Photo order saved. The first photo is your chat photo.",
       });
+      posthog.capture("profile_updated", {
+        section: "photos",
+        photo_count: photos.length,
+      });
     } catch (err) {
       setStatus({
         type: "error",
@@ -530,6 +545,7 @@ const ProfileSettings = ({ open, onClose, user, onUserUpdated }) => {
       if (!response.ok) {
         throw new Error(apiErrorMessage(data, "Could not delete account."));
       }
+      posthog.capture("account_deleted");
       logout();
     } catch (err) {
       setBusy(false);
