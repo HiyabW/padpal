@@ -10,6 +10,11 @@ let handlers: ChatSocketHandlers = {
 };
 /** App-shell unread hint — kept separate so Chat page handlers can still own message fan-in. */
 let unreadHintHandler: ((payload: unknown) => void) | null = null;
+/** App-shell query cache writer, active on every tab. */
+let cacheHandlers: ChatSocketHandlers = {
+  onNewMessage: null,
+  onMatchCreated: null,
+};
 
 export async function fetchRealtimeToken(): Promise<Ably.TokenRequest> {
   const response = await apiFetch('/auth/realtimeToken');
@@ -21,9 +26,11 @@ export async function fetchRealtimeToken(): Promise<Ably.TokenRequest> {
 
 function onChannelMessage(message: Ably.InboundMessage): void {
   if (message.name === 'new_message') {
+    cacheHandlers.onNewMessage?.(message.data);
     handlers.onNewMessage?.(message.data);
     unreadHintHandler?.(message.data);
   } else if (message.name === 'match_created') {
+    cacheHandlers.onMatchCreated?.(message.data);
     handlers.onMatchCreated?.(message.data);
   }
 }
@@ -81,6 +88,16 @@ export function clearChatUnreadHintHandler(): void {
   unreadHintHandler = null;
 }
 
+export function setRealtimeCacheHandlers({
+  onNewMessage,
+  onMatchCreated,
+}: ChatSocketHandlers = {}): void {
+  cacheHandlers = {
+    onNewMessage: onNewMessage || null,
+    onMatchCreated: onMatchCreated || null,
+  };
+}
+
 export function updateChatSocketAuth(): void {
   if (!realtime) return;
   if (realtime.connection.state === 'connected') {
@@ -94,6 +111,7 @@ export function destroyChatSocket(): void {
   handlers.onNewMessage = null;
   handlers.onMatchCreated = null;
   unreadHintHandler = null;
+  cacheHandlers = { onNewMessage: null, onMatchCreated: null };
 
   if (channel) {
     channel.unsubscribe();

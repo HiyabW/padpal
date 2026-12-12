@@ -8,14 +8,16 @@ import {
   ensureChatSocketConnected,
   setChatUnreadHintHandler,
 } from '../api/socket';
+import { useQueryCacheSync } from './useQueryCacheSync';
 import './AppShell.css';
 
 function AppShell() {
   const location = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const pathnameRef = useRef(location.pathname);
   const mainRef = useRef<HTMLElement>(null);
   const [showChatBadge, setShowChatBadge] = useState(false);
+  useQueryCacheSync(isAuthenticated && user?.id ? String(user.id) : null);
 
   useEffect(() => {
     pathnameRef.current = location.pathname;
