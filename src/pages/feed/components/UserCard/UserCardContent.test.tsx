@@ -191,6 +191,25 @@ describe('move-to city on the user card', () => {
     expect(screen.queryByText('New York')).not.toBeInTheDocument();
   });
 
+  test('shows the picked neighborhood instead of its city', () => {
+    render(
+      <UserCardContent
+        user={{
+          ...baseUser,
+          budget: [{ min: 1000, max: 2200 }],
+          city: ['Los Angeles'],
+          neighborhood: 'Santa Monica',
+        }}
+        images={[]}
+        feedOrViewProfile="feed"
+      />
+    );
+
+    const place = screen.getByLabelText('Looking in Santa Monica');
+    expect(place).toHaveTextContent('Santa Monica');
+    expect(screen.queryByText('Los Angeles')).not.toBeInTheDocument();
+  });
+
   test('hides city when preference is empty', () => {
     render(
       <UserCardContent
