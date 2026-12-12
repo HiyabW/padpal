@@ -51,6 +51,19 @@ describe('useEdgeSwipeBack', () => {
     expect(target.style.transform).toBe('');
   });
 
+  it('starts from a thumb-width zone, not only the very edge', () => {
+    const onBack = jest.fn();
+    render(<Harness onBack={onBack} />);
+
+    touch('touchstart', 44);
+    touch('touchmove', 244);
+    touch('touchend', 244);
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
   it('snaps back on a short swipe', () => {
     const onBack = jest.fn();
     const { getByTestId } = render(<Harness onBack={onBack} />);
