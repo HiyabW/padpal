@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Chat room: message list with day/time separators, scroll-up paging,
+ * arrival animation and the composer.
+ */
+
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import './styles.css';
 import { apiFetch } from '../../../../api/client';
@@ -9,6 +14,80 @@ import type { ChatMessage, ChatThread } from '../../../../types/chat';
 import { getMessageText, getSortedMessages } from '../../threadHelpers';
 
 const SCROLL_LOAD_THRESHOLD_PX = 80;
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * Whether two dates fall on the same local calendar day.
+ * @param a - First date.
+ * @param b - Second date.
+ * @returns True on the same day.
+ */
+function isSameDay(a: Date, b: Date): boolean {
+  return (
+    a.getDate() === b.getDate() &&
+    a.getMonth() === b.getMonth() &&
+    a.getFullYear() === b.getFullYear()
+  );
+}
+
+/**
+ * Separator label: "Today", "Yesterday" or "Month DD" (with the year when it differs).
+ * @param date - Message date.
+ * @param today - Current date.
+ * @returns The label.
+ */
+function dayLabel(date: Date, today: Date): string {
+  if (isSameDay(date, today)) return 'Today';
+
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (isSameDay(date, yesterday)) return 'Yesterday';
+
+  const fullMonth = MONTH_NAMES[date.getMonth()];
+  const day = date.getDate().toString().padStart(2, '0');
+  const year = date.getFullYear();
+  return `${fullMonth} ${day}${today.getFullYear() !== year ? `, ${year}` : ''}`;
+}
+
+/**
+ * 12-hour time, e.g. "3:05 PM".
+ * @param date - Message date.
+ * @returns The time.
+ */
+function getFormattedTime(date: Date): string {
+  const hours = date.getHours();
+  const minutes = date.getMinutes();
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  const formattedHours = hours % 12 || 12;
+  const formattedMinutes = minutes < 10 ? '0' + minutes : minutes;
+  return `${formattedHours}:${formattedMinutes} ${ampm}`;
+}
+
+/**
+ * Whether two messages are far enough apart to need a separator.
+ * @param date1 - Previous separator time, if any.
+ * @param date2 - Message time.
+ * @returns True when there is no previous time or the gap is over an hour.
+ */
+function isOverAnHourApart(date1: Date | null, date2: Date): boolean {
+  if (!date1) return true;
+  return Math.abs(date1.getTime() - date2.getTime()) > HOUR_MS;
+}
 
 type ChatRoomProps = {
   user: ChatThread;
@@ -26,6 +105,11 @@ type ChatRoomProps = {
   previewMode?: boolean;
 };
 
+/**
+ * One conversation. Loads older messages near the top and keeps the scroll position.
+ * @param props - Thread, send state, back handler, cache callbacks, page size and preview flag.
+ * @returns The chat room.
+ */
 const ChatRoom = ({
   user,
   justSent,
@@ -58,69 +142,6 @@ const ChatRoom = ({
   const hasMore = user.hasMore !== false;
 
   const today = new Date();
-
-  function isTodayOrYesterday(date: Date) {
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    if (
-      date.getDate() === today.getDate() &&
-      date.getMonth() === today.getMonth() &&
-      date.getFullYear() === today.getFullYear()
-    ) {
-      return 'Today';
-    }
-
-    if (
-      date.getDate() === yesterday.getDate() &&
-      date.getMonth() === yesterday.getMonth() &&
-      date.getFullYear() === yesterday.getFullYear()
-    ) {
-      return 'Yesterday';
-    }
-
-    return 'Neither';
-  }
-
-  const monthNames = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-
-  function getDay(date: Date) {
-    const fullMonth = monthNames[date.getMonth()];
-    const day = date.getDate().toString().padStart(2, '0');
-    const year = date.getFullYear();
-
-    return `${fullMonth} ${day}${
-      today.getFullYear() !== year ? `, ${year}` : ''
-    }`;
-  }
-
-  function getFormattedTime(date: Date) {
-    const hours = date.getHours();
-    const minutes = date.getMinutes();
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    const formattedHours = hours % 12 || 12;
-    const formattedMinutes = minutes < 10 ? '0' + minutes : minutes;
-    return `${formattedHours}:${formattedMinutes} ${ampm}`;
-  }
-
-  function isOverAnHourApart(date1: Date | null, date2: Date) {
-    if (!date1) return true;
-    const diff = Math.abs(date1.getTime() - date2.getTime());
-    return diff / (1000 * 60 * 60) > 1;
-  }
 
   const loadOlderMessages = useCallback(async () => {
     if (
@@ -165,7 +186,7 @@ const ChatRoom = ({
       }
     } catch (err) {
       scrollRestoreRef.current = null;
-      console.log(err);
+      console.error(err);
     } finally {
       loadingOlderRef.current = false;
       setIsLoadingOlder(false);
@@ -264,10 +285,22 @@ const ChatRoom = ({
     user.id,
   ]);
 
+  /**
+   * Updates the draft message.
+   * @param e - Textarea change.
+   */
   function handleInput(e: React.ChangeEvent<HTMLTextAreaElement>) {
     setCurrMessage(e.target.value);
   }
 
+  /**
+   * Renders one message bubble, with a day/time separator when it starts a new hour.
+   * @param message - Message text.
+   * @param outgoingOrIncoming - Bubble side class.
+   * @param date - Message time.
+   * @param messageId - Message id, for the arrival animation.
+   * @returns The separator (if any) and the bubble.
+   */
   function createAndAddMessage(
     message: string | undefined,
     outgoingOrIncoming: string,
@@ -287,10 +320,7 @@ const ChatRoom = ({
 
     let dateObj = null;
     if (dateIfOverHourApart) {
-      let dateDay = isTodayOrYesterday(dateIfOverHourApart);
-      if (dateDay === 'Neither') {
-        dateDay = getDay(dateIfOverHourApart);
-      }
+      const dateDay = dayLabel(dateIfOverHourApart, today);
       const dateTime = getFormattedTime(dateIfOverHourApart);
 
       dateObj = (
@@ -323,6 +353,9 @@ const ChatRoom = ({
     );
   }
 
+  /**
+   * Sends the draft. Shows it at once and restores the draft if sending fails.
+   */
   function sendMessage() {
     if (!currMessage.trim()) return;
 
@@ -350,10 +383,14 @@ const ChatRoom = ({
       .catch((err) => {
         setJustSent(null);
         setCurrMessage(text);
-        console.log(err);
+        console.error(err);
       });
   }
 
+  /**
+   * Sends on Enter; Shift+Enter adds a new line.
+   * @param e - Key press.
+   */
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();

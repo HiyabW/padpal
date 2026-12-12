@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Instagram, X and TikTok brand marks for card social chips.
+ */
+
 import React from 'react';
 
 type SocialKind = 'ig' | 'x' | 'tiktok';
@@ -7,7 +11,11 @@ type SocialIconProps = {
   className?: string;
 };
 
-/** Brand marks for hero social chips (KAN-64 mockup). */
+/**
+ * Brand marks for hero social chips (KAN-64 mockup).
+ * @param props - kind ('ig', 'x' or 'tiktok') and className.
+ * @returns The icon.
+ */
 function SocialIcon({ kind, className }: SocialIconProps) {
   if (kind === 'ig') {
     return (

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Chat room overflow menu with an Unmatch action and its confirmation.
+ */
+
 import React, { useEffect, useId, useRef, useState } from 'react';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { useNavigate } from 'react-router-dom';
@@ -7,6 +11,11 @@ import type { ChatThread, ChatsResponse } from '../../../../../../types/chat';
 import { removeThreadFromData } from '../../../../chatCache';
 import './styles.css';
 
+/**
+ * Overflow menu for a chat; closes on outside click or Escape.
+ * @param props - user: the thread's partner.
+ * @returns The menu button, menu and confirm dialog.
+ */
 export default function Settings({ user }: { user: ChatThread }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -18,12 +27,20 @@ export default function Settings({ user }: { user: ChatThread }) {
   useEffect(() => {
     if (!menuOpen) return undefined;
 
+    /**
+     * Closes the menu on a click outside it.
+     * @param event - Mouse down.
+     */
     function onPointerDown(event: MouseEvent) {
       if (!rootRef.current?.contains(event.target as Node)) {
         setMenuOpen(false);
       }
     }
 
+    /**
+     * Closes the menu on Escape.
+     * @param event - Key press.
+     */
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') setMenuOpen(false);
     }
@@ -36,20 +53,18 @@ export default function Settings({ user }: { user: ChatThread }) {
     };
   }, [menuOpen]);
 
+  /**
+   * Unmatches the partner, removes the thread from the cache and returns to the chat list.
+   */
   function unmatch() {
     apiFetch('/match/unmatch', {
       method: 'POST',
       body: JSON.stringify({
         to: user.id,
       }),
-    })
-      .then((response) => response.json())
-      .then((data) => {
-        console.log(data);
-      })
-      .catch((err) => {
-        console.log(err);
-      });
+    }).catch((err) => {
+      console.error(err);
+    });
 
     queryClient.setQueriesData<ChatsResponse>({ queryKey: ['chats'] }, (prev) =>
       removeThreadFromData(prev, String(user.id)) ?? undefined

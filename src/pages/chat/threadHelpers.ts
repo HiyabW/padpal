@@ -1,5 +1,15 @@
+/**
+ * @fileoverview Pure helpers for chat threads: message order, previews, unread state,
+ * search and list timestamps.
+ */
+
 import type { ChatMessage, ChatThread } from '../../types/chat';
 
+/**
+ * A thread's messages as an array, newest first.
+ * @param thread - Chat thread.
+ * @returns The messages.
+ */
 export function getSortedMessages(thread: ChatThread): ChatMessage[] {
   if (Array.isArray(thread.sortedMessages)) {
     return thread.sortedMessages;
@@ -7,6 +17,11 @@ export function getSortedMessages(thread: ChatThread): ChatMessage[] {
   return Object.values(thread.sortedMessages || {});
 }
 
+/**
+ * Text of a message, from either `message` or the legacy `text` field.
+ * @param entry - Chat message.
+ * @returns The text, or an empty string.
+ */
 export function getMessageText(entry: ChatMessage | undefined): string {
   if (!entry) return '';
   if (typeof entry.message === 'string') return entry.message;
@@ -14,11 +29,21 @@ export function getMessageText(entry: ChatMessage | undefined): string {
   return '';
 }
 
+/**
+ * Text of the newest message in a thread.
+ * @param thread - Chat thread.
+ * @returns The preview text.
+ */
 export function getLatestPreview(thread: ChatThread): string {
   const messages = getSortedMessages(thread);
   return getMessageText(messages[0]);
 }
 
+/**
+ * Time of the newest message in a thread.
+ * @param thread - Chat thread.
+ * @returns Epoch ms, or 0 when there are no messages.
+ */
 export function getLatestTimestamp(thread: ChatThread): number {
   const messages = getSortedMessages(thread);
   const raw = messages[0]?.date;
@@ -27,6 +52,11 @@ export function getLatestTimestamp(thread: ChatThread): number {
   return Number.isFinite(ms) ? ms : 0;
 }
 
+/**
+ * Orders threads by newest message first.
+ * @param entries - Thread entries as [key, thread].
+ * @returns A new sorted array.
+ */
 export function sortThreads(
   entries: Array<[string, ChatThread]>
 ): Array<[string, ChatThread]> {
@@ -35,18 +65,29 @@ export function sortThreads(
   );
 }
 
-/** Match with no usable message yet — belongs in the new-matches strip, not the inbox list. */
+/**
+ * Match with no usable message yet; belongs in the new-matches strip, not the inbox list.
+ * @param thread - Chat thread.
+ * @returns True for a new match.
+ */
 export function isNewMatchThread(thread: ChatThread): boolean {
   return !getLatestPreview(thread).trim();
 }
 
-/** Inbox rows with messages only (New Matches stay in the strip). */
+/**
+ * Inbox rows with messages only (new matches stay in the strip).
+ * @param thread - Chat thread.
+ * @returns True when the thread belongs in the inbox.
+ */
 export function isInboxThread(thread: ChatThread): boolean {
   return !isNewMatchThread(thread);
 }
 
 /**
- * Prefer API unread fields (KAN-102). Fallback to explicit client override.
+ * Prefers the API unread fields (KAN-102), falling back to an explicit client override.
+ * @param thread - Chat thread.
+ * @param clientUnread - Client-side unread flag.
+ * @returns Whether to show the thread as unread.
  */
 export function isThreadUnread(
   thread: ChatThread,
@@ -58,7 +99,12 @@ export function isThreadUnread(
   return clientUnread;
 }
 
-/** Case-insensitive name match for Matches search. */
+/**
+ * Case-insensitive name match for Matches search.
+ * @param thread - Chat thread.
+ * @param query - Search text.
+ * @returns True when the name contains the query, or the query is blank.
+ */
 export function threadMatchesQuery(
   thread: ChatThread,
   query: string
@@ -70,6 +116,12 @@ export function threadMatchesQuery(
     .includes(q);
 }
 
+/**
+ * List timestamp for a thread: a time today, "Yesterday", or a short date.
+ * @param thread - Chat thread.
+ * @param nowMs - Current time in epoch ms.
+ * @returns The label, or an empty string when there are no messages.
+ */
 export function formatThreadTime(thread: ChatThread, nowMs = Date.now()): string {
   const ms = getLatestTimestamp(thread);
   if (!ms) return '';

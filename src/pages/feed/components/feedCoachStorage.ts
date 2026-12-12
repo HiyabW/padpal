@@ -1,67 +1,47 @@
-const PENDING_KEY = 'padpal.feedCoach.pending';
-const SEEN_PREFIX = 'padpal.feedCoach.seen.';
+/**
+ * @fileoverview Whether to show the one-time swipe hint, including re-showing it when the
+ * user comes back from profile settings after tapping "Set this up".
+ */
+import { createOnceHint, safeLocalStorage, safeSessionStorage } from './onceHintStorage';
+
 const RETURN_KEY = 'padpal.feedCoach.onReturn';
 
-function seenKey(userId: string): string {
-  return `${SEEN_PREFIX}${userId}`;
-}
-
-function storage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
-function session(): Storage | null {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-}
+const feedCoach = createOnceHint('padpal.feedCoach');
 
 /** Queue the swipe hint for this account. No-op once they have tapped Got it. */
-export function markFeedCoachPending(userId: string): void {
-  const store = storage();
-  if (!store || !userId) return;
-  if (store.getItem(seenKey(userId))) return;
-  store.setItem(PENDING_KEY, userId);
-}
+export const markFeedCoachPending = feedCoach.markPending;
+/** Whether this account should see the swipe hint. */
+export const feedCoachPending = feedCoach.isPending;
 
-export function feedCoachPending(userId: string): boolean {
-  const store = storage();
-  if (!store || !userId) return false;
-  if (store.getItem(seenKey(userId))) return false;
-  return store.getItem(PENDING_KEY) === userId;
-}
-
-/** Hide the swipe hint on later visits. */
+/**
+ * Hide the swipe hint on later visits.
+ * @param userId - Signed-in user's id.
+ */
 export function dismissFeedCoach(userId: string): void {
-  const store = storage();
-  if (!store || !userId) return;
-  store.setItem(seenKey(userId), '1');
-  if (store.getItem(PENDING_KEY) === userId) {
-    store.removeItem(PENDING_KEY);
-  }
+  if (!userId || !safeLocalStorage()) return;
+  feedCoach.dismiss(userId);
   clearFeedCoachReturn();
 }
 
 /**
  * Remember to show the swipe hint the next time this tab opens the feed.
  * Used after "Set this up" sends them to profile settings.
+ * @param userId - Signed-in user's id.
  */
 export function armFeedCoachForReturn(userId: string): void {
   if (userId) markFeedCoachPending(userId);
-  const store = session();
+  const store = safeSessionStorage();
   if (!store) return;
   store.setItem(RETURN_KEY, userId || '1');
 }
 
-/** True after Set this up, until they tap Got it or the hint is dismissed. */
+/**
+ * True after Set this up, until they tap Got it or the hint is dismissed.
+ * @param userId - Signed-in user's id.
+ * @returns Whether the hint should show on return to the feed.
+ */
 export function feedCoachReturnArmed(userId: string): boolean {
-  const store = session();
+  const store = safeSessionStorage();
   if (!store) return false;
   const armed = store.getItem(RETURN_KEY);
   if (!armed) return false;
@@ -69,8 +49,7 @@ export function feedCoachReturnArmed(userId: string): boolean {
   return armed === userId || armed === '1';
 }
 
+/** Forget the return-to-feed hint for this tab. */
 export function clearFeedCoachReturn(): void {
-  const store = session();
-  if (!store) return;
-  store.removeItem(RETURN_KEY);
+  safeSessionStorage()?.removeItem(RETURN_KEY);
 }

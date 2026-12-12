@@ -1,6 +1,12 @@
+/**
+ * @fileoverview Validates a user's saved Pinterest board before the card renders it.
+ */
+
 import type { FeedUser } from '../../../../types/feed';
 
 const BOARD_HOSTS = ['www.pinterest.com', 'pinterest.com'];
+const PIN_IMAGE_HOSTS = ['i.pinimg.com'];
+const MAX_PINS = 10;
 
 export type PinterestPinView = {
   id: string;
@@ -15,6 +21,12 @@ export type PinterestBoardView = {
   pins: PinterestPinView[];
 };
 
+/**
+ * Parses an https URL on one of the allowed hosts.
+ * @param raw - URL string.
+ * @param hosts - Allowed hostnames.
+ * @returns The URL, or null when invalid or off-host.
+ */
 function httpsUrl(raw: string, hosts: string[]): URL | null {
   try {
     const url = new URL(raw);
@@ -26,7 +38,11 @@ function httpsUrl(raw: string, hosts: string[]): URL | null {
   }
 }
 
-/** Pins safe to render. Drops anything that isn't a Pinterest image and pin page. */
+/**
+ * Pins safe to render. Drops anything that isn't a Pinterest image and pin page.
+ * @param user - Candidate.
+ * @returns The board with up to MAX_PINS safe pins, or null when no pin is safe.
+ */
 export function pinterestBoardView(
   user: FeedUser | null | undefined
 ): PinterestBoardView | null {
@@ -36,9 +52,9 @@ export function pinterestBoardView(
   const pins = Array.isArray(board.pins) ? board.pins : [];
   const safePins: PinterestPinView[] = [];
   for (const pin of pins) {
-    if (safePins.length >= 10) break;
+    if (safePins.length >= MAX_PINS) break;
     if (!pin) continue;
-    const image = httpsUrl(String(pin.imageUrl || ''), ['i.pinimg.com']);
+    const image = httpsUrl(String(pin.imageUrl || ''), PIN_IMAGE_HOSTS);
     const link = httpsUrl(String(pin.link || ''), BOARD_HOSTS);
     if (!image || !link) continue;
     const id = String(pin.id || '').trim();

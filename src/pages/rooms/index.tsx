@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Rooms page: asks for a mode on first visit, then shows the Rooms feed.
+ */
+
 import React, { useState } from 'react';
 import { apiFetch } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -7,6 +11,12 @@ import ModeEntry from './ModeEntry';
 import { isRoomsMode, type RoomsMode } from './mode';
 import './rooms.css';
 
+/**
+ * Saves the user's Rooms mode.
+ * @param mode - Chosen mode.
+ * @returns Resolves once saved.
+ * @throws {Error} With the server's message when saving fails.
+ */
 async function saveRoomsMode(mode: RoomsMode): Promise<void> {
   const response = await apiFetch('/auth/survey', {
     method: 'POST',
@@ -25,6 +35,10 @@ async function saveRoomsMode(mode: RoomsMode): Promise<void> {
   }
 }
 
+/**
+ * Rooms screen: skeleton while loading, the mode picker, or the feed.
+ * @returns The Rooms page.
+ */
 function Rooms() {
   const { user, loading, refreshUser } = useAuth();
   const [saving, setSaving] = useState(false);
@@ -33,6 +47,11 @@ function Rooms() {
 
   const roomsMode = optimisticMode ?? (isRoomsMode(user?.roomsMode) ? user.roomsMode : null);
 
+  /**
+   * Saves the chosen mode, shows it at once and refreshes the user.
+   * @param mode - Chosen mode.
+   * @returns Resolves when done.
+   */
   const handleConfirm = async (mode: RoomsMode) => {
     setSaving(true);
     setError('');

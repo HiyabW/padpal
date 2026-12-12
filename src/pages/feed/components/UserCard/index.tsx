@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Swipeable feed profile card: swipe/match handling, the first-run preview drag,
+ * and live scroll progress for the top bar.
+ */
+
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { animate, motion } from "framer-motion";
 import { apiFetch } from "../../../../api/client";
@@ -32,6 +37,17 @@ type UserCardProps = {
   onCoachPhase?: (phase: FeedCoachPhase) => void;
 };
 
+/** Ease-out curve for the first-run preview drag. */
+const COACH_EASE = [0.22, 1, 0.36, 1] as const;
+const COACH_MAX_TRAVEL_PX = 140;
+/** Frames without movement before scroll sampling stops. */
+const SCROLL_STILL_FRAMES = 8;
+
+/**
+ * Profile card for the feed (swipeable when in front) or for viewing a profile.
+ * @param props - Candidate, photos, stack position, feed state setters and coach/scroll callbacks.
+ * @returns The card.
+ */
 const UserCard = ({
   isFront: isFrontProp,
   stackRotateOffset: stackRotateOffsetProp = 0,
@@ -83,7 +99,7 @@ const UserCard = ({
             });
           }
         })
-        .catch(console.log);
+        .catch(console.error);
 
       setUsers((prev) => {
         const next = { ...prev };
@@ -114,8 +130,16 @@ const UserCard = ({
 
     let stopped = false;
     let running: { stop: () => void } | undefined;
+    /**
+     * Ends the current pause early; replaced by each sleep.
+     */
     let wake = () => {};
 
+    /**
+     * Pause between preview moves that cleanup can cut short.
+     * @param ms - Pause length.
+     * @returns Resolves after the pause or on cleanup.
+     */
     const sleep = (ms: number) =>
       new Promise<void>((resolve) => {
         const id = window.setTimeout(resolve, ms);
@@ -125,19 +149,30 @@ const UserCard = ({
         };
       });
 
+    /**
+     * Animates the card to an offset for the preview drag.
+     * @param target - X offset in px.
+     * @param phase - Direction shown to the user.
+     * @param duration - Animation length in seconds.
+     * @returns Resolves when the move finishes.
+     */
     const go = async (target: number, phase: FeedCoachPhase, duration: number) => {
       if (stopped) return;
       publishCoachPhase(phase);
       const controls = animate(gesture.x, target, {
         duration,
-        ease: [0.22, 1, 0.36, 1],
+        ease: COACH_EASE,
       });
       running = controls;
       await controls;
     };
 
+    /**
+     * Repeats the right-then-left preview drag until the coach closes.
+     * @returns Resolves when stopped.
+     */
     const loop = async () => {
-      const travel = Math.min(140, gesture.threshold + 8);
+      const travel = Math.min(COACH_MAX_TRAVEL_PX, gesture.threshold + 8);
       while (!stopped) {
         await go(travel, "right", 0.85);
         await sleep(1050);
@@ -170,11 +205,18 @@ const UserCard = ({
     let lastTop = el.scrollTop;
     let stillFrames = 0;
 
+    /**
+     * Scroll position of the card as a percentage.
+     * @returns 0 to 100.
+     */
     const readPercent = () => {
       const max = el.scrollHeight - el.clientHeight;
       return max <= 0 ? 0 : (el.scrollTop / max) * 100;
     };
 
+    /**
+     * Stops the per-frame scroll sampling.
+     */
     const stopSampling = () => {
       sampling = false;
       if (raf) {
@@ -185,6 +227,9 @@ const UserCard = ({
 
     // iOS often withholds `scroll` events during momentum; sample scrollTop
     // every frame until the position settles so the chrome bar stays live.
+    /**
+     * Reports scroll progress each frame until the position settles (iOS withholds scroll events during momentum).
+     */
     const sample = () => {
       const top = el.scrollTop;
       onScrollProgress(readPercent());
@@ -194,13 +239,16 @@ const UserCard = ({
         stillFrames = 0;
         lastTop = top;
       }
-      if (stillFrames >= 8) {
+      if (stillFrames >= SCROLL_STILL_FRAMES) {
         stopSampling();
         return;
       }
       raf = requestAnimationFrame(sample);
     };
 
+    /**
+     * Starts sampling on scroll or touch.
+     */
     const kick = () => {
       lastTop = el.scrollTop;
       stillFrames = 0;

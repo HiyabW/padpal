@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Fixture chats for `/chat?preview=1` visual QA.
+ */
+
 import type { ChatsResponse } from '../../types/chat';
 
 /** Dev-only fixture for `/chat?preview=1` visual QA against KAN-8 mockup. */

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Rooms modes (list a vacancy or fill one) and their picker copy.
+ */
+
 export type RoomsMode = 'vacancy' | 'fill';
 
 export const ROOMS_MODE_OPTIONS: ReadonlyArray<{
@@ -17,6 +21,11 @@ export const ROOMS_MODE_OPTIONS: ReadonlyArray<{
   },
 ];
 
+/**
+ * Type guard for a saved roomsMode value.
+ * @param value - Value from the user profile.
+ * @returns True for 'vacancy' or 'fill'.
+ */
 export function isRoomsMode(value: unknown): value is RoomsMode {
   return value === 'vacancy' || value === 'fill';
 }
