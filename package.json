@@ -97,20 +97,20 @@
   "description": "My webpack project",
   "jest": {
     "collectCoverageFrom": [
-      "src/api/**/*.{ts,tsx}",
-      "src/utils/uploadImage.ts",
-      "src/components/nav/**/*.{ts,tsx}",
-      "src/components/feed/**/*.{ts,tsx}",
-      "src/context/**/*.{ts,tsx}",
+      "src/**/*.{ts,tsx}",
       "!src/**/*.test.{ts,tsx}",
-      "!src/setupTests.ts"
+      "!src/**/*.d.ts",
+      "!src/setupTests.ts",
+      "!src/testUtils/**",
+      "!src/index.tsx",
+      "!src/reportWebVitals.ts"
     ],
     "coverageThreshold": {
       "global": {
-        "statements": 20,
-        "branches": 15,
-        "functions": 15,
-        "lines": 20
+        "statements": 55,
+        "branches": 50,
+        "functions": 50,
+        "lines": 57
       }
     }
   }
