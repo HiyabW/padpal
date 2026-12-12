@@ -1,6 +1,22 @@
 import { io, type Socket } from 'socket.io-client';
-import { baseURL } from './client';
+import { apiFetch, baseURL } from './client';
 import type { ChatSocketHandlers } from './types';
+
+// Vercel can't hold WebSockets, so production points this at the dedicated Socket.io host.
+const socketURL = process.env.REACT_APP_SOCKET_URL || baseURL;
+
+type SocketAuth = { token?: string };
+
+export async function fetchSocketAuth(): Promise<SocketAuth> {
+  try {
+    const response = await apiFetch('/auth/socketToken');
+    if (!response.ok) return {};
+    const body = (await response.json()) as SocketAuth;
+    return body.token ? { token: body.token } : {};
+  } catch {
+    return {};
+  }
+}
 
 let socket: Socket | null = null;
 let isConnecting = false;
@@ -35,18 +51,21 @@ function createSocket(): Socket {
     reconnectionDelay: 1000,
     reconnectionDelayMax: 30000,
     randomizationFactor: 0.5,
+    // A fresh short-lived token on every (re)connect; the socket host can't see the web app's cookies.
+    auth: (cb: (data: SocketAuth) => void) => {
+      void fetchSocketAuth().then(cb);
+    },
   };
 
-  // Relative baseURL (e.g. "/api") is same-origin via the Vercel proxy.
   // socket.io treats a string starting with "/" as a namespace, so use `path` instead.
-  if (baseURL.startsWith('/')) {
+  if (socketURL.startsWith('/')) {
     return io({
       ...shared,
-      path: `${baseURL}/socket.io`,
+      path: `${socketURL}/socket.io`,
     });
   }
 
-  return io(baseURL, shared);
+  return io(socketURL, shared);
 }
 
 export function ensureChatSocketConnected(): Socket {

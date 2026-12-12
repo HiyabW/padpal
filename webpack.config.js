@@ -23,6 +23,7 @@ const stylesHandler = isProduction ? MiniCssExtractPlugin.loader : 'style-loader
 
 const PUBLIC_URL = process.env.PUBLIC_URL || '';
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3007';
+const SOCKET_URL = process.env.REACT_APP_SOCKET_URL || '';
 
 
 const config = smp.wrap({
@@ -77,6 +78,7 @@ const config = smp.wrap({
             // 'process.env': JSON.stringify(process.env), // Define all process.env variables
             'process.env.PUBLIC_URL': JSON.stringify(PUBLIC_URL),
             'process.env.REACT_APP_API_URL': JSON.stringify(API_URL),
+            'process.env.REACT_APP_SOCKET_URL': JSON.stringify(SOCKET_URL),
         }),
         new CopyWebpackPlugin({
             patterns: [
