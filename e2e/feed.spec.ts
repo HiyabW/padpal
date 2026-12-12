@@ -46,6 +46,39 @@ test.describe('feed', () => {
     await expect(frontCard.getByRole('heading', { name: 'Riley, 29' })).toBeVisible();
   });
 
+  test('loads the next page when the stack runs low', async ({ page }) => {
+    // Arrange
+    const calls = await mockApi(page, {
+      routes: {
+        'POST /feed': (request) => {
+          const body = request.postDataJSON() as { exclude?: string[] } | null;
+          const next = Boolean(body?.exclude?.length);
+          const person = next ? RILEY : SAM;
+          return {
+            body: {
+              compatibleUsers: { [person.email]: person },
+              images: { [person.email]: [{ image: '/sign-in/bubbles/card-0.jpeg' }] },
+              hasMore: !next,
+            },
+          };
+        },
+      },
+    });
+    await page.goto('/feed');
+    const frontCard = page.locator('.userFeedCardDiv--front');
+    await expect(frontCard.getByRole('heading', { name: 'Sam, 27' })).toBeVisible();
+
+    // Act
+    await frontCard.getByRole('button', { name: 'Reject' }).click();
+
+    // Assert
+    await expect(frontCard.getByRole('heading', { name: 'Riley, 29' })).toBeVisible();
+    expect(calls.filter((c) => c.path === '/feed').map((c) => c.body)).toEqual([
+      {},
+      { exclude: [SAM._id] },
+    ]);
+  });
+
   test('passing on a candidate saves a non-match and empties the stack', async ({ page }) => {
     // Arrange
     const calls = await mockApi(page);
