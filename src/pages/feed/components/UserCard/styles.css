@@ -51,7 +51,9 @@
   overflow-y: auto;
   /* Keep 4:5 hero height stable vs skeleton (no layout jump when scrollbar appears). */
   scrollbar-gutter: stable;
-  overscroll-behavior: contain;
+  /* No rubber-band above the photo; useNoTopOverscroll covers WebKits that ignore this. */
+  overscroll-behavior-y: none;
+  overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
