@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Birthday step: date pill limited to people 18 and over.
+ */
+
 import React, { useMemo } from 'react';
 import { ageFromBirthday } from '../steps';
 import { birthdayYearOptions } from './datePillHelpers';
@@ -10,8 +14,10 @@ export type BirthdayStepProps = {
 };
 
 /**
- * Hero MM / DD / YYYY selects — day is always choosable (unlike some native
+ * Hero MM / DD / YYYY selects. Day is always choosable (unlike some native
  * date pickers that trap you in month/year mode).
+ * @param props - value and onChange.
+ * @returns The step body.
  */
 function BirthdayStep({ value, onChange }: BirthdayStepProps) {
   const age = value ? ageFromBirthday(value) : null;

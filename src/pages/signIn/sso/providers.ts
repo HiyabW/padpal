@@ -151,10 +151,15 @@ export function getGoogleCredential(clientId: string): Promise<SsoCredential> {
   if (!popup) return Promise.reject(new Error('Allow pop-ups to continue with Google'));
 
   return new Promise((resolve, reject) => {
+    /** Stops listening for the callback and the popup closing. */
     const finish = () => {
       window.removeEventListener('message', onMessage);
       window.clearInterval(closedPoll);
     };
+    /**
+     * Handles the callback page's message carrying the ID token.
+     * @param event - Message posted by sso-callback.html.
+     */
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       if (event.data?.type !== SSO_CALLBACK_MESSAGE) return;

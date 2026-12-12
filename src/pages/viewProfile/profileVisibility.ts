@@ -1,6 +1,16 @@
+/**
+ * @fileoverview Which profile to show on `/viewProfile` and which username the header shows,
+ * avoiding flashes of a previously viewed profile.
+ */
+
 import type { FeedUser } from '../../types/feed';
 
-/** True when the loaded card belongs to the URL/auth profile id. */
+/**
+ * True when the loaded card belongs to the URL/auth profile id.
+ * @param user - Loaded profile.
+ * @param profileId - Target profile id.
+ * @returns Whether they match.
+ */
 export function userMatchesProfileId(
   user: FeedUser | null | undefined,
   profileId: string | null | undefined
@@ -14,9 +24,12 @@ export function userMatchesProfileId(
 }
 
 /**
- * Only show a loaded card when it matches the target id. Prevents one-frame
+ * Only shows a loaded card when it matches the target id. Prevents one-frame
  * flashes of a previously viewed profile (often the signed-in user) when
  * navigating to `/viewProfile?id=<other>` on the same route.
+ * @param user - Loaded profile.
+ * @param profileId - Target profile id.
+ * @returns The user, or null when it is a different profile.
  */
 export function visibleProfileUser(
   user: FeedUser | null | undefined,
@@ -25,6 +38,11 @@ export function visibleProfileUser(
   return userMatchesProfileId(user, profileId) ? (user as FeedUser) : null;
 }
 
+/**
+ * Username with one leading @.
+ * @param user - Profile.
+ * @returns "@name", or an empty string.
+ */
 export function displayUsername(user: FeedUser | null | undefined): string {
   if (!user) return '';
   const handle = String(user.username || '')
@@ -36,6 +54,8 @@ export function displayUsername(user: FeedUser | null | undefined): string {
 /**
  * Own-profile chrome may fall back to auth; peer profiles must not, or the
  * header briefly shows the viewer's handle before the peer loads.
+ * @param options - Loaded profile, signed-in user, and whether it is the viewer's own profile.
+ * @returns The header username, or an empty string.
  */
 export function chromeUsername(options: {
   profileUser: FeedUser | null | undefined;

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Shared onboarding step layout: back chevron, progress bar, title and next button.
+ */
+
 import React, { type ReactNode } from 'react';
 import './OnboardingShell.css';
 
@@ -20,6 +24,8 @@ export type OnboardingShellProps = {
 /**
  * Shared chrome for every slim-onboarding step (KAN-11 mockups):
  * black column, back chevron, thin progress, title/subtitle, next FAB.
+ * @param props - Progress, title/subtitle, back/continue state and handlers, step key and direction, and the step body.
+ * @returns The step layout.
  */
 function OnboardingShell({
   progress,
@@ -83,6 +89,10 @@ function OnboardingShell({
   );
 }
 
+/**
+ * Back chevron icon.
+ * @returns The SVG.
+ */
 function ChevronLeft() {
   return (
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -97,6 +107,10 @@ function ChevronLeft() {
   );
 }
 
+/**
+ * Next chevron icon.
+ * @returns The SVG.
+ */
 function ChevronRight() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">

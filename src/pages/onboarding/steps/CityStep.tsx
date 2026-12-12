@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Neighborhood step backed by the shared neighborhood picker.
+ */
+
 import React from 'react';
 import NeighborhoodPicker from '../../../location/NeighborhoodPicker';
 import type { Neighborhood } from '../../../location/snap';
@@ -8,6 +12,11 @@ export type CityStepProps = {
   onChange: (neighborhood: Neighborhood | null) => void;
 };
 
+/**
+ * Neighborhood picker for onboarding.
+ * @param props - neighborhoodId and onChange.
+ * @returns The step body.
+ */
 function CityStep({ neighborhoodId, onChange }: CityStepProps) {
   return (
     <div className="pp-onboarding-step pp-onboarding-step--city">

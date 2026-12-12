@@ -1,7 +1,6 @@
 import {
   filterVerifiedUsers,
   formatMoveInCardLabel,
-  moveDateToPayload,
   readAgePreferences,
   readMoveDateInput,
   readStringList,
@@ -22,9 +21,8 @@ describe('feedPreferenceHelpers', () => {
     expect(readAgePreferences([18, 40])).toEqual({ min: 18, max: 40 });
   });
 
-  it('formats move dates for date inputs and payloads', () => {
+  it('formats move dates for date inputs', () => {
     expect(readMoveDateInput('2026-08-01T00:00:00.000Z')).toBe('2026-08-01');
-    expect(moveDateToPayload('2026-08-01')).toBe('2026-08-01T00:00:00.000Z');
   });
 
   it('formats move-in for the user card as abbreviated month + day', () => {

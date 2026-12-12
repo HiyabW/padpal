@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Placeholder Rooms feed shown once a mode is chosen.
+ */
+
 import React from 'react';
 import type { RoomsMode } from './mode';
 import { ROOMS_MODE_OPTIONS } from './mode';
@@ -7,6 +11,11 @@ export type ActiveFeedProps = {
   mode: RoomsMode;
 };
 
+/**
+ * Title and subtitle for the chosen mode until the Rooms feed UI ships.
+ * @param props - mode: the saved Rooms mode.
+ * @returns The placeholder section.
+ */
 function ActiveFeed({ mode }: ActiveFeedProps) {
   const option = ROOMS_MODE_OPTIONS.find((item) => item.id === mode);
 

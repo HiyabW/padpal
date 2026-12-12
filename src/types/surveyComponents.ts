@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Props shared by the survey question controls.
+ */
+
 import type React from "react";
 import type { SurveyAnswerValue, SurveyQuestion } from "./survey";
 

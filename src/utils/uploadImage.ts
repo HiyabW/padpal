@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Profile photo upload and delete, converting iPhone HEIC photos to JPEG first.
+ */
+
 import { apiFetch } from '../api/client';
 import type { ImageUploadResponse } from '../api/types';
 import { compressImageFile } from './compressImage';
@@ -15,6 +19,11 @@ const HEIC_CONTENT_TYPES = new Set([
   'image/heif-sequence',
 ]);
 
+/**
+ * Detects HEIC/HEIF photos, including iOS files that only carry a `.heic` name.
+ * @param file - Selected file.
+ * @returns True when the file is probably HEIC/HEIF.
+ */
 function isLikelyHeic(file: File): boolean {
   const type = (file.type || '').toLowerCase();
   if (HEIC_CONTENT_TYPES.has(type)) {
@@ -27,10 +36,21 @@ function isLikelyHeic(file: File): boolean {
   return false;
 }
 
+/**
+ * Whether the API accepts the file's type as-is (JPEG, PNG or WebP).
+ * @param file - File to check.
+ * @returns True for uploadable types.
+ */
 function isUploadableImage(file: File): boolean {
   return UPLOADABLE_CONTENT_TYPES.has((file.type || '').toLowerCase());
 }
 
+/**
+ * Compresses (and if needed converts) an image, then uploads it.
+ * @param file - Image chosen by the user.
+ * @returns The uploaded image URL.
+ * @throws Error for unsupported files, failed conversions or invalid responses.
+ */
 export async function uploadProfileImage(file: File): Promise<string> {
   if (!file) {
     throw new Error('No file selected');
@@ -46,9 +66,8 @@ export async function uploadProfileImage(file: File): Promise<string> {
     throw new Error('Please upload a JPEG, PNG, WebP, or iPhone (HEIC) image');
   }
 
-  // HEIC (and other camera formats) → JPEG via canvas on iOS Safari.
+  // Re-encode HEIC and other camera formats to JPEG; never upload the original container.
   const uploadFile = await compressImageFile(file, {
-    // Always re-encode HEIC; never upload the original container.
     forceJpeg: isLikelyHeic(file) || !isUploadableImage(file),
   });
 
@@ -87,6 +106,11 @@ export async function uploadProfileImage(file: File): Promise<string> {
   return imageUrl;
 }
 
+/**
+ * Deletes an uploaded profile image; data URLs and empty values are ignored.
+ * @param imageUrl - URL returned by {@link uploadProfileImage}.
+ * @returns Resolves once the API confirms.
+ */
 export async function deleteProfileImage(imageUrl?: string | null): Promise<void> {
   if (!imageUrl || imageUrl.startsWith('data:')) {
     return;

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Phone number step.
+ */
+
 import React from 'react';
 import { FormField, TextInput } from '../../../components/ui';
 import './steps.css';
@@ -8,6 +12,11 @@ export type PhoneStepProps = {
   onChange: (value: string) => void;
 };
 
+/**
+ * Phone input.
+ * @param props - value, error and onChange.
+ * @returns The step body.
+ */
 function PhoneStep({ value, error = '', onChange }: PhoneStepProps) {
   return (
     <div className="pp-onboarding-step">

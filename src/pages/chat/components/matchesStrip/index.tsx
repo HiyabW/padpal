@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Horizontal strip of new matches with no messages yet.
+ */
+
 import React from 'react';
 import './styles.css';
 import type { ChatThread } from '../../../../types/chat';
@@ -7,6 +11,11 @@ type MatchesStripProps = {
   onSelect: (threadKey: string) => void;
 };
 
+/**
+ * New-match avatars that open the thread on tap.
+ * @param props - threads and onSelect.
+ * @returns The strip, or null when there are no new matches.
+ */
 const MatchesStrip = ({ threads, onSelect }: MatchesStripProps) => {
   const count = threads.length;
   if (count === 0) return null;

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Toggle pill for single- and multi-select options.
+ */
+
 import React, { type ButtonHTMLAttributes, type ReactNode } from 'react';
 import './SelectionPill.css';
 
@@ -10,6 +14,8 @@ export type SelectionPillProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, '
 /**
  * Single-select / multi-select option pill for onboarding.
  * Selected = light surface; unselected = dark input fill (KAN-11 mockups).
+ * @param props - selected flag and any native button props.
+ * @returns The pill button.
  */
 const SelectionPill = ({
   children,

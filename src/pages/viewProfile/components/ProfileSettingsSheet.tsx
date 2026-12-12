@@ -1,11 +1,15 @@
+/**
+ * @fileoverview Instagram-style profile settings sheet: searchable menu that pushes full-screen
+ * editors for account, profile, photos, prompts, socials, Pinterest, lifestyle, location,
+ * move-in, appearance, identity and account deletion.
+ */
+
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
 import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
 import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
 import AddCircleOutlineRoundedIcon from '@mui/icons-material/AddCircleOutlineRounded';
 import CollectionsOutlinedIcon from '@mui/icons-material/CollectionsOutlined';
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
-import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
@@ -37,24 +41,15 @@ import {
   type PromptCatalogEntry,
 } from '../../../api/prompts';
 import { checkUsernameAvailable } from '../../../api/username';
-import {
-  checkSocialHandleAvailable,
-  isValidInstagramHandle,
-  isValidTikTokHandle,
-  isValidTwitterHandle,
-  normalizeInstagramHandleInput,
-  normalizeTikTokHandleInput,
-  normalizeTwitterHandleInput,
-  type SocialHandleProvider,
-} from '../../../api/socialHandle';
+import { checkSocialHandleAvailable } from '../../../api/socialHandle';
 import DebouncedHandleField from '../../../components/DebouncedHandleField';
 import { Skeleton } from '../../../components/skeleton';
-import { PrimaryButton, SelectionPill } from '../../../components/ui';
+import { SelectionPill } from '../../../components/ui';
 import { ROUTES, appNavigate } from '../../../navigation';
 import { isIosApp, useEdgeSwipeBack } from '../../../components/nav/useEdgeSwipeBack';
 import { uploadProfileImage } from '../../../utils/uploadImage';
 import { normalizeFeedImages } from '../../../utils/feedImages';
-import type { FeedImageEntry, FeedPrompt, FeedUser } from '../../../types/feed';
+import type { FeedImageEntry, FeedUser } from '../../../types/feed';
 import type { UsernameAvailabilityStatus } from '../../onboarding/steps/usernameAvailability';
 import PinterestIcon from '../../feed/components/UserCard/PinterestIcon';
 import { pinterestBoardView } from '../../feed/components/UserCard/pinterestPins';
@@ -67,41 +62,39 @@ import {
   normalizeFlexibilityMonths,
   utcPayloadToLocalDate,
 } from '../../onboarding/steps/datePillHelpers';
-import { summarizePreference } from '../../feed/components/feedPreferenceHelpers';
 import ChatListSearch from '../../chat/components/chatListSearch';
 import IdentityVerifyFlow from './identity/IdentityVerifyFlow';
+import {
+  type EditablePhoto,
+  LIFESTYLE_PREFS,
+  type LifestyleField,
+  PANEL_TITLES,
+  type Panel,
+  type ProfilePatchResponse,
+  SOCIAL_PROVIDERS,
+  type SocialProvider,
+  answersFromUserPrompts,
+  apiErrorMessage,
+  isIdentityIncomplete,
+  lifestyleField,
+  lifestyleValueOf,
+  mergeUserUpdate,
+  moveInSublabel,
+  pinterestSublabel,
+  promptsSublabel,
+  providerLabel,
+  readConnection,
+  settingsHit,
+  socialSublabel,
+  sortPhotos,
+  toEditablePhotos,
+} from './profileSettingsModel';
+import { PhotoThumb, SettingsPrimaryButton, SettingsRow } from './ProfileSettingsParts';
 import './ProfileSettingsSheet.css';
 
 const MAX_PROFILE_PHOTOS = 3;
 /** Keep in sync with `--pp-motion-sheet-duration` (0.34s). */
 const SHEET_MOTION_MS = 340;
-
-function SettingsPrimaryButton({
-  children,
-  type = 'submit',
-  busy = false,
-  disabled = false,
-  onClick,
-}: {
-  children: React.ReactNode;
-  type?: 'submit' | 'button';
-  busy?: boolean;
-  disabled?: boolean;
-  onClick?: () => void;
-}) {
-  return (
-    <PrimaryButton
-      type={type}
-      variant="primary"
-      fullWidth
-      loading={busy}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {children}
-    </PrimaryButton>
-  );
-}
 
 export type ProfileSettingsSheetProps = {
   open: boolean;
@@ -113,54 +106,8 @@ export type ProfileSettingsSheetProps = {
   /** Deep links cover the page immediately. The gear icon still slides in. */
   entrance?: 'slide' | 'immediate';
   /** Open a nested editor when settings load from a deep link (e.g. OAuth return). */
-  initialPanel?:
-    | 'menu'
-    | 'email'
-    | 'verify'
-    | 'password'
-    | 'profile'
-    | 'photos'
-    | 'prompts'
-    | 'socials'
-    | 'pinterest'
-    | 'neighborhood'
-    | 'moveIn'
-    | 'notifications'
-    | 'privacy'
-    | 'cleanlinessPreferences'
-    | 'guestPreferences'
-    | 'smokerPreferences'
-    | 'petPreferences';
+  initialPanel?: Panel;
 };
-
-const LIFESTYLE_PREFS = [
-  {
-    id: 'cleanlinessPreferences',
-    label: 'Cleanliness',
-    hint: 'How important is cleanliness to you?',
-    options: ['Very Important', 'Somewhat Important', 'Not Important'],
-  },
-  {
-    id: 'guestPreferences',
-    label: 'Guests',
-    hint: 'How often do you have guests?',
-    options: ['Very Often', 'Sometimes', 'Never'],
-  },
-  {
-    id: 'smokerPreferences',
-    label: 'Smoking',
-    hint: 'Are you, or are you willing to live with, a smoker?',
-    options: ['Yes', 'No', "Don't care"],
-  },
-  {
-    id: 'petPreferences',
-    label: 'Pets',
-    hint: 'Do you have a pet, or would you like to live with pets?',
-    options: ['Yes', 'No', "Don't care"],
-  },
-] as const;
-
-type LifestyleField = (typeof LIFESTYLE_PREFS)[number]['id'];
 
 const LIFESTYLE_ICONS: Record<LifestyleField, React.ReactNode> = {
   cleanlinessPreferences: <CleaningServicesOutlinedIcon fontSize="small" />,
@@ -169,311 +116,11 @@ const LIFESTYLE_ICONS: Record<LifestyleField, React.ReactNode> = {
   petPreferences: <PetsOutlinedIcon fontSize="small" />,
 };
 
-type Panel =
-  | 'menu'
-  | 'email'
-  | 'verify'
-  | 'password'
-  | 'profile'
-  | 'photos'
-  | 'prompts'
-  | 'socials'
-  | 'pinterest'
-  | 'neighborhood'
-  | 'moveIn'
-  | 'notifications'
-  | 'privacy'
-  | LifestyleField;
-
-const PANEL_TITLES: Record<Panel, string> = {
-  menu: 'Settings and activity',
-  email: 'Change email',
-  verify: 'Verify identity',
-  password: 'Change password',
-  profile: 'Edit bio & details',
-  photos: 'Edit photos',
-  prompts: 'Fun questions',
-  socials: 'Social links',
-  pinterest: 'Pinterest board',
-  neighborhood: 'Neighborhood',
-  moveIn: 'Move-in date',
-  notifications: 'Notifications',
-  privacy: 'Privacy & safety',
-  cleanlinessPreferences: 'Cleanliness',
-  guestPreferences: 'Guests',
-  smokerPreferences: 'Smoking',
-  petPreferences: 'Pets',
-};
-
-function lifestyleField(panel: Panel) {
-  return LIFESTYLE_PREFS.find((field) => field.id === panel);
-}
-
-function settingsHit(
-  query: string,
-  ...parts: Array<string | false | null | undefined>
-) {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return true;
-  return parts.some((part) => String(part || '').toLowerCase().includes(needle));
-}
-
-function lifestyleValueOf(user: FeedUser | null, field: LifestyleField): string {
-  const value = user?.[field];
-  return typeof value === 'string' ? value.trim() : '';
-}
-
-type EditablePhoto = FeedImageEntry & {
-  _id?: string;
-  image: string;
-  order?: number;
-};
-
-type ProfilePatchResponse = {
-  message?: string;
-  error?: string | { message?: string };
-  user?: FeedUser;
-  images?: Array<{ image?: string; order?: number; _id?: string }>;
-};
-
-function sortPhotos(list: EditablePhoto[]): EditablePhoto[] {
-  return [...list].sort((a, b) => {
-    const orderA = Number.isFinite(a?.order) ? Number(a.order) : 0;
-    const orderB = Number.isFinite(b?.order) ? Number(b.order) : 0;
-    return orderA - orderB;
-  });
-}
-
-function toEditablePhotos(raw: unknown, email?: string | null): EditablePhoto[] {
-  return sortPhotos(
-    normalizeFeedImages(raw, email).filter(
-      (entry): entry is EditablePhoto => Boolean(entry.image)
-    )
-  );
-}
-
-function PhotoThumb({ src, alt }: { src: string; alt: string }) {
-  const [ready, setReady] = useState(false);
-
-  return (
-    <span className="pp-profile-settings__photo-thumb">
-      {ready ? null : (
-        <Skeleton className="pp-profile-settings__photo-thumb-pending" />
-      )}
-      <img
-        src={src}
-        alt={alt}
-        className={
-          ready
-            ? 'pp-profile-settings__photo-thumb-img'
-            : 'pp-profile-settings__photo-thumb-img pp-profile-settings__photo-thumb-img--pending'
-        }
-        onLoad={() => setReady(true)}
-        onError={() => setReady(true)}
-      />
-    </span>
-  );
-}
-
-type SocialProvider = SocialHandleProvider;
-
-const SOCIAL_PROVIDERS: {
-  id: SocialProvider;
-  label: string;
-  normalize: (raw: string) => string;
-  isValid: (value: string) => boolean;
-  hint: string;
-  invalidLabel: string;
-}[] = [
-  {
-    id: 'instagram',
-    label: 'Instagram',
-    normalize: normalizeInstagramHandleInput,
-    isValid: isValidInstagramHandle,
-    hint: 'Letters, numbers, periods, underscores',
-    invalidLabel: '1–30 characters · letters, numbers, . _',
-  },
-  {
-    id: 'twitter',
-    label: 'X',
-    normalize: normalizeTwitterHandleInput,
-    isValid: isValidTwitterHandle,
-    hint: 'Letters, numbers, underscores',
-    invalidLabel: '1–15 characters · letters, numbers, _',
-  },
-  {
-    id: 'tiktok',
-    label: 'TikTok',
-    normalize: normalizeTikTokHandleInput,
-    isValid: isValidTikTokHandle,
-    hint: 'Letters, numbers, periods, underscores',
-    invalidLabel: '2–24 characters · letters, numbers, . _',
-  },
-];
-
-function readConnection(user: FeedUser | null, provider: SocialProvider) {
-  const connection = user?.socialConnections?.[provider];
-  if (
-    connection &&
-    typeof connection === 'object' &&
-    typeof connection.handle === 'string' &&
-    connection.handle.trim()
-  ) {
-    return connection;
-  }
-  return null;
-}
-
-function pinterestSublabel(user: FeedUser | null): string {
-  const board = user?.pinterestBoard;
-  if (!board?.url) return 'Not on your card yet';
-  const name = board.name?.trim() || 'Board saved';
-  const count = pinterestBoardView(user)?.pins.length ?? 0;
-  if (!count) return name;
-  return `${name} · ${count} pin${count === 1 ? '' : 's'}`;
-}
-
-function socialSublabel(user: FeedUser | null): string {
-  if (user?.isVerified !== true) return 'Verify identity to unlock';
-  const verified = SOCIAL_PROVIDERS.filter((entry) =>
-    Boolean(readConnection(user, entry.id))
-  ).length;
-  if (verified) return `${verified} linked`;
-  const legacy = SOCIAL_PROVIDERS.filter((entry) =>
-    Boolean(String(user?.[entry.id] || '').trim())
-  ).length;
-  if (legacy) return `${legacy} linked`;
-  return 'Instagram, X, TikTok';
-}
-
-function providerLabel(provider: SocialProvider): string {
-  return SOCIAL_PROVIDERS.find((entry) => entry.id === provider)?.label || provider;
-}
-
-function isIdentityIncomplete(user: FeedUser | null): boolean {
-  if (!user) return true;
-  return user.isVerified !== true;
-}
-
-function apiErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof ApiError) return err.message || fallback;
-  if (err instanceof Error && err.message) return err.message;
-  return fallback;
-}
-
-function answersFromUserPrompts(
-  catalog: PromptCatalogEntry[],
-  prompts: FeedPrompt[] | undefined
-): Record<string, string> {
-  const next: Record<string, string> = {};
-  for (const entry of catalog) {
-    next[entry.id] = '';
-  }
-  if (!Array.isArray(prompts)) return next;
-  for (const item of prompts) {
-    if (!item) continue;
-    const byId =
-      typeof item.id === 'string'
-        ? catalog.find((entry) => entry.id === item.id)
-        : undefined;
-    const byPrompt = catalog.find((entry) => entry.prompt === item.prompt);
-    const match = byId || byPrompt;
-    if (!match) continue;
-    next[match.id] = String(item.answer || '');
-  }
-  return next;
-}
-
-function promptsSublabel(user: FeedUser | null): string {
-  const prompts: FeedPrompt[] = Array.isArray(user?.prompts)
-    ? user!.prompts!
-    : [];
-  const count = prompts.filter((p) => String(p?.answer || '').trim()).length;
-  if (!count) return 'Answer prepicked funny prompts';
-  return `${count} answered`;
-}
-
-function moveInSublabel(user: FeedUser | null): string {
-  return summarizePreference('move', (user || null) as Record<string, unknown> | null);
-}
-
-function mergeUserUpdate(
-  user: FeedUser | null,
-  patch: Partial<FeedUser>
-): FeedUser {
-  return {
-    email: String(user?.email || patch.email || ''),
-    ...(user || {}),
-    ...patch,
-  };
-}
-
-type RowProps = {
-  label: string;
-  sublabel?: string;
-  icon?: React.ReactNode;
-  alert?: boolean;
-  onClick: () => void;
-  showChevron?: boolean;
-  danger?: boolean;
-  signOut?: boolean;
-  disabled?: boolean;
-};
-
-function SettingsRow({
-  label,
-  sublabel,
-  icon,
-  alert,
-  onClick,
-  showChevron = true,
-  danger = false,
-  signOut = false,
-  disabled = false,
-}: RowProps) {
-  return (
-    <button
-      type="button"
-      className={`pp-profile-settings__row${
-        danger ? ' pp-profile-settings__row--danger' : ''
-      }${signOut ? ' pp-profile-settings__row--signout' : ''}${
-        disabled ? ' pp-profile-settings__row--disabled' : ''
-      }`}
-      disabled={disabled}
-      aria-disabled={disabled || undefined}
-      onClick={disabled ? undefined : onClick}
-    >
-      <span className="pp-profile-settings__row-leading">
-        {icon ? (
-          <span className="pp-profile-settings__row-icon">{icon}</span>
-        ) : null}
-        <span className="pp-profile-settings__row-copy">
-          <span className="pp-profile-settings__row-label">
-            {alert ? (
-              <ErrorOutlineRoundedIcon
-                className="pp-profile-settings__alert"
-                fontSize="small"
-                aria-label="Action needed"
-              />
-            ) : null}
-            {label}
-          </span>
-          {sublabel ? (
-            <span className="pp-profile-settings__row-sublabel">{sublabel}</span>
-          ) : null}
-        </span>
-      </span>
-      {showChevron ? (
-        <ChevronRightRoundedIcon
-          className="pp-profile-settings__chevron"
-          fontSize="small"
-          aria-hidden
-        />
-      ) : null}
-    </button>
-  );
-}
-
+/**
+ * Settings sheet for the signed-in user's profile.
+ * @param props - open/onClose, user and images, update callbacks, entrance style and initialPanel.
+ * @returns The sheet, or null when closed.
+ */
 function ProfileSettingsSheet({
   open,
   onClose,
@@ -569,6 +216,10 @@ function ProfileSettingsSheet({
       panelRef.current === 'menu' ? sheetRef.current : optionPaneRef.current,
   });
 
+  /**
+   * Runs a state update two frames later so the enter transition plays.
+   * @param apply - Update to run.
+   */
   const scheduleEntered = (apply: () => void) => {
     if (enterFrameRef.current != null) {
       window.cancelAnimationFrame(enterFrameRef.current);
@@ -587,6 +238,10 @@ function ProfileSettingsSheet({
   );
 
   useEffect(() => {
+    /**
+     * Mirrors theme changes made elsewhere into the appearance switch.
+     * @param event - Theme change event.
+     */
     const sync = (event: Event) => {
       const detail = (event as CustomEvent<string>).detail;
       setAppearance(detail === 'light' ? 'light' : 'dark');
@@ -648,6 +303,10 @@ function ProfileSettingsSheet({
 
       const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
+      /**
+       * Closes the sheet on Escape from the menu; editors only close via back.
+       * @param event - Key press.
+       */
       const onKeyDown = (event: KeyboardEvent) => {
         if (event.key !== 'Escape') return;
         // Option pages are full-screen — only the back control leaves them.
@@ -715,6 +374,11 @@ function ProfileSettingsSheet({
 
   if (!rendered) return null;
 
+  /**
+   * Switches light/dark at once, saves it, and reverts if saving fails.
+   * @param darkOn - Whether dark mode was turned on.
+   * @returns Resolves when done.
+   */
   const toggleAppearance = async (darkOn: boolean) => {
     const next = darkOn ? 'dark' : 'light';
     const previous = appearance;
@@ -736,6 +400,9 @@ function ProfileSettingsSheet({
     }
   };
 
+  /**
+   * Clears status, busy state and password fields between editors.
+   */
   const resetTransient = () => {
     setStatus(null);
     setBusy(false);
@@ -746,6 +413,10 @@ function ProfileSettingsSheet({
     setDeleteConfirm(false);
   };
 
+  /**
+   * Slides an editor in over the menu.
+   * @param next - Editor to open.
+   */
   const beginPush = (next: Panel) => {
     if (editorBackTimerRef.current != null) {
       window.clearTimeout(editorBackTimerRef.current);
@@ -756,10 +427,16 @@ function ProfileSettingsSheet({
     scheduleEntered(() => setPushed(true));
   };
 
+  /**
+   * Closes the sheet.
+   */
   const handleClose = () => {
     onCloseRef.current();
   };
 
+  /**
+   * Leaves the editor for the menu, or closes the sheet from the menu.
+   */
   const handleBack = () => {
     if (panel === 'menu') {
       handleClose();
@@ -777,6 +454,13 @@ function ProfileSettingsSheet({
   };
   handleBackRef.current = handleBack;
 
+  /**
+   * PATCHes /auth/profile.
+   * @param payload - Fields to save.
+   * @param fallbackMessage - Error text when the API gives none.
+   * @returns The API response body.
+   * @throws {Error} When saving fails.
+   */
   async function patchProfile(
     payload: Record<string, unknown>,
     fallbackMessage: string
@@ -800,6 +484,9 @@ function ProfileSettingsSheet({
     return data;
   }
 
+  /**
+   * Loads the user's current photos for the photo editor, ignoring stale loads.
+   */
   async function loadPhotos() {
     const loadGen = ++photosLoadGenRef.current;
     setPhotosLoading(true);
@@ -829,6 +516,10 @@ function ProfileSettingsSheet({
     }
   }
 
+  /**
+   * Prefills an editor from the user and opens it.
+   * @param next - Editor to open.
+   */
   const openPanel = (next: Panel) => {
     resetTransient();
     if (next === 'email') setEmail(String(user?.email || ''));
@@ -867,6 +558,11 @@ function ProfileSettingsSheet({
     beginPush(next);
   };
 
+  /**
+   * Passes the saved user up, keeping or clearing the Pinterest board.
+   * @param data - API response.
+   * @param clearedBoard - Whether the board was just removed.
+   */
   function applyProfileUser(data: ProfilePatchResponse, clearedBoard = false) {
     if (!user) return;
     onUserUpdated?.({
@@ -878,6 +574,10 @@ function ProfileSettingsSheet({
     });
   }
 
+  /**
+   * Saves a Pinterest board link.
+   * @param event - Form submit.
+   */
   async function submitPinterest(event: React.FormEvent) {
     event.preventDefault();
     const url = pinterestUrl.trim();
@@ -910,6 +610,9 @@ function ProfileSettingsSheet({
     }
   }
 
+  /**
+   * Removes the Pinterest board from the card.
+   */
   async function clearPinterest() {
     setBusy(true);
     setStatus(null);
@@ -931,6 +634,9 @@ function ProfileSettingsSheet({
     }
   }
 
+  /**
+   * Logs out (best effort), clears the local session and goes to sign-in.
+   */
   async function signOut() {
     try {
       await apiFetch('/auth/logout', { method: 'DELETE' });
@@ -941,6 +647,10 @@ function ProfileSettingsSheet({
     appNavigate(ROUTES.SIGN_IN);
   }
 
+  /**
+   * Requests an email change, confirmed by a link sent to the new address.
+   * @param event - Form submit.
+   */
   async function submitChangeEmail(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -972,6 +682,10 @@ function ProfileSettingsSheet({
     }
   }
 
+  /**
+   * Changes the password after checking the two new entries match.
+   * @param event - Form submit.
+   */
   async function submitChangePassword(event: React.FormEvent) {
     event.preventDefault();
     if (newPassword !== confirmPassword) {
@@ -1011,6 +725,10 @@ function ProfileSettingsSheet({
     }
   }
 
+  /**
+   * Saves name, username (after an availability check) and bio.
+   * @param event - Form submit.
+   */
   async function submitBio(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -1067,6 +785,10 @@ function ProfileSettingsSheet({
     }
   }
 
+  /**
+   * Saves fun prompt answers within the allowed count.
+   * @param event - Form submit.
+   */
   async function submitPrompts(event: React.FormEvent) {
     event.preventDefault();
     const answered = countAnsweredPrompts(promptAnswers);
@@ -1111,6 +833,10 @@ function ProfileSettingsSheet({
     }
   }
 
+  /**
+   * Links a social handle once it has been checked as available.
+   * @param provider - Social provider.
+   */
   async function saveSocialHandle(provider: SocialProvider) {
     const entry = SOCIAL_PROVIDERS.find((item) => item.id === provider);
     const handle = draftHandles[provider].trim();
@@ -1161,6 +887,10 @@ function ProfileSettingsSheet({
     }
   }
 
+  /**
+   * Unlinks a social account.
+   * @param provider - Social provider.
+   */
   async function disconnectSocial(provider: SocialProvider) {
     setBusy(true);
     setStatus(null);
@@ -1200,6 +930,11 @@ function ProfileSettingsSheet({
     }
   }
 
+  /**
+   * Swaps a photo with its neighbour.
+   * @param index - Photo index.
+   * @param direction - -1 for up, 1 for down.
+   */
   const movePhoto = (index: number, direction: -1 | 1) => {
     setPhotos((prev) => {
       const next = [...prev];
@@ -1212,11 +947,19 @@ function ProfileSettingsSheet({
     });
   };
 
+  /**
+   * Removes a photo from the draft.
+   * @param index - Photo index.
+   */
   const removePhoto = (index: number) => {
     setPhotos((prev) => prev.filter((_, i) => i !== index));
     setStatus(null);
   };
 
+  /**
+   * Uploads picked photos into the free slots.
+   * @param event - File input change.
+   */
   async function handleAddPhoto(event: React.ChangeEvent<HTMLInputElement>) {
     const selected = Array.from(event.target.files ?? []);
     event.target.value = '';
@@ -1269,6 +1012,10 @@ function ProfileSettingsSheet({
     }
   }
 
+  /**
+   * Saves the photo order and set, then reloads them.
+   * @param event - Form submit.
+   */
   async function submitPhotos(event: React.FormEvent) {
     event.preventDefault();
     if (!photos.length) {
@@ -1340,6 +1087,9 @@ function ProfileSettingsSheet({
     }
   }
 
+  /**
+   * Deletes the account and signs out.
+   */
   async function submitDeleteAccount() {
     setBusy(true);
     setStatus(null);

@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Slim onboarding flow at `/survey`: one question per step, phone verification,
+ * photos and fun prompts, then submit and go to the feed.
+ */
+
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -64,10 +69,10 @@ const INITIAL_ANSWERS: OnboardingAnswers = {
 const RESEND_COOLDOWN_SEC = 30;
 
 /**
- * Slim onboarding (KAN-11) — replaces the 16-step survey for new signups.
+ * Slim onboarding (KAN-11), which replaced the old 16-step survey for new signups.
  * Route stays `/survey` so existing post-register redirects keep working.
- *
  * Dev-only: `/survey?preview=1` skips auth so mockups can be visually QA'd.
+ * @returns The onboarding screen.
  */
 function Onboarding() {
   const navigate = useNavigate();
@@ -272,6 +277,9 @@ function Onboarding() {
     }
   }, [answers, step.kind]);
 
+  /**
+   * Goes to the previous step.
+   */
   const goBack = () => {
     if (stepIndex === 0) return;
     setSubmitError('');
@@ -280,15 +288,20 @@ function Onboarding() {
     setStepIndex((index) => index - 1);
   };
 
+  /**
+   * Sends the phone code (skipped in preview) and starts the resend cooldown.
+   * @param phone - 10-digit phone.
+   * @returns Resolves once sent.
+   */
   const startPhoneVerification = async (phone: string) => {
-    if (previewMode) {
-      setResendSeconds(RESEND_COOLDOWN_SEC);
-      return;
-    }
-    await sendPhoneCode(phone);
+    if (!previewMode) await sendPhoneCode(phone);
     setResendSeconds(RESEND_COOLDOWN_SEC);
   };
 
+  /**
+   * Validates the current step (username availability, phone code) and advances, or finishes on the last step.
+   * @returns Resolves when done.
+   */
   const goNext = async () => {
     if (!canContinue || submitting) return;
     setSubmitError('');
@@ -358,6 +371,10 @@ function Onboarding() {
     setStepIndex((index) => index + 1);
   };
 
+  /**
+   * Resends the phone code once the cooldown has passed.
+   * @returns Resolves when done.
+   */
   const handleResend = async () => {
     if (resendSeconds > 0 || resending) return;
     setPhoneCodeError('');
@@ -373,6 +390,10 @@ function Onboarding() {
     }
   };
 
+  /**
+   * Checks phone, prompts and photos, submits the answers and opens the feed.
+   * @returns Resolves when done.
+   */
   const finish = async () => {
     if (previewMode) {
       setSubmitError('Preview mode — submit disabled.');
