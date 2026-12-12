@@ -4,7 +4,7 @@ import { nativePlatform } from '../../native/capacitor';
 /** The iOS app has no browser chrome, so the edge-swipe back gesture is ours to provide. */
 export const isIosApp = nativePlatform === 'ios';
 
-const EDGE_PX = 24;
+const EDGE_PX = 48;
 const LOCK_PX = 10;
 const COMMIT_RATIO = 0.35;
 const FLICK_PX_PER_MS = 0.5;

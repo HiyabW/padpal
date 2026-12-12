@@ -45,6 +45,7 @@ export type FeedUser = {
   bio?: string;
   budget?: Array<{ max: number; min?: number }>;
   city?: string[] | string;
+  neighborhood?: string;
   expectedMoveOut?: string;
   moveInFlexibilityMonths?: number;
   cleanlinessPreferences?: string;
