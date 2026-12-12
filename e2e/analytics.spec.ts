@@ -32,7 +32,7 @@ function bodyText(request: Request): string {
 function recordIngest(page: Page): Array<{ url: string; body: string }> {
   const sent: Array<{ url: string; body: string }> = [];
   page.on('request', (request) => {
-    if (request.url().startsWith(INGEST)) {
+    if (new URL(request.url()).origin === INGEST) {
       sent.push({ url: request.url(), body: bodyText(request) });
     }
   });
@@ -65,7 +65,8 @@ test.describe('analytics', () => {
     });
     const sent: string[] = [];
     page.on('request', (request) => {
-      if (/posthog|ph\.e2e/.test(request.url())) sent.push(request.url());
+      const { hostname, origin } = new URL(request.url());
+      if (origin === INGEST || /(^|\.)posthog\.com$/.test(hostname)) sent.push(request.url());
     });
 
     // Act
