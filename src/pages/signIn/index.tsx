@@ -106,8 +106,6 @@ function SignIn() {
       .then((response) => response.json())
       .then(async (data) => {
         if (data?.id) {
-          await refreshUser();
-
           let otpPreSent = false;
           let otpSendError = '';
           try {
@@ -121,6 +119,7 @@ function SignIn() {
           }
 
           writeSignupOtpHandoff({ phone, otpPreSent, otpSendError });
+          await refreshUser();
           navigate('/survey', { replace: true });
         } else {
           setError(data?.error?.message || 'Sign up failed');
