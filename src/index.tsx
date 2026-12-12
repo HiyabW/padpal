@@ -17,6 +17,7 @@ import {
   queryPersister,
 } from './api/queryClient';
 import { initCapacitorNative } from './native/capacitor';
+import { initAnalytics } from './analytics/posthog';
 import { createPpMuiTheme } from './theme';
 import { readStoredTheme, THEME_EVENT, type ThemeMode } from './themeMode';
 import './index.css';
@@ -71,5 +72,6 @@ root.render(
 );
 
 initCapacitorNative();
+initAnalytics();
 
 reportWebVitals();

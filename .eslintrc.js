@@ -5,6 +5,7 @@
 
 const DOCUMENTED = [
   "src/*.{ts,tsx}",
+  "src/analytics/**",
   "src/api/**",
   "src/context/**",
   "src/layouts/**",

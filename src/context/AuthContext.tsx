@@ -16,6 +16,7 @@ import { apiFetch } from '../api/client';
 import { hasNativeSession } from '../api/nativeAuth';
 import { clearQueryCache, readLastUser, writeLastUser } from '../api/queryClient';
 import { applyServerTheme, themeRevision } from '../themeMode';
+import { identifyUser, resetAnalytics } from '../analytics/posthog';
 
 export type AuthUser = {
   id?: string;
@@ -69,7 +70,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const ownerIdRef = useRef<string | null>(lastOwnerId);
 
   /**
-   * Sets the current user, clearing cached queries when it belongs to a different account.
+   * Sets the current user, clearing cached queries when it belongs to a different account, and
+   * links or unlinks analytics to the user's internal id.
    * @param next - New user, or null when signed out.
    */
   const adoptUser = useCallback((next: AuthUser | null) => {
@@ -78,6 +80,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       clearQueryCache();
     }
     ownerIdRef.current = nextId;
+    if (nextId) identifyUser(nextId);
+    else resetAnalytics();
     if (next && nextId) writeLastUser(next);
     setUser(next);
   }, []);
