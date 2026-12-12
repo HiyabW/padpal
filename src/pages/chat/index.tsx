@@ -11,6 +11,7 @@ import React, {
 } from 'react';
 import ChatPreview from './components/chatPreview';
 import ChatRoom from './components/chatRoom';
+import { isIosApp, useEdgeSwipeBack } from '../../components/nav/useEdgeSwipeBack';
 import ChatListSearch from './components/chatListSearch';
 import MatchesStrip from './components/matchesStrip';
 import { apiFetch } from '../../api/client';
@@ -151,6 +152,7 @@ const Chat = () => {
   const selectedUserRef = useRef<string | false>(false);
   const listRef = useRef<HTMLElement | null>(null);
   const roomRef = useRef<HTMLElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const hadRoomRef = useRef(false);
   selectedUserRef.current = selectedUser;
 
@@ -408,6 +410,13 @@ const Chat = () => {
   const showList = currViewMobile === 'ChatPreview';
   const showRoom = currViewMobile === 'ChatRoomGrid';
 
+  useEdgeSwipeBack({
+    enabled: isIosApp && showRoom,
+    onBack: closeThread,
+    getTarget: () => stageRef.current,
+    translate: (dx) => `translate3d(min(0px, calc(-50% + ${dx}px)), 0, 0)`,
+  });
+
   useLayoutEffect(() => {
     if (listRef.current) listRef.current.inert = !showList;
     if (roomRef.current) roomRef.current.inert = !showRoom;
@@ -434,7 +443,10 @@ const Chat = () => {
         (previewMode || isAuthenticated) &&
         messages && (
         <div className="Chat__panel">
-          <div className={`Chat__stage ${showRoom ? 'is-room' : ''}`}>
+          <div
+            ref={stageRef}
+            className={`Chat__stage ${showRoom ? 'is-room' : ''}`}
+          >
           <section
             ref={listRef}
             tabIndex={-1}

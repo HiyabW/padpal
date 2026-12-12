@@ -10,6 +10,7 @@ import { Skeleton, ViewProfileSkeleton } from '../../components/skeleton';
 import { normalizeFeedImages } from '../../utils/feedImages';
 import type { FeedImageEntry, FeedUser, FeedUsersMap } from '../../types/feed';
 import ProfileSettingsSheet from './components/ProfileSettingsSheet';
+import { isIosApp, useEdgeSwipeBack } from '../../components/nav/useEdgeSwipeBack';
 import { chromeUsername, visibleProfileUser } from './profileVisibility';
 import './styles.css';
 
@@ -68,6 +69,7 @@ const ViewProfile = () => {
     settingsFromUrl ? 'immediate' : 'slide'
   );
   const loadedProfileIdRef = useRef<string | null>(null);
+  const pageRef = useRef<HTMLDivElement | null>(null);
 
   const previewMode = searchParams.get('preview') === '1';
   // `?skeleton=1` pins the profile shimmer for layout QA (KAN-57).
@@ -186,12 +188,24 @@ const ViewProfile = () => {
 
   // While the peer card is still loading, the title is a skeleton instead of
   // the word "Profile", then swaps to the real name.
+  const goBack = () => {
+    if (window.history.length > 1) navigate(-1);
+    else navigate(ROUTES.FEED);
+  };
+
+  useEdgeSwipeBack({
+    enabled: isIosApp && chromeMode === 'other' && !settingsOpen,
+    onBack: goBack,
+    getTarget: () => pageRef.current,
+  });
+
   const peerTitle = username || visibleUser?.name || '';
   const showPeerTitleSkeleton =
     !loadError && (forceSkeleton || !visibleUser);
 
   return (
     <div
+      ref={pageRef}
       className={`pp-view-profile${
         concealProfile ? ' pp-view-profile--settings-first' : ''
       }`}
@@ -220,10 +234,7 @@ const ViewProfile = () => {
               type="button"
               className="pp-view-profile__back"
               aria-label="Go back"
-              onClick={() => {
-                if (window.history.length > 1) navigate(-1);
-                else navigate(ROUTES.FEED);
-              }}
+              onClick={goBack}
             >
               <ArrowBackIosNewRoundedIcon fontSize="small" />
             </button>
