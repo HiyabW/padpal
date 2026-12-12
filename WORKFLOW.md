@@ -161,6 +161,8 @@ Push webhooks are **not** wired yet (Vercel GitHub App is not installed on the r
 3. Confirm https://padpal-web.vercel.app serves the new build (check the commit SHA / deployment id matches what you merged)
 4. **Smoke-test the live site yourself** for the bug you fixed (browser or authenticated API flow). Do not tell the user the deploy is fixed until that smoke test passes.
 
+**Smoke-test account:** sign in with username `yabberz`, password `heyab`. It is a dummy account the owner set up for testing.
+
 Build settings live in `vercel.json` (`npm run build:prod` → `dist`, `PUBLIC_URL=/`, `REACT_APP_API_URL=/api`). Production uses a same-origin `/api/*` rewrite to `https://padpal-api.vercel.app/*` so auth cookies are first-party on `padpal-web.vercel.app`.
 
 **To enable true push auto-deploys later:** install the [Vercel GitHub App](https://github.com/apps/vercel) on `HiyabW/padpal`, then link the repo to `padpal-web` with production branch `padpal-v2`. Keep the Composio redeploy step until that link is confirmed.
