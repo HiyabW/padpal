@@ -22,7 +22,7 @@ PadPal is a React roommate-matching app (swipe UI, identity verification, chat).
 
 ## Before every PR
 
-Always run the `padpal-cleanup`, `padpal-lint` and `padpal-test` skills (in `.claude/skills/`) on the code you changed, in that order, then make sure `npm run lint`, `npm run typecheck` and `npm run test:ci` pass. Commit what they produce in the same PR.
+Always run the `padpal-cleanup`, `padpal-lint` and `padpal-test` skills (in `.claude/skills/`) on the code you changed, in that order, then make sure `npm run lint`, `npm run typecheck`, `npm run test:ci` and `npm run e2e:ci` pass. User-facing flows get a Playwright spec in `e2e/` that mocks the API with `mockApi`. Commit what they produce in the same PR.
 
 ## Docs
 

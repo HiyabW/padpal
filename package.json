@@ -40,7 +40,7 @@
     "build": "webpack --mode=production --node-env=production",
     "test": "react-scripts test",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\"",
+    "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\" \"e2e/**/*.{js,ts}\" playwright.config.ts",
     "eject": "react-scripts eject",
     "analyze": "webpack-bundle-analyzer --port 8888 --stats stats.json",
     "build:dev": "webpack --mode=development",
@@ -52,6 +52,8 @@
     "cap:ios": "npx cap open ios",
     "cap:android": "npx cap open android",
     "cap:run:ios": "npm run cap:sync && npx cap run ios",
+    "e2e": "playwright test",
+    "e2e:ci": "npm run build:prod && playwright test",
     "test:ci": "CI=true react-scripts test --watchAll=false --coverage --coverageReporters=text --coverageReporters=lcov"
   },
   "browserslist": {
@@ -71,6 +73,7 @@
     "@babel/preset-env": "^7.26.0",
     "@babel/preset-react": "^7.29.17",
     "@babel/preset-typescript": "^7.29.17",
+    "@playwright/test": "^1.63.0",
     "@types/js-cookie": "^3.0.6",
     "@types/node": "^20.19.43",
     "@types/react": "^18.3.32",
