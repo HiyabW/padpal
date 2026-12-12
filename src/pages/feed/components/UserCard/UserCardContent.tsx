@@ -116,8 +116,11 @@ function readBudgetMax(user: FeedUser): number | null {
   return null;
 }
 
-/** First preferred move-to city for the hero stats line. */
+/** Picked neighborhood (e.g. Santa Monica), else first move-to city. */
 function readMoveToCity(user: FeedUser): string | null {
+  if (typeof user.neighborhood === 'string' && user.neighborhood.trim()) {
+    return user.neighborhood.trim();
+  }
   const cities = readStringList(user.city);
   return cities[0] ?? null;
 }
