@@ -1,1 +1,3 @@
+#include "App/apple-developer.xcconfig"
+
 CAPACITOR_DEBUG = true
