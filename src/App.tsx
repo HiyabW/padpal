@@ -10,6 +10,7 @@ import { apiFetch } from './api/client';
 import { useAuth } from './context/AuthContext';
 import { setAppNavigate, ROUTES } from './navigation';
 import { AppShell } from './layouts';
+import { registerUniversalLinkHandler } from './native/deepLinks';
 
 /** Proactive session refresh interval, shorter than the access token lifetime. */
 const TOKEN_REFRESH_INTERVAL_MS = 45 * 60 * 1000;
@@ -33,7 +34,11 @@ function App() {
 
   useEffect(() => {
     setAppNavigate(navigate);
-    return () => setAppNavigate(null);
+    const unregisterLinks = registerUniversalLinkHandler(navigate);
+    return () => {
+      setAppNavigate(null);
+      unregisterLinks();
+    };
   }, [navigate]);
 
   useEffect(() => {

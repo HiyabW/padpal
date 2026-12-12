@@ -46,6 +46,7 @@ import {
   verifyPhoneCode,
 } from './submit';
 import type { OnboardingAnswers } from './types';
+import { useSignupPrefill } from './useSignupPrefill';
 
 const INITIAL_ANSWERS: OnboardingAnswers = {
   age: null,
@@ -89,6 +90,7 @@ function Onboarding() {
   const [stepDirection, setStepDirection] =
     useState<OnboardingStepDirection>('forward');
   const [answers, setAnswers] = useState<OnboardingAnswers>(INITIAL_ANSWERS);
+  useSignupPrefill(!previewMode && Boolean(user), setAnswers);
   const [usernameError, setUsernameError] = useState('');
   const [phoneCodeError, setPhoneCodeError] = useState('');
   const [submitError, setSubmitError] = useState('');
