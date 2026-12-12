@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Regression test: the own profile shows no starter-bio pop-up (KAN-197).
+ */
+
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
@@ -26,6 +30,11 @@ jest.mock('./components/ProfileSettingsSheet', () => () => null);
 
 const apiFetchMock = apiFetch as jest.Mock;
 
+/**
+ * Renders the profile page for one user with a mocked profile response.
+ * @param id - Profile id in the URL; `own-1` is the signed-in user.
+ * @param user - Extra user fields returned by the API.
+ */
 function renderProfile(id: string, user: Record<string, unknown>) {
   apiFetchMock.mockResolvedValue({
     ok: true,
@@ -38,25 +47,13 @@ function renderProfile(id: string, user: Record<string, unknown>) {
   render(<RouterProvider router={router} />, { wrapper: QueryWrapper });
 }
 
-describe('KAN-164 starter bio nudge', () => {
+describe('KAN-197 starter bio pop-up removed', () => {
   beforeEach(() => apiFetchMock.mockReset());
 
-  test('shows on your own profile while the bio is the starter one', async () => {
+  test('own profile with a starter bio shows no pop-up', async () => {
     renderProfile('own-1', { bio: 'Hey!', bioGenerated: true });
     await screen.findByTestId('profile-card');
-    expect(screen.getByText(/starter bio/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit bio' })).toBeInTheDocument();
-  });
-
-  test('hides once the user has written their own bio', async () => {
-    renderProfile('own-1', { bio: 'My words', bioGenerated: false });
-    await screen.findByTestId('profile-card');
     expect(screen.queryByText(/starter bio/i)).not.toBeInTheDocument();
-  });
-
-  test('never shows on someone else’s profile', async () => {
-    renderProfile('peer-1', { bio: 'Hey!', bioGenerated: true });
-    await screen.findByTestId('profile-card');
-    expect(screen.queryByText(/starter bio/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit bio' })).not.toBeInTheDocument();
   });
 });

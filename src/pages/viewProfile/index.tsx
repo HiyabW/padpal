@@ -81,7 +81,6 @@ const ViewProfile = () => {
   // `?skeleton=1` pins the profile shimmer for layout QA (KAN-57).
   const forceSkeleton = searchParams.get('skeleton') === '1';
   const previewAsOther = searchParams.get('as') === 'other';
-  const previewStarterBio = searchParams.get('starterBio') === '1';
 
   const idParam = searchParams.get('id');
   const profileId = previewMode
@@ -112,12 +111,8 @@ const ViewProfile = () => {
 
   const previewFixture = useMemo(
     () =>
-      previewAsOther
-        ? PREVIEW_OTHER
-        : previewStarterBio
-          ? { ...PREVIEW_OWN, bioGenerated: true }
-          : PREVIEW_OWN,
-    [previewAsOther, previewStarterBio]
+      previewAsOther ? PREVIEW_OTHER : PREVIEW_OWN,
+    [previewAsOther]
   );
   const user: FeedUser | null = previewMode
     ? previewFixture
@@ -266,25 +261,6 @@ const ViewProfile = () => {
           </>
         )}
       </header>
-
-      {chromeMode === 'own' && visibleUser?.bioGenerated && !forceSkeleton ? (
-        <div className="pp-view-profile__bio-nudge" role="note">
-          <p className="pp-view-profile__bio-nudge-text">
-            We wrote a starter bio for you. Make it sound like you.
-          </p>
-          <button
-            type="button"
-            className="pp-view-profile__bio-nudge-action"
-            onClick={() => {
-              setSettingsEntrance('slide');
-              setSettingsPanel('profile');
-              setSettingsOpen(true);
-            }}
-          >
-            Edit bio
-          </button>
-        </div>
-      ) : null}
 
       {visibleUser && !forceSkeleton ? (
         <div className="pp-view-profile__card">
