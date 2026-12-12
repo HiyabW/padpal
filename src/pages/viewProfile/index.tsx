@@ -68,6 +68,7 @@ const ViewProfile = () => {
   const [settingsEntrance, setSettingsEntrance] = useState<'slide' | 'immediate'>(
     settingsFromUrl ? 'immediate' : 'slide'
   );
+  const [settingsPanel, setSettingsPanel] = useState<'menu' | 'profile'>('menu');
   const loadedProfileIdRef = useRef<string | null>(null);
   const pageRef = useRef<HTMLDivElement | null>(null);
 
@@ -75,6 +76,7 @@ const ViewProfile = () => {
   // `?skeleton=1` pins the profile shimmer for layout QA (KAN-57).
   const forceSkeleton = searchParams.get('skeleton') === '1';
   const previewAsOther = searchParams.get('as') === 'other';
+  const previewStarterBio = searchParams.get('starterBio') === '1';
 
   const idParam = searchParams.get('id');
   const profileId = previewMode
@@ -105,7 +107,11 @@ const ViewProfile = () => {
 
   useEffect(() => {
     if (previewMode) {
-      const fixture = previewAsOther ? PREVIEW_OTHER : PREVIEW_OWN;
+      const fixture = previewAsOther
+        ? PREVIEW_OTHER
+        : previewStarterBio
+          ? { ...PREVIEW_OWN, bioGenerated: true }
+          : PREVIEW_OWN;
       loadedProfileIdRef.current = String(fixture._id);
       setUser(fixture);
       setUsers({ [fixture.email]: fixture });
@@ -164,6 +170,7 @@ const ViewProfile = () => {
     previewMode,
     previewAsOther,
     isAuthenticated,
+    previewStarterBio,
   ]);
 
   useEffect(() => {
@@ -222,6 +229,7 @@ const ViewProfile = () => {
               aria-label="Open settings"
               onClick={() => {
                 setSettingsEntrance('slide');
+                setSettingsPanel('menu');
                 setSettingsOpen(true);
               }}
             >
@@ -259,6 +267,25 @@ const ViewProfile = () => {
         )}
       </header>
 
+      {chromeMode === 'own' && visibleUser?.bioGenerated && !forceSkeleton ? (
+        <div className="pp-view-profile__bio-nudge" role="note">
+          <p className="pp-view-profile__bio-nudge-text">
+            We wrote a starter bio for you. Make it sound like you.
+          </p>
+          <button
+            type="button"
+            className="pp-view-profile__bio-nudge-action"
+            onClick={() => {
+              setSettingsEntrance('slide');
+              setSettingsPanel('profile');
+              setSettingsOpen(true);
+            }}
+          >
+            Edit bio
+          </button>
+        </div>
+      ) : null}
+
       {visibleUser && !forceSkeleton ? (
         <div className="pp-view-profile__card">
           <UserCard
@@ -280,7 +307,7 @@ const ViewProfile = () => {
           open={settingsOpen}
           entrance={settingsEntrance}
           initialPanel={
-            searchParams.get('panel') === 'socials' ? 'socials' : 'menu'
+            searchParams.get('panel') === 'socials' ? 'socials' : settingsPanel
           }
           onClose={() => setSettingsOpen(false)}
           user={visibleUser}

@@ -627,6 +627,11 @@ function ProfileSettingsSheet({
         setMenuInstant(coverImmediately);
         setMenuEntered(coverImmediately);
         setPushed(coverImmediately && startPanel !== 'menu');
+        if (startPanel === 'profile') {
+          setBio(String(user?.bio || ''));
+          setName(String(user?.name || ''));
+          setUsername(String(user?.username || '').replace(/^@/, ''));
+        }
         if (startPanel === 'photos') {
           setPhotos(toEditablePhotos(images, user?.email));
           void loadPhotos();
