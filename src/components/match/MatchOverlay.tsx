@@ -1,3 +1,7 @@
+/**
+ * @fileoverview "It's a match!" dialog showing both users' photos once they have loaded.
+ */
+
 import React, { useCallback, useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { PrimaryButton } from '../ui';
@@ -19,6 +23,11 @@ type MatchOverlayProps = {
   onClose: () => void;
 };
 
+/**
+ * Full-screen match dialog. Escape closes it; photos appear once both are preloaded.
+ * @param props - open flag, both users, and the onChat/onClose handlers.
+ * @returns The dialog, or null when closed.
+ */
 const MatchOverlay = ({
   open,
   currentUser,
@@ -43,13 +52,10 @@ const MatchOverlay = ({
   }, [open, handleKeyDown]);
 
   useEffect(() => {
-    if (!open) {
-      setImagesReady(false);
-      return undefined;
-    }
+    setImagesReady(false);
+    if (!open) return undefined;
 
     let cancelled = false;
-    setImagesReady(false);
 
     preloadImages([currentUser?.image, matchedUser?.image]).then(() => {
       if (!cancelled) setImagesReady(true);

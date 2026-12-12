@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Handle input that normalises what the user types and checks, after a debounce,
+ * whether the handle is free or exists, announcing the result to screen readers.
+ */
+
 import React, { useEffect, useId, useState } from 'react';
 import { FormField, TextInput } from './ui';
 import {
@@ -7,6 +12,8 @@ import {
   type UsernameAvailabilityStatus,
 } from '../pages/onboarding/steps/usernameAvailability';
 import './DebouncedHandleField.css';
+
+const ERROR_STATUSES = new Set<UsernameAvailabilityStatus>(['taken', 'missing', 'error']);
 
 export type DebouncedHandleFieldProps = {
   id: string;
@@ -27,6 +34,12 @@ export type DebouncedHandleFieldProps = {
   onStatusChange?: (status: UsernameAvailabilityStatus) => void;
 };
 
+/**
+ * Text shown under the field for an availability status.
+ * @param status - Current availability status.
+ * @param labels - Caller-supplied copy for the available, taken, missing and invalid states.
+ * @returns The message, or an empty string when there is nothing to say.
+ */
 function defaultStatusMessage(
   status: UsernameAvailabilityStatus,
   labels: {
@@ -54,6 +67,11 @@ function defaultStatusMessage(
   }
 }
 
+/**
+ * Handle field with a debounced availability check.
+ * @param props - Field props: value and onChange, normalize/isValid/checkAvailable, optional status copy and onStatusChange.
+ * @returns The field with its live status line.
+ */
 export function DebouncedHandleField({
   id,
   label,
@@ -126,10 +144,7 @@ export function DebouncedHandleField({
     invalidLabel,
   });
   const showLive = !error && Boolean(liveMessage);
-  const describedBy =
-    [error ? undefined : showLive ? statusId : undefined]
-      .filter(Boolean)
-      .join(' ') || undefined;
+  const describedBy = showLive ? statusId : undefined;
 
   return (
     <div className="pp-debounced-handle">
@@ -142,12 +157,7 @@ export function DebouncedHandleField({
           autoCapitalize="none"
           spellCheck={false}
           disabled={disabled}
-          error={
-            Boolean(error) ||
-            status === 'taken' ||
-            status === 'missing' ||
-            status === 'error'
-          }
+          error={Boolean(error) || ERROR_STATUSES.has(status)}
           aria-describedby={describedBy}
           startAdornment={<span aria-hidden="true">@</span>}
           onChange={(event) => {
@@ -169,10 +179,6 @@ export function DebouncedHandleField({
       ) : null}
     </div>
   );
-}
-
-export function isDebouncedHandleReady(value: string, isValid: (v: string) => boolean) {
-  return Boolean(value) && isValid(value);
 }
 
 export default DebouncedHandleField;
