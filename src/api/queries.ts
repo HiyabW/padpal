@@ -1,3 +1,7 @@
+/**
+ * @fileoverview React Query fetchers for the feed and profiles.
+ */
+
 import { apiFetch } from './client';
 import { normalizeFeedImages } from '../utils/feedImages';
 import type {
@@ -17,8 +21,15 @@ export type ProfileData = {
   images: FeedImageEntry[];
 };
 
+/**
+ * How long feed data stays fresh before React Query refetches it.
+ */
 export const FEED_STALE_MS = 10 * 60 * 1000;
 
+/**
+ * Loads the ranked feed and normalizes each candidate's images.
+ * @returns Feed users and their images, keyed by email.
+ */
 export async function fetchFeed(): Promise<FeedData> {
   const response = await apiFetch('/feed/', {
     method: 'POST',
@@ -26,12 +37,15 @@ export async function fetchFeed(): Promise<FeedData> {
   });
   const data = await response.json();
   const rawImages = data?.images as FeedImagesMap | FeedImageEntry[] | undefined;
-  const images: FeedImagesMap = {};
-  if (rawImages && !Array.isArray(rawImages)) {
-    Object.entries(rawImages).forEach(([email, entries]) => {
-      images[email] = normalizeFeedImages(entries, email);
-    });
-  }
+  const images: FeedImagesMap =
+    rawImages && !Array.isArray(rawImages)
+      ? Object.fromEntries(
+          Object.entries(rawImages).map(([email, entries]) => [
+            email,
+            normalizeFeedImages(entries, email),
+          ])
+        )
+      : {};
   return { users: (data?.compatibleUsers as FeedUsersMap) ?? {}, images };
 }
 
@@ -41,6 +55,10 @@ export type OwnProfileData = {
   hobbies?: unknown;
 };
 
+/**
+ * Loads the signed-in user's profile.
+ * @returns The user (or null), their images and hobbies.
+ */
 export async function fetchOwnProfile(): Promise<OwnProfileData> {
   const response = await apiFetch('/feed/getUser', {
     method: 'POST',
@@ -55,6 +73,12 @@ export async function fetchOwnProfile(): Promise<OwnProfileData> {
   };
 }
 
+/**
+ * Loads another user's profile.
+ * @param id - The user's id.
+ * @returns The user and their images.
+ * @throws Error when the profile does not exist.
+ */
 export async function fetchProfile(id: string): Promise<ProfileData> {
   const response = await apiFetch('/feed/getUser', {
     method: 'POST',

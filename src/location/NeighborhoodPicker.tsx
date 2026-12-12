@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Neighborhood picker for onboarding and settings: search with server-side place
+ * resolution, a MapLibre map that snaps its center to the nearest supported neighborhood,
+ * and "Locate me".
+ */
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Map as MapLibreMap,
@@ -21,6 +27,9 @@ const DEFAULT_ID = 'santa-monica';
 const OUT_OF_RANGE = 'PadPal is only available in Los Angeles and New York right now.';
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/fiord';
 const DEFAULT_CENTER: [number, number] = [-118.4912, 34.0195];
+const DEFAULT_ZOOM = 13;
+const MAP_RESIZE_DELAY_MS = 180;
+const RESOLVE_DEBOUNCE_MS = 400;
 const MAP_WORKER_URL = `${(process.env.PUBLIC_URL || '/').replace(/\/?$/, '/')}maplibre-gl-worker.mjs`;
 
 // Webpack rewrites MapLibre's import.meta.url to a file:// build path; point at the
@@ -33,21 +42,36 @@ type NeighborhoodPickerProps = {
   onChange: (neighborhood: Neighborhood | null) => void;
 };
 
+/**
+ * What moved the map last: a search pick (fly the camera) or the user panning (snap only).
+ */
 type MoveSource = 'search' | 'map';
 
+type NeighborhoodMapProps = {
+  selection: Neighborhood | null;
+  neighborhoods: Neighborhood[];
+  moveSource: React.MutableRefObject<MoveSource>;
+  onSnap: (neighborhood: Neighborhood | null) => void;
+  onError: (message: string) => void;
+};
+
+/**
+ * MapLibre map that marks the selection and reports the nearest neighborhood when the user pans.
+ * @param props - Map props.
+ * @param props.selection - Selected neighborhood, or null.
+ * @param props.neighborhoods - Supported neighborhoods.
+ * @param props.moveSource - Shared ref telling whether the last move came from search or panning.
+ * @param props.onSnap - Called with the nearest neighborhood, or null when out of range.
+ * @param props.onError - Called with a message when the map fails.
+ * @returns The map container.
+ */
 function NeighborhoodMap({
   selection,
   neighborhoods,
   moveSource,
   onSnap,
   onError,
-}: {
-  selection: Neighborhood | null;
-  neighborhoods: Neighborhood[];
-  moveSource: React.MutableRefObject<MoveSource>;
-  onSnap: (neighborhood: Neighborhood | null) => void;
-  onError: (message: string) => void;
-}) {
+}: NeighborhoodMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
@@ -65,7 +89,7 @@ function NeighborhoodMap({
       container,
       style: MAP_STYLE,
       center: selection ? [selection.lng, selection.lat] : DEFAULT_CENTER,
-      zoom: 13,
+      zoom: DEFAULT_ZOOM,
       minZoom: 9,
       maxZoom: 17,
     });
@@ -76,6 +100,9 @@ function NeighborhoodMap({
     mapRef.current = map;
     markerRef.current = marker;
 
+    /**
+     * Snaps to the nearest neighborhood after a user pan; ignores camera moves from search picks.
+     */
     const onMoveEnd = () => {
       if (moveSource.current === 'search') {
         moveSource.current = 'map';
@@ -89,6 +116,10 @@ function NeighborhoodMap({
       }
       onSnapRef.current(nearest.neighborhood);
     };
+    /**
+     * Reports a map load error message.
+     * @param event - MapLibre error event.
+     */
     const onMapError = (event: { error?: Error | { message?: string } }) => {
       const message =
         event.error instanceof Error
@@ -98,7 +129,7 @@ function NeighborhoodMap({
     };
     map.on('moveend', onMoveEnd);
     map.on('error', onMapError);
-    const timer = window.setTimeout(() => map.resize(), 180);
+    const timer = window.setTimeout(() => map.resize(), MAP_RESIZE_DELAY_MS);
 
     return () => {
       window.clearTimeout(timer);
@@ -125,7 +156,7 @@ function NeighborhoodMap({
     if (moveSource.current === 'map') return;
     map.flyTo({
       center: [selection.lng, selection.lat],
-      zoom: Math.max(map.getZoom(), 13),
+      zoom: Math.max(map.getZoom(), DEFAULT_ZOOM),
       duration: 450,
       essential: true,
     });
@@ -134,6 +165,13 @@ function NeighborhoodMap({
   return <div ref={containerRef} className="pp-neighborhood__canvas" />;
 }
 
+/**
+ * Lets the user choose a supported neighborhood by search, map or location.
+ * @param props - Picker props.
+ * @param props.neighborhoodId - Initially selected neighborhood id.
+ * @param props.onChange - Called with the chosen neighborhood, or null when the map leaves coverage.
+ * @returns The picker.
+ */
 function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProps) {
   const [neighborhoods, setNeighborhoods] = useState<Neighborhood[]>([]);
   const [selection, setSelection] = useState<Neighborhood | null>(null);
@@ -148,6 +186,11 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
+  /**
+   * Selects a neighborhood and notifies the parent.
+   * @param neighborhood - Chosen neighborhood.
+   * @param source - Whether it came from search or the map.
+   */
   const choose = useCallback((neighborhood: Neighborhood, source: MoveSource) => {
     moveSource.current = source;
     setSelection(neighborhood);
@@ -237,11 +280,14 @@ function NeighborhoodPicker({ neighborhoodId, onChange }: NeighborhoodPickerProp
           setSearching(false);
         }
       })();
-    }, 400);
+    }, RESOLVE_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timer);
   }, [choose, neighborhoods, query, selection]);
 
+  /**
+   * Selects the neighborhood nearest the device's location, if within range.
+   */
   const locateMe = () => {
     setSearchError('');
     if (!navigator.geolocation) {
