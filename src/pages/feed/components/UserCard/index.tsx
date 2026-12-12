@@ -12,6 +12,9 @@ import { FeedCoachHand, type FeedCoachPhase } from "../FeedSwipeCoach";
 import "./styles.css";
 import type { FeedImageEntry, FeedUser, FeedUsersMap, MatchPreview } from "../../../../types/feed";
 
+const STACKED_SCALE = 0.95;
+const STACK_GROW_TRANSITION = { type: "spring", stiffness: 380, damping: 34 } as const;
+
 type UserCardProps = {
   isFront?: boolean;
   stackRotateOffset?: number;
@@ -236,6 +239,9 @@ const UserCard = ({
           .filter(Boolean)
           .join(" ")}
         style={gesture.shellStyle}
+        initial={false}
+        animate={{ scale: isFront ? 1 : STACKED_SCALE }}
+        transition={STACK_GROW_TRANSITION}
       >
         <div className="userFeedCardClip">
           <div className="userFeedCardScroll" ref={scrollRef}>
