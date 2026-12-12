@@ -135,7 +135,7 @@ Follow this exact sequence for every ticket:
 3. **Create the feature branch** off `padpal-v2`
 4. **Implement only the scoped change** — nothing more
 5. **Commit atomically** — one commit per logical change, using the correct format
-6. **Run the quality skills** — `padpal-cleanup`, `padpal-lint` and `padpal-test` (in `.claude/skills/`) on the code you changed, in that order, before every PR. Commit what they produce. `npm run lint`, `npm run typecheck` and `npm run test:ci` must pass locally
+6. **Run the quality skills** — `padpal-cleanup`, `padpal-lint` and `padpal-test` (in `.claude/skills/`) on the code you changed, in that order, before every PR. Commit what they produce. `npm run lint`, `npm run typecheck`, `npm run test:ci` and `npm run e2e:ci` must pass locally. Playwright specs live in `e2e/` (API mocked via `e2e/support/mockApi.ts`) and run in CI as the `e2e` job
 7. **Push the branch**
 8. **Open a PR** into `padpal-v2` using the mandatory PR template below
 9. **Update the Jira ticket status** to "In Review"
