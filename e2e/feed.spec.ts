@@ -126,4 +126,45 @@ test.describe('feed', () => {
     await expect(page.getByRole('heading', { name: 'Heyab, 26' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Instagram' })).toBeVisible();
   });
+  test('pulling down at the top of the card loads a fresh feed', async ({ page }) => {
+    // Arrange
+    const calls = await mockApi(page, {
+      routes: {
+        'POST /feed': (request) => {
+          const body = request.postDataJSON() as { refresh?: boolean } | null;
+          const person = body?.refresh ? RILEY : SAM;
+          return {
+            body: {
+              compatibleUsers: { [person.email]: person },
+              images: { [person.email]: [{ image: '/sign-in/bubbles/card-0.jpeg' }] },
+            },
+          };
+        },
+      },
+    });
+    await page.goto('/feed');
+    const frontCard = page.locator('.userFeedCardDiv--front');
+    await expect(frontCard.getByRole('heading', { name: 'Sam, 27' })).toBeVisible();
+    const box = await frontCard.boundingBox();
+    if (!box) throw new Error('front card not laid out');
+    const x = box.x + box.width / 2;
+    const y = box.y + 60;
+    const cdp = await page.context().newCDPSession(page);
+
+    // Act
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 10; step += 1) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y: y + step * 20 }],
+      });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+    // Assert
+    await expect(frontCard.getByRole('heading', { name: 'Riley, 29' })).toBeVisible();
+    expect(calls.filter((c) => c.path === '/feed').map((c) => c.body)).toContainEqual({
+      refresh: true,
+    });
+  });
 });

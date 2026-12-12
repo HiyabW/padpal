@@ -24,9 +24,10 @@ export type ProfileData = {
 };
 
 /**
- * How long feed data stays fresh before React Query refetches it.
+ * How long feed data stays fresh before React Query refetches it in the background. Kept short
+ * so a reopened app or a returning tab picks up new candidates (KAN-195).
  */
-export const FEED_STALE_MS = 10 * 60 * 1000;
+export const FEED_STALE_MS = 2 * 60 * 1000;
 
 /**
  * Loads the first page of the ranked feed.
@@ -37,15 +38,31 @@ export function fetchFeed(): Promise<FeedData> {
 }
 
 /**
+ * Loads the first feed page, skipping the API's Redis copy (pull to refresh).
+ * @returns Freshly ranked feed users and their images, and whether more pages exist.
+ */
+export function fetchFreshFeed(): Promise<FeedData> {
+  return fetchFeedPage([], { refresh: true });
+}
+
+/**
  * Loads one page of the ranked feed, skipping candidates already in the stack, and normalizes
  * each candidate's images.
  * @param exclude - Ids of candidates already in the stack.
+ * @param options - Request options.
+ * @param options.refresh - Ask the API to skip its cached first page.
  * @returns Feed users and their images, keyed by email, and whether more pages exist.
  */
-export async function fetchFeedPage(exclude: string[]): Promise<FeedData> {
+export async function fetchFeedPage(
+  exclude: string[],
+  { refresh = false }: { refresh?: boolean } = {}
+): Promise<FeedData> {
+  const body: { exclude?: string[]; refresh?: boolean } = {};
+  if (exclude.length > 0) body.exclude = exclude;
+  if (refresh) body.refresh = true;
   const response = await apiFetch('/feed/', {
     method: 'POST',
-    body: JSON.stringify(exclude.length > 0 ? { exclude } : {}),
+    body: JSON.stringify(body),
   });
   const data = await response.json();
   const rawImages = data?.images as FeedImagesMap | FeedImageEntry[] | undefined;

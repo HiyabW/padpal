@@ -25,3 +25,29 @@
     padding-bottom: 0;
   }
 }
+
+/* KAN-195 pull to refresh: the stack follows the finger and a spinner shows in the gap. */
+.feed > .pp-feed-stack {
+  transform: translate3d(0, var(--pp-feed-pull, 0px), 0);
+  transition: transform 220ms ease-out;
+}
+
+.feed--pulling > .pp-feed-stack {
+  transition: none;
+}
+
+.pp-feed-ptr {
+  position: relative;
+  flex-shrink: 0;
+  height: 0;
+  z-index: 1;
+}
+
+.pp-feed-ptr__spinner {
+  position: absolute;
+  top: calc(var(--pp-feed-pull, 0px) / 2 - 12px);
+  left: 50%;
+  display: flex;
+  color: var(--pp-color-text-primary);
+  transform: translateX(-50%);
+}
