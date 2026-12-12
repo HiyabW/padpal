@@ -175,7 +175,9 @@ function UserCardContent({
     setBrokenSrcs((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
   };
 
-  const nameLine = `${user.name ?? 'PadPal'}${age != null ? `, ${age}` : ''}`;
+  const displayName = user.name ?? 'PadPal';
+  const ageSuffix = age != null ? `, ${age}` : '';
+  const nameLine = `${displayName}${ageSuffix}`;
   const verified = showVerifiedBadge(user);
 
   const handleShare = async () => {
@@ -269,14 +271,29 @@ function UserCardContent({
           )}
           <div className="pp-user-card__hero-fade" aria-hidden="true" />
 
-          <button
-            type="button"
-            className="pp-user-card__share"
-            aria-label={`Share ${user.name ?? 'profile'}`}
-            onClick={handleShare}
-          >
-            <IosShareRoundedIcon className="pp-user-card__share-icon" />
-          </button>
+          <div className="pp-user-card__actions">
+            <button
+              type="button"
+              className="pp-user-card__share"
+              aria-label={`Share ${user.name ?? 'profile'}`}
+              onClick={handleShare}
+            >
+              <IosShareRoundedIcon className="pp-user-card__share-icon" />
+            </button>
+            {socials.map((s) => (
+              <a
+                key={s.key}
+                className="pp-user-card__social"
+                href={s.href}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={s.label}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <SocialIcon kind={s.key} />
+              </a>
+            ))}
+          </div>
 
           <div className="pp-user-card__hero-footer">
             {showNewHere ? (
@@ -287,8 +304,15 @@ function UserCardContent({
 
             <div className="pp-user-card__hero-meta">
               <div className="pp-user-card__identity">
-                <h2 className="pp-user-card__name">
-                  {nameLine}
+                <h2
+                  className="pp-user-card__name"
+                  aria-label={nameLine}
+                  style={{ '--pp-name-chars': nameLine.length } as React.CSSProperties}
+                >
+                  <span className="pp-user-card__name-text">{displayName}</span>
+                  {ageSuffix ? (
+                    <span className="pp-user-card__name-age">{ageSuffix}</span>
+                  ) : null}
                   {verified ? (
                     <VerifiedRoundedIcon
                       className="pp-user-card__name-icon"
@@ -337,23 +361,6 @@ function UserCardContent({
                   </p>
                 ) : null}
               </div>
-              {socials.length > 0 ? (
-                <div className="pp-user-card__socials">
-                  {socials.map((s) => (
-                    <a
-                      key={s.key}
-                      className="pp-user-card__social"
-                      href={s.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={s.label}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <SocialIcon kind={s.key} />
-                    </a>
-                  ))}
-                </div>
-              ) : null}
             </div>
 
             {hasCommon ? (

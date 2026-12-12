@@ -132,11 +132,19 @@
   pointer-events: none;
 }
 
-.pp-user-card__share {
+/* Share + socials stack down the top-right corner (KAN-165). */
+.pp-user-card__actions {
   position: absolute;
   top: var(--pp-space-4);
   right: var(--pp-space-4);
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-2);
+}
+
+.pp-user-card__share {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -172,6 +180,7 @@
   /* Keep “You guys both like” fully inside the photo frame. */
   max-height: calc(100% - var(--pp-space-8));
   overflow: hidden;
+  container-type: inline-size;
 }
 
 .pp-user-card__badges {
@@ -215,23 +224,43 @@
   flex: 1 1 auto;
 }
 
+/* Name + age stay on one line: long names shrink to fit the footer width
+   (--pp-name-chars is set inline), then ellipsize at the floor size. */
 .pp-user-card__name {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--pp-space-1);
+  min-width: 0;
+  max-width: 100%;
   margin: 0;
   color: #fff;
   font-family: var(--pp-font-body);
   font-size: clamp(1.5rem, 6vw, 1.85rem);
+  font-size: clamp(
+    1.3rem,
+    calc((100cqi - var(--pp-icon-sm) - var(--pp-space-1)) / (var(--pp-name-chars, 10) * 0.62)),
+    clamp(1.5rem, 6vw, 1.85rem)
+  );
+  white-space: nowrap;
   font-weight: var(--pp-font-bold);
   line-height: 1;
   letter-spacing: -0.02em;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
 }
 
+.pp-user-card__name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pp-user-card__name-age {
+  flex-shrink: 0;
+}
+
 .pp-user-card__name-icon {
   display: block;
   flex-shrink: 0;
+  margin-left: var(--pp-space-1);
   color: var(--pp-color-accent);
   font-size: var(--pp-icon-sm) !important;
   width: var(--pp-icon-sm) !important;
@@ -275,21 +304,12 @@
   font-size: 0.95em;
 }
 
-.pp-user-card__socials {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--pp-space-3);
-  flex: 0 0 auto;
-  align-self: center;
-}
-
 .pp-user-card__social {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.85rem;
-  height: 2.85rem;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.34);
@@ -305,8 +325,8 @@
 
 .pp-user-card__social svg {
   display: block;
-  width: 2rem;
-  height: 2rem;
+  width: 1.75rem;
+  height: 1.75rem;
   flex-shrink: 0;
 }
 
