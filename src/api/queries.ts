@@ -14,6 +14,8 @@ import type {
 export type FeedData = {
   users: FeedUsersMap;
   images: FeedImagesMap;
+  /** True when the API has another page after this one (KAN-191). */
+  hasMore: boolean;
 };
 
 export type ProfileData = {
@@ -27,13 +29,23 @@ export type ProfileData = {
 export const FEED_STALE_MS = 10 * 60 * 1000;
 
 /**
- * Loads the ranked feed and normalizes each candidate's images.
- * @returns Feed users and their images, keyed by email.
+ * Loads the first page of the ranked feed.
+ * @returns Feed users and their images, keyed by email, and whether more pages exist.
  */
-export async function fetchFeed(): Promise<FeedData> {
+export function fetchFeed(): Promise<FeedData> {
+  return fetchFeedPage([]);
+}
+
+/**
+ * Loads one page of the ranked feed, skipping candidates already in the stack, and normalizes
+ * each candidate's images.
+ * @param exclude - Ids of candidates already in the stack.
+ * @returns Feed users and their images, keyed by email, and whether more pages exist.
+ */
+export async function fetchFeedPage(exclude: string[]): Promise<FeedData> {
   const response = await apiFetch('/feed/', {
     method: 'POST',
-    body: JSON.stringify({}),
+    body: JSON.stringify(exclude.length > 0 ? { exclude } : {}),
   });
   const data = await response.json();
   const rawImages = data?.images as FeedImagesMap | FeedImageEntry[] | undefined;
@@ -46,7 +58,11 @@ export async function fetchFeed(): Promise<FeedData> {
           ])
         )
       : {};
-  return { users: (data?.compatibleUsers as FeedUsersMap) ?? {}, images };
+  return {
+    users: (data?.compatibleUsers as FeedUsersMap) ?? {},
+    images,
+    hasMore: data?.hasMore === true,
+  };
 }
 
 export type OwnProfileData = {

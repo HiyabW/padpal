@@ -37,6 +37,7 @@ import { preloadImage } from "../../components/match/preloadImage";
 import { FeedSkeleton } from "../../components/skeleton";
 import { normalizeHobbyList } from "./components/UserCard/tagLabels";
 import { filterVerifiedUsers } from "./components/feedPreferenceHelpers";
+import { useFeedNextPage } from "./feedPaging";
 import type {
   FeedImagesMap,
   FeedUser,
@@ -285,6 +286,14 @@ const Feed = () => {
       images: images[user.email],
     }));
   }, [visibleUsers, images]);
+
+  useFeedNextPage({
+    queryClient,
+    userId,
+    data: feedQuery.data,
+    visibleCount: userCards.length,
+    enabled: queriesEnabled,
+  });
 
   // Reset progress when the front card identity changes.
   const frontKey = userCards[0]?.key;
