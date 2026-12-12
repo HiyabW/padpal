@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { startTransition, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth, type AuthUser } from '../../context/AuthContext';
 import { apiFetch } from '../../api/client';
+import { hasNativeSession } from '../../api/nativeAuth';
 import { sendPhoneCode } from '../onboarding/submit';
 import AuthForm, { type AuthSubmitPayload } from './components/AuthForm';
 import LandingHero from './components/LandingHero';
@@ -21,10 +22,18 @@ function SignIn() {
   const [isSignIn, setIsSignIn] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [resumingSession] = useState(hasNativeSession);
+
+  useEffect(() => {
+    if (resumingSession) void import('../feed');
+  }, [resumingSession]);
 
   useEffect(() => {
     if (loading || !user) return;
-    navigate(needsOnboarding(user) ? '/survey' : '/feed', { replace: true });
+    // Transition keeps this screen up while the next route's chunk loads, so no spinner flashes.
+    startTransition(() => {
+      navigate(needsOnboarding(user) ? '/survey' : '/feed', { replace: true });
+    });
   }, [loading, user, navigate]);
 
   const openSignUp = () => {
@@ -132,7 +141,7 @@ function SignIn() {
       });
   }
 
-  if (!loading && user) {
+  if (user || (loading && resumingSession)) {
     return null;
   }
 
