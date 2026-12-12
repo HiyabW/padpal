@@ -14,13 +14,17 @@ const strictTsdocRules = {
         FunctionDeclaration: true,
         MethodDefinition: true,
         ClassDeclaration: true,
-        ArrowFunctionExpression: true,
-        FunctionExpression: true,
+        ArrowFunctionExpression: false,
+        FunctionExpression: false,
       },
+      contexts: [
+        "VariableDeclarator > ArrowFunctionExpression",
+        "VariableDeclarator > FunctionExpression",
+      ],
     },
   ],
   "jsdoc/require-description": "error",
-  "jsdoc/require-param": "error",
+  "jsdoc/require-param": ["error", { checkDestructured: false }],
   "jsdoc/require-param-description": "error",
   "jsdoc/require-returns": "error",
   "jsdoc/require-returns-description": "error",
@@ -30,6 +34,9 @@ const strictTsdocRules = {
 module.exports = {
   extends: ["react-app", "react-app/jest"],
   plugins: ["jsdoc"],
+  settings: {
+    jsdoc: { tagNamePreference: { file: "fileoverview" } },
+  },
   overrides: [
     {
       files: ["*.ts", "*.tsx"],
@@ -37,6 +44,8 @@ module.exports = {
       rules: {
         "jsdoc/require-jsdoc": "off",
         "jsdoc/tag-lines": "off",
+        "jsdoc/check-param-names": ["warn", { checkDestructured: false }],
+        "jsdoc/require-param": ["warn", { checkDestructured: false }],
       },
     },
     ...(DOCUMENTED.length ? [{ files: DOCUMENTED, rules: strictTsdocRules }] : []),
