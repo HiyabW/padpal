@@ -51,6 +51,7 @@ import DebouncedHandleField from '../../../components/DebouncedHandleField';
 import { Skeleton } from '../../../components/skeleton';
 import { PrimaryButton, SelectionPill } from '../../../components/ui';
 import { ROUTES, appNavigate } from '../../../navigation';
+import { isIosApp, useEdgeSwipeBack } from '../../../components/nav/useEdgeSwipeBack';
 import { uploadProfileImage } from '../../../utils/uploadImage';
 import { normalizeFeedImages } from '../../../utils/feedImages';
 import type { FeedImageEntry, FeedPrompt, FeedUser } from '../../../types/feed';
@@ -557,6 +558,16 @@ function ProfileSettingsSheet({
   onCloseRef.current = onClose;
   const panelRef = useRef<Panel>('menu');
   panelRef.current = panel;
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const optionPaneRef = useRef<HTMLDivElement | null>(null);
+  const handleBackRef = useRef<() => void>(() => {});
+
+  useEdgeSwipeBack({
+    enabled: isIosApp && open && menuEntered,
+    onBack: () => handleBackRef.current(),
+    getTarget: () =>
+      panelRef.current === 'menu' ? sheetRef.current : optionPaneRef.current,
+  });
 
   const scheduleEntered = (apply: () => void) => {
     if (enterFrameRef.current != null) {
@@ -759,6 +770,7 @@ function ProfileSettingsSheet({
       setPanel('menu');
     }, SHEET_MOTION_MS);
   };
+  handleBackRef.current = handleBack;
 
   async function patchProfile(
     payload: Record<string, unknown>,
@@ -1496,6 +1508,7 @@ function ProfileSettingsSheet({
       role="presentation"
     >
       <div
+        ref={sheetRef}
         className="pp-profile-settings__sheet pp-profile-settings__sheet--menu"
         role="dialog"
         aria-modal="true"
@@ -1780,7 +1793,10 @@ function ProfileSettingsSheet({
           </div>
 
           {panel !== 'menu' ? (
-            <div className="pp-profile-settings__pane pp-profile-settings__pane--option">
+            <div
+              ref={optionPaneRef}
+              className="pp-profile-settings__pane pp-profile-settings__pane--option"
+            >
         {panel === 'email' ? (
           <form className="pp-profile-settings__panel" onSubmit={submitChangeEmail}>
             <p className="pp-profile-settings__hint">
