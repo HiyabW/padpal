@@ -31,8 +31,8 @@
   flex-direction: column;
   width: min(100%, 28rem);
   /* Stable sheet height so drill-ins don't jump the grabber (Instagram-like). */
-  height: min(72vh, 36rem);
-  max-height: min(92vh, 46rem);
+  height: min(72vh, 36rem, calc(100% - var(--pp-safe-top) - var(--pp-space-4)));
+  max-height: min(92vh, 46rem, calc(100% - var(--pp-safe-top) - var(--pp-space-4)));
   background: var(--pp-color-bg-app);
   color: var(--pp-color-text-primary);
   border-top-left-radius: var(--pp-radius-lg);
