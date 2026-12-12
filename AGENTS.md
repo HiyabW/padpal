@@ -20,6 +20,10 @@ PadPal is a React roommate-matching app (swipe UI, identity verification, chat).
 3. Read the source you will touch. Design-system tickets also require the [v2 mockup reference](https://padpal.atlassian.net/wiki/spaces/SD/pages/491522/v2+mockup+reference) and `src/design/README.md`. Update that page's decision log when a choice is locked. Archive the page when [KAN-9](https://padpal.atlassian.net/browse/KAN-9) (home feed v2) is merged.
 4. PRs use the template in `WORKFLOW.md` and target `padpal-v2`.
 
+## Before every PR
+
+Always run the `padpal-cleanup`, `padpal-lint` and `padpal-test` skills (in `.claude/skills/`) on the code you changed, in that order, then make sure `npm run lint`, `npm run typecheck` and `npm run test:ci` pass. Commit what they produce in the same PR.
+
 ## Docs
 
 Docs live in Confluence under [Engineering](https://padpal.atlassian.net/wiki/spaces/SD/pages/524332/Engineering) and [Product](https://padpal.atlassian.net/wiki/spaces/SD/pages/524289/Product), not in this repo. Do not create a `docs/` directory. Publish design specs under [Design specs](https://padpal.atlassian.net/wiki/spaces/SD/pages/622593/Design+specs) and implementation plans under [Implementation plans](https://padpal.atlassian.net/wiki/spaces/SD/pages/65655/Implementation+plans).
@@ -27,7 +31,8 @@ Docs live in Confluence under [Engineering](https://padpal.atlassian.net/wiki/sp
 ## Code
 
 - Match existing patterns in the files you edit. Prefer the smallest change that meets the ticket.
-- **Comments:** add one only when the code cannot be made clear on its own — a non-obvious constraint, a workaround, or a safety invariant. Do not narrate what the code does. Do not leave commented-out code. Do not scatter comments through a change.
+- **Docblocks:** every file starts with a `@fileoverview` TSDoc block and every function has a TSDoc block with a description, `@param` and `@returns` (enforced by `padpal-lint`). No `{type}` tags in TypeScript.
+- **Inline comments:** add one only when the code cannot be made clear on its own — a non-obvious constraint, a workaround, or a safety invariant. Do not narrate what the code does. Do not leave commented-out code. Do not scatter comments through a change.
 - Do not commit secrets (`.env`, credentials).
 - **Mobile first:** design for an iPhone in portrait first; desktop is secondary. Use touch targets of at least 44pt, respect safe areas (notch, home indicator), and never rely on hover alone.
 - For UI, layout, routing, or client-state changes, verify the flow in the browser at a mobile viewport before calling the work done. When the change touches native behavior (camera, push, keyboard, safe areas), also check it in the iOS simulator.
