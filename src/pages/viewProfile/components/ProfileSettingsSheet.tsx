@@ -25,6 +25,7 @@ import PetsOutlinedIcon from '@mui/icons-material/PetsOutlined';
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
+import AppsRoundedIcon from '@mui/icons-material/AppsRounded';
 import Switch from '@mui/material/Switch';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -49,9 +50,20 @@ import { ROUTES, appNavigate } from '../../../navigation';
 import { isIosApp, useEdgeSwipeBack } from '../../../components/nav/useEdgeSwipeBack';
 import { uploadProfileImage } from '../../../utils/uploadImage';
 import { normalizeFeedImages } from '../../../utils/feedImages';
-import type { FeedImageEntry, FeedUser } from '../../../types/feed';
+import type { FeedImageEntry, FeedUser, IntegrationProvider } from '../../../types/feed';
 import type { UsernameAvailabilityStatus } from '../../onboarding/steps/usernameAvailability';
-import PinterestIcon from '../../feed/components/UserCard/PinterestIcon';
+import IntegrationIcon from '../../feed/components/UserCard/integrations/IntegrationIcon';
+import {
+  INTEGRATION_PROVIDERS,
+  integrationProvider,
+} from '../../feed/components/UserCard/integrations/integrationProviders';
+import { DEFAULT_HUB_PROVIDERS, fetchHubProviders } from '../../../api/integrations';
+import {
+  IntegrationConnectForm,
+  IntegrationHubGrid,
+  connectedIntegrations,
+  integrationHubSublabel,
+} from './IntegrationHub';
 import { pinterestBoardView } from '../../feed/components/UserCard/pinterestPins';
 import { isValidUsername } from '../../onboarding/steps';
 import CityStep from '../../onboarding/steps/CityStep';
@@ -80,7 +92,6 @@ import {
   lifestyleValueOf,
   mergeUserUpdate,
   moveInSublabel,
-  pinterestSublabel,
   promptsSublabel,
   providerLabel,
   readConnection,
@@ -173,6 +184,9 @@ function ProfileSettingsSheet({
     tiktok: 'idle',
   });
   const [pinterestUrl, setPinterestUrl] = useState('');
+  const [hubApp, setHubApp] = useState<IntegrationProvider | null>(null);
+  const [hubProviders, setHubProviders] =
+    useState<IntegrationProvider[]>(DEFAULT_HUB_PROVIDERS);
   const [lifestyleValue, setLifestyleValue] = useState('');
   const [photos, setPhotos] = useState<EditablePhoto[]>([]);
   const [photosLoading, setPhotosLoading] = useState(false);
@@ -443,6 +457,10 @@ function ProfileSettingsSheet({
       return;
     }
     resetTransient();
+    if (panel === 'integration' || panel === 'pinterest') {
+      setPanel('integrations');
+      return;
+    }
     setPushed(false);
     if (editorBackTimerRef.current != null) {
       window.clearTimeout(editorBackTimerRef.current);
@@ -555,7 +573,26 @@ function ProfileSettingsSheet({
     if (next === 'pinterest') {
       setPinterestUrl(String(user?.pinterestBoard?.url || ''));
     }
+    if (next === 'integrations') {
+      void fetchHubProviders().then(setHubProviders);
+    }
     beginPush(next);
+  };
+
+  /**
+   * Opens one app's form from the hub grid without sliding the pane again.
+   * @param provider - Hub app.
+   */
+  const openHubApp = (provider: IntegrationProvider) => {
+    resetTransient();
+    if (provider === 'pinterest') {
+      setPinterestUrl(String(user?.pinterestBoard?.url || ''));
+      setPanel('pinterest');
+    } else {
+      setHubApp(provider);
+      setPanel('integration');
+    }
+    optionPaneRef.current?.scrollTo?.({ top: 0 });
   };
 
   /**
@@ -1132,8 +1169,9 @@ function ProfileSettingsSheet({
   const promptsRowSublabel = promptsSublabel(user);
   const moveInRowSublabel = moveInSublabel(user);
   const socialsRowSublabel = socialSublabel(user);
-  const pinterestRowSublabel = pinterestSublabel(user);
+  const hubRowSublabel = integrationHubSublabel(user);
   const hasPinterestBoard = Boolean(user?.pinterestBoard?.url);
+  const hasHubApps = connectedIntegrations(user).length > 0;
   const savedPinterest = pinterestBoardView(user);
 
   const lifestyleRows = LIFESTYLE_PREFS.filter((field) =>
@@ -1196,17 +1234,17 @@ function ProfileSettingsSheet({
     'Social links',
     socialsRowSublabel
   );
-  const showPinterest = settingsHit(
+  const showHub = settingsHit(
     settingsQuery,
-    'Pinterest',
-    'Pinterest board',
+    'Integration hub',
+    'integrations',
+    'apps',
     'mood board',
-    'meme board',
-    'pins',
-    pinterestRowSublabel
+    hubRowSublabel,
+    ...INTEGRATION_PROVIDERS.map((entry) => entry.name)
   );
-  const showPinterestSpotlight = showPinterest && !hasPinterestBoard;
-  const showPinterestRow = showPinterest && hasPinterestBoard;
+  const showHubSpotlight = showHub && !hasHubApps;
+  const showHubRow = showHub && hasHubApps;
   const showAccount =
     showEmail ||
     showVerify ||
@@ -1217,7 +1255,7 @@ function ProfileSettingsSheet({
     showNeighborhood ||
     showMoveIn ||
     showSocials ||
-    showPinterestRow;
+    showHubRow;
   const showDarkMode = settingsHit(
     settingsQuery,
     'How you use PadPal',
@@ -1245,7 +1283,7 @@ function ProfileSettingsSheet({
   const hasSettingsMatch =
     lifestyleRows.length > 0 ||
     showAccount ||
-    showPinterestSpotlight ||
+    showHubSpotlight ||
     showUsage ||
     showDelete ||
     showSignOut;
@@ -1278,7 +1316,11 @@ function ProfileSettingsSheet({
           >
             <ArrowBackIosNewRoundedIcon fontSize="small" />
           </button>
-          <h2>{PANEL_TITLES[panel]}</h2>
+          <h2>
+            {panel === 'integration' && hubApp
+              ? integrationProvider(hubApp)?.name ?? PANEL_TITLES[panel]
+              : PANEL_TITLES[panel]}
+          </h2>
           <span className="pp-profile-settings__header-spacer" aria-hidden />
         </header>
 
@@ -1304,19 +1346,35 @@ function ProfileSettingsSheet({
               }
               key={settingsQuery.trim().toLowerCase()}
             >
-            {showPinterestSpotlight ? (
+            {showHubSpotlight ? (
               <button
                 type="button"
                 className="pp-profile-settings__pin-spotlight"
-                onClick={() => openPanel('pinterest')}
+                onClick={() => openPanel('integrations')}
               >
-                <span className="pp-profile-settings__pin-kicker">New</span>
-                <span className="pp-profile-settings__pin-title">Add a Pinterest board</span>
-                <span className="pp-profile-settings__pin-copy">
-                  A meme board, a roommate mood board, whatever feels like you.
-                  The latest pins show up at the bottom of your card.
+                <span className="pp-profile-settings__pin-kicker pp-hub-spotlight__kicker">
+                  New
                 </span>
-                <span className="pp-profile-settings__pin-cta">Add a board</span>
+                <span className="pp-profile-settings__pin-title">Integration hub</span>
+                <span className="pp-profile-settings__pin-copy">
+                  Show people what you’re into before they message you. Add your
+                  most played games, a playlist, your favorite films or books.
+                </span>
+                <span className="pp-hub-spotlight__apps" aria-hidden>
+                  {INTEGRATION_PROVIDERS.filter((entry) => entry.id !== 'appleMusic').map(
+                    (entry) => (
+                      <span key={entry.id} className={`pp-hub__icon pp-hub__icon--${entry.id}`}>
+                        <IntegrationIcon
+                          provider={entry.id}
+                          color={entry.id === 'letterboxd' ? undefined : '#fff'}
+                        />
+                      </span>
+                    )
+                  )}
+                </span>
+                <span className="pp-profile-settings__pin-cta pp-hub-spotlight__cta">
+                  Open the hub
+                </span>
               </button>
             ) : null}
             {lifestyleRows.length ? (
@@ -1410,12 +1468,12 @@ function ProfileSettingsSheet({
                   onClick={() => openPanel('moveIn')}
                 />
                 ) : null}
-                {showPinterestRow ? (
+                {showHubRow ? (
                 <SettingsRow
-                  label="Pinterest board"
-                  sublabel={pinterestRowSublabel}
-                  icon={<PinterestIcon className="pp-profile-settings__pin-icon" />}
-                  onClick={() => openPanel('pinterest')}
+                  label="Integration hub"
+                  sublabel={hubRowSublabel}
+                  icon={<AppsRoundedIcon fontSize="small" />}
+                  onClick={() => openPanel('integrations')}
                 />
                 ) : null}
                 {showSocials ? (
@@ -2178,6 +2236,18 @@ function ProfileSettingsSheet({
             ) : null}
             </div>
           </div>
+        ) : null}
+
+        {panel === 'integrations' ? (
+          <IntegrationHubGrid user={user} providers={hubProviders} onPick={openHubApp} />
+        ) : null}
+
+        {panel === 'integration' && hubApp && hubApp !== 'pinterest' ? (
+          <IntegrationConnectForm
+            provider={hubApp}
+            user={user}
+            onUserUpdated={onUserUpdated}
+          />
         ) : null}
 
         {panel === 'pinterest' ? (

@@ -1,0 +1,206 @@
+.pp-hub__count {
+  margin: 0 0 var(--pp-space-3);
+  color: var(--pp-color-text-primary);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+  font-weight: 600;
+}
+
+.pp-hub__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.1rem 0.5rem;
+}
+
+.pp-hub__app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pp-color-text-primary);
+  font-family: var(--pp-font-body);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pp-hub__app:active .pp-hub__icon {
+  transform: scale(0.94);
+}
+
+.pp-hub__app:focus-visible {
+  outline: none;
+}
+
+.pp-hub__app:focus-visible .pp-hub__icon {
+  outline: 2px solid var(--pp-color-border-focus);
+  outline-offset: 3px;
+}
+
+.pp-hub__app.is-muted {
+  opacity: 0.4;
+}
+
+.pp-hub__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 0.95rem;
+  background: #2c2c2e;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transition: transform 120ms ease;
+}
+
+.pp-hub__icon svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: block;
+}
+
+.pp-hub__icon--steam {
+  background: linear-gradient(160deg, #1b2838, #2a475e);
+}
+
+.pp-hub__icon--pinterest {
+  background: #e60023;
+}
+
+.pp-hub__icon--spotify {
+  background: #1db954;
+}
+
+.pp-hub__icon--appleMusic {
+  background: linear-gradient(160deg, #fb5c74, #fa233b);
+}
+
+.pp-hub__icon--letterboxd {
+  background: #202830;
+}
+
+.pp-hub__icon--letterboxd svg {
+  width: 2.1rem;
+}
+
+.pp-hub__icon--goodreads {
+  background: #553b08;
+}
+
+.pp-hub__icon--youtube {
+  background: #ff0000;
+}
+
+.pp-hub__icon--strava {
+  background: #fc4c02;
+}
+
+.pp-hub__check {
+  position: absolute;
+  right: -0.3rem;
+  bottom: -0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: var(--pp-color-accent);
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--pp-color-bg-base, #000);
+}
+
+.pp-hub__check svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.pp-hub__app.is-on .pp-hub__name {
+  font-weight: 600;
+}
+
+.pp-hub__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--pp-color-text-subtle);
+}
+
+.pp-hub__app.is-on .pp-hub__name {
+  color: var(--pp-color-text-primary);
+}
+
+.pp-hub__note {
+  margin: var(--pp-space-4) 0 0;
+  color: #a8a8a8;
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+}
+
+.pp-hub__hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.pp-hub__hero .pp-hub__icon {
+  flex: 0 0 3rem;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.8rem;
+}
+
+.pp-hub__hero .pp-hub__icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.pp-hub__preview--games img,
+.pp-hub__preview--video img {
+  aspect-ratio: 184 / 69;
+}
+
+.pp-hub__preview--posters img {
+  aspect-ratio: 2 / 3;
+}
+
+.pp-hub__preview--tracks img {
+  aspect-ratio: 1;
+}
+
+.pp-hub__saved {
+  margin: 0 0 var(--pp-space-4);
+  color: var(--pp-color-text-subtle);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-text-sm);
+}
+
+.pp-hub-spotlight__apps {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0.1rem;
+}
+
+.pp-hub-spotlight__apps .pp-hub__icon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.55rem;
+}
+
+.pp-hub-spotlight__apps .pp-hub__icon svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.pp-hub-spotlight__apps .pp-hub__icon--letterboxd svg {
+  width: 1.3rem;
+}
+
+.pp-hub-spotlight__kicker,
+.pp-hub-spotlight__cta {
+  background: var(--pp-color-accent) !important;
+}

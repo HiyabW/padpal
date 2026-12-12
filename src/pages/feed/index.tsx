@@ -42,6 +42,7 @@ import { useFeedNextPage } from "./feedPaging";
 import { markSwiped, withoutSwiped } from "./sessionSwipes";
 import { PULL_THRESHOLD_PX, usePullToRefresh } from "./usePullToRefresh";
 import CircularProgress from "@mui/material/CircularProgress";
+import { previewIntegrations } from "./components/UserCard/integrations/previewIntegrations";
 import type {
   FeedImagesMap,
   FeedUser,
@@ -96,6 +97,7 @@ const Feed = () => {
   const [searchParams] = useSearchParams();
   // `?preview=1` is intentional for mockup QA on Vercel previews as well as local.
   const previewMode = searchParams.get("preview") === "1";
+  const previewHub = searchParams.get("hub");
   // `?skeleton=1` pins the loading shimmer for layout QA (KAN-57).
   const forceSkeleton = searchParams.get("skeleton") === "1";
   const { user: authUser, loading, isAuthenticated } = useAuth();
@@ -151,9 +153,14 @@ const Feed = () => {
   const users: FeedUsersMap = useMemo(
     () =>
       previewMode
-        ? { [PREVIEW_USER.email]: PREVIEW_USER }
+        ? {
+            [PREVIEW_USER.email]: {
+              ...PREVIEW_USER,
+              integrations: previewIntegrations(previewHub),
+            },
+          }
         : withoutSwiped(userId, feedQuery.data?.users ?? {}),
-    [previewMode, userId, feedQuery.data?.users]
+    [previewMode, previewHub, userId, feedQuery.data?.users]
   );
   const images: FeedImagesMap = useMemo(
     () => (previewMode ? { [PREVIEW_USER.email]: PREVIEW_IMAGES } : feedQuery.data?.images ?? {}),

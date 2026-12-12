@@ -30,6 +30,36 @@ export type PinterestBoard = {
   fetchedAt?: string | null;
 };
 
+export type IntegrationProvider =
+  | 'steam'
+  | 'pinterest'
+  | 'spotify'
+  | 'appleMusic'
+  | 'letterboxd'
+  | 'goodreads'
+  | 'youtube'
+  | 'strava';
+
+/** One clickable tile inside a card integration (a game, film, book, track or video). */
+export type IntegrationItem = {
+  id?: string;
+  title?: string;
+  subtitle?: string;
+  imageUrl?: string;
+  link?: string;
+};
+
+/** A connected hub app as saved by the API. Pinterest lives in `pinterestBoard`. */
+export type ProfileIntegration = {
+  provider: Exclude<IntegrationProvider, 'pinterest'>;
+  url: string;
+  title?: string;
+  subtitle?: string;
+  imageUrl?: string;
+  items?: IntegrationItem[];
+  fetchedAt?: string | null;
+};
+
 export type SocialConnectionPublic = {
   handle: string;
   profileUrl: string;
@@ -68,6 +98,7 @@ export type FeedUser = {
     tiktok?: SocialConnectionPublic | null;
   };
   pinterestBoard?: PinterestBoard | null;
+  integrations?: ProfileIntegration[];
   prompts?: FeedPrompt[];
   isVerified?: boolean;
   [key: string]: unknown;

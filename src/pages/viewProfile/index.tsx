@@ -18,6 +18,7 @@ import type { FeedImageEntry, FeedUser, FeedUsersMap } from '../../types/feed';
 import ProfileSettingsSheet from './components/ProfileSettingsSheet';
 import { isIosApp, useEdgeSwipeBack } from '../../components/nav/useEdgeSwipeBack';
 import { chromeUsername, visibleProfileUser } from './profileVisibility';
+import { previewIntegrations } from '../feed/components/UserCard/integrations/previewIntegrations';
 import './styles.css';
 
 /** Dev-only fixture for `/viewProfile?preview=1` visual QA (KAN-13). */
@@ -110,15 +111,15 @@ const ViewProfile = () => {
     enabled: !previewMode && isAuthenticated && Boolean(viewerId && profileId),
   });
 
-  const previewFixture = useMemo(
-    () =>
-      previewAsOther
-        ? PREVIEW_OTHER
-        : previewStarterBio
-          ? { ...PREVIEW_OWN, bioGenerated: true }
-          : PREVIEW_OWN,
-    [previewAsOther, previewStarterBio]
-  );
+  const previewHub = searchParams.get('hub');
+  const previewFixture = useMemo(() => {
+    const base = previewAsOther
+      ? PREVIEW_OTHER
+      : previewStarterBio
+        ? { ...PREVIEW_OWN, bioGenerated: true }
+        : PREVIEW_OWN;
+    return previewHub ? { ...base, integrations: previewIntegrations(previewHub) } : base;
+  }, [previewAsOther, previewStarterBio, previewHub]);
   const user: FeedUser | null = previewMode
     ? previewFixture
     : profileQuery.data?.user ?? null;

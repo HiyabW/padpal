@@ -58,6 +58,8 @@ export type Panel =
   | 'prompts'
   | 'socials'
   | 'pinterest'
+  | 'integrations'
+  | 'integration'
   | 'neighborhood'
   | 'moveIn'
   | 'notifications'
@@ -74,6 +76,8 @@ export const PANEL_TITLES: Record<Panel, string> = {
   prompts: 'Fun questions',
   socials: 'Social links',
   pinterest: 'Pinterest board',
+  integrations: 'Integration hub',
+  integration: 'Integration hub',
   neighborhood: 'Neighborhood',
   moveIn: 'Move-in date',
   notifications: 'Notifications',

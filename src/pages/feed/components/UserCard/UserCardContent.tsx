@@ -12,6 +12,8 @@ import type { FeedImageEntry, FeedUser } from '../../../../types/feed';
 import SocialIcon, { type SocialKind } from './SocialIcon';
 import PinterestIcon from './PinterestIcon';
 import { pinterestBoardView } from './pinterestPins';
+import IntegrationSection from './integrations/IntegrationSection';
+import { integrationViews } from './integrations/integrationView';
 import {
   formatMoveInCardLabel,
   readStringList,
@@ -204,6 +206,8 @@ function UserCardContent({
   }, [user.socialConnections?.instagram?.feedSnapshot]);
   const igHandle = readConnectionHandle(user);
   const pinterest = useMemo(() => pinterestBoardView(user), [user]);
+  const integrations = useMemo(() => integrationViews(user), [user]);
+  const firstName = (user.name ?? '').trim().split(/\s+/)[0] || undefined;
   const budgetMax = readBudgetMax(user);
   const moveInLabel = formatMoveInCardLabel(user.expectedMoveOut);
   const moveToCity = readMoveToCity(user);
@@ -505,6 +509,12 @@ function UserCardContent({
         </section>
       ) : null}
 
+      {integrations
+        .filter((view) => view.provider === 'steam')
+        .map((view) => (
+          <IntegrationSection key={view.provider} view={view} firstName={firstName} />
+        ))}
+
       {pinterest ? (
         <section className="pp-user-card__pin-board" aria-label="Pinterest board">
           <h3 className="pp-user-card__pin-head">
@@ -564,6 +574,12 @@ function UserCardContent({
           </div>
         </section>
       ) : null}
+
+      {integrations
+        .filter((view) => view.provider !== 'steam')
+        .map((view) => (
+          <IntegrationSection key={view.provider} view={view} firstName={firstName} />
+        ))}
     </div>
   );
 }
