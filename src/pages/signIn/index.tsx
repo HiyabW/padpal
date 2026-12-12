@@ -3,10 +3,22 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth, type AuthUser } from '../../context/AuthContext';
 import { apiFetch } from '../../api/client';
 import { hasNativeSession } from '../../api/nativeAuth';
+import { isNativePlatform } from '../../native/capacitor';
 import { sendPhoneCode } from '../onboarding/submit';
 import AuthForm, { type AuthSubmitPayload } from './components/AuthForm';
 import LandingHero from './components/LandingHero';
 import { writeSignupOtpHandoff } from './signupOtpHandoff';
+import {
+  SsoCancelledError,
+  fetchSsoConfig,
+  getAppleCredential,
+  getGoogleCredential,
+  loadAppleSdk,
+  signInWithSso,
+  type SsoConfig,
+  type SsoCredential,
+  type SsoProvider,
+} from './sso/providers';
 import './styles.css';
 
 function needsOnboarding(user: AuthUser | null) {
@@ -23,6 +35,28 @@ function SignIn() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [resumingSession] = useState(hasNativeSession);
+  const [ssoConfig, setSsoConfig] = useState<SsoConfig | null>(null);
+  const [ssoError, setSsoError] = useState('');
+
+  useEffect(() => {
+    // Native sign-in needs the iOS SDKs; the web popups don't work inside WKWebView.
+    if (isNativePlatform) return;
+    let cancelled = false;
+    fetchSsoConfig()
+      .then((config) => {
+        if (cancelled) return;
+        setSsoConfig(config);
+        if (config.apple) void loadAppleSdk().catch(() => undefined);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const ssoProviders = (['apple', 'google'] as SsoProvider[]).filter(
+    (provider) => Boolean(ssoConfig?.[provider])
+  );
 
   useEffect(() => {
     if (resumingSession) void import('../feed');
@@ -51,6 +85,27 @@ function SignIn() {
   const backToLanding = () => {
     setError('');
     setPhase('landing');
+  };
+
+  const handleSso = (provider: SsoProvider) => {
+    const clientId = ssoConfig?.[provider]?.clientId;
+    if (!clientId || isLoading) return;
+    setSsoError('');
+    const credential: Promise<SsoCredential> =
+      provider === 'apple' ? getAppleCredential(clientId) : getGoogleCredential(clientId);
+    setIsLoading(true);
+    credential
+      .then((value) => signInWithSso(provider, value))
+      .then(async (data) => {
+        await refreshUser();
+        navigate(data.gender ? '/feed' : '/survey', { replace: true });
+      })
+      .catch((err) => {
+        if (!(err instanceof SsoCancelledError)) {
+          setSsoError(err instanceof Error ? err.message : 'Sign in failed');
+        }
+        setIsLoading(false);
+      });
   };
 
   const toggleAuthMode = () => {
@@ -152,7 +207,14 @@ function SignIn() {
       <div className="pp-sign-in__shell">
         <div key={phase} className="pp-sign-in__phase">
           {phase === 'landing' ? (
-            <LandingHero onSignUp={openSignUp} onLogIn={openLogIn} />
+            <LandingHero
+              onSignUp={openSignUp}
+              onLogIn={openLogIn}
+              ssoProviders={ssoProviders}
+              onSso={handleSso}
+              ssoBusy={isLoading}
+              ssoError={ssoError}
+            />
           ) : (
             <AuthForm
               isSignIn={isSignIn}

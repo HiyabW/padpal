@@ -97,8 +97,17 @@ function Onboarding() {
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [photosError, setPhotosError] = useState('');
 
-  const step = ONBOARDING_STEPS[stepIndex];
-  const progress = ((stepIndex + 1) / ONBOARDING_STEPS.length) * 100;
+  // Apple/Google sign-ups have no phone number to verify.
+  const skipPhoneVerify = Boolean(user && !user.phone);
+  const steps = useMemo(
+    () =>
+      skipPhoneVerify
+        ? ONBOARDING_STEPS.filter((entry) => entry.kind !== 'phoneVerify')
+        : ONBOARDING_STEPS,
+    [skipPhoneVerify]
+  );
+  const step = steps[stepIndex];
+  const progress = ((stepIndex + 1) / steps.length) * 100;
 
   useEffect(() => {
     if (previewMode) return;
@@ -341,7 +350,7 @@ function Onboarding() {
       return;
     }
 
-    if (stepIndex === ONBOARDING_STEPS.length - 1) {
+    if (stepIndex === steps.length - 1) {
       await finish();
       return;
     }

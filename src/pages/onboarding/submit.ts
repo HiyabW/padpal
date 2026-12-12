@@ -63,7 +63,7 @@ export function buildSlimSurveyPayload(
     gender: answers.gender,
     genderPreferences: answers.genderPreferences,
     username: answers.username.replace(/^@/, '').toLowerCase(),
-    phone: answers.phone,
+    ...(answers.phone ? { phone: answers.phone } : {}),
     prompts,
   };
 }
