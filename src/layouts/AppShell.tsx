@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { BottomNavBar } from '../components/nav';
+import { useAuth } from '../context/AuthContext';
 import {
   clearChatUnreadHintHandler,
   destroyChatSocket,
@@ -11,6 +12,7 @@ import './AppShell.css';
 
 function AppShell() {
   const location = useLocation();
+  const { isAuthenticated } = useAuth();
   const pathnameRef = useRef(location.pathname);
   const mainRef = useRef<HTMLElement>(null);
   const [showChatBadge, setShowChatBadge] = useState(false);
@@ -32,6 +34,7 @@ function AppShell() {
   }, [location.pathname]);
 
   useEffect(() => {
+    if (!isAuthenticated) return undefined;
     ensureChatSocketConnected();
     setChatUnreadHintHandler(() => {
       if (pathnameRef.current !== '/chat') {
@@ -43,7 +46,7 @@ function AppShell() {
       clearChatUnreadHintHandler();
       destroyChatSocket();
     };
-  }, []);
+  }, [isAuthenticated]);
 
   return (
     <div className="pp-app-shell">
