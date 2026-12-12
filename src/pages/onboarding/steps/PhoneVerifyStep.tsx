@@ -1,3 +1,7 @@
+/**
+ * @fileoverview SMS code step with a resend countdown.
+ */
+
 import React from 'react';
 import { FormField, TextInput, PrimaryButton } from '../../../components/ui';
 import './steps.css';
@@ -12,6 +16,11 @@ export type PhoneVerifyStepProps = {
   onResend: () => void;
 };
 
+/**
+ * Code input with a resend button once the cooldown ends.
+ * @param props - Phone, code value, error, resend countdown/state and handlers.
+ * @returns The step body.
+ */
 function PhoneVerifyStep({
   phone,
   value,

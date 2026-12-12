@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Design-system text input with error styling and optional start/end adornments.
+ */
+
 import React, { type ChangeEventHandler, type InputHTMLAttributes, type ReactNode } from 'react';
 import './TextInput.css';
 
@@ -20,6 +24,11 @@ export type TextInputProps = Omit<
   'aria-invalid'?: boolean;
 };
 
+/**
+ * Text input; wraps itself in an adornment container only when an adornment is given.
+ * @param props - value/onChange, error, fullWidth, startAdornment, endAdornment and native input props.
+ * @returns The input, or the wrapper holding it.
+ */
 const TextInput = ({
   id,
   type = 'text',

@@ -226,3 +226,39 @@ describe('move-to city on the user card', () => {
     expect(screen.queryByLabelText(/Looking in/)).not.toBeInTheDocument();
   });
 });
+
+describe('hero social links', () => {
+  test('stack below the share button, next to the name, in Instagram, X, TikTok order', () => {
+    render(
+      <UserCardContent
+        user={{ ...baseUser, name: 'Woldegebriel', instagram: 'wg', twitter: 'wg', tiktok: 'wg' }}
+        images={[]}
+      />
+    );
+
+    const heading = screen.getByRole('heading', { name: 'Woldegebriel, 24' });
+    const links = ['Instagram', 'X', 'TikTok'].map((label) =>
+      screen.getByRole('link', { name: label })
+    );
+    const share = screen.getByRole('button', { name: 'Share Woldegebriel' });
+
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      'https://instagram.com/wg',
+      'https://x.com/wg',
+      'https://www.tiktok.com/@wg',
+    ]);
+    links.forEach((link) => {
+      expect(share.contains(link)).toBe(false);
+      expect(
+        heading.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+  });
+
+  test('renders no social column when the user has no links', () => {
+    const { container } = render(<UserCardContent user={baseUser} images={[]} />);
+
+    expect(screen.queryByRole('link', { name: /Instagram|^X$|TikTok/ })).not.toBeInTheDocument();
+    expect(container.querySelector('.pp-user-card__socials')).toBeNull();
+  });
+});

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview One-time feed intro dialog shown after signup, offering to set up filters.
+ */
+
 import React, { useEffect, useRef, useState } from 'react';
 import { PrimaryButton } from '../../../components/ui';
 import './FeedIntro.css';
@@ -11,10 +15,19 @@ export type FeedIntroProps = {
   onSetup: () => void;
 };
 
+/**
+ * Whether the user asked for reduced motion.
+ * @returns True when reduced motion is on.
+ */
 function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 }
 
+/**
+ * Intro dialog that fades in and out, locks page scroll and closes on Escape or backdrop tap.
+ * @param props - open, onDismiss and onSetup.
+ * @returns The dialog, or null when closed.
+ */
 function FeedIntro({ open, onDismiss, onSetup }: FeedIntroProps) {
   const [rendered, setRendered] = useState(open);
   const [entered, setEntered] = useState(false);
@@ -60,6 +73,10 @@ function FeedIntro({ open, onDismiss, onSetup }: FeedIntroProps) {
 
   useEffect(() => {
     if (!rendered) return undefined;
+    /**
+     * Dismisses on Escape.
+     * @param event - Key press.
+     */
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') beginClose(onDismiss);
     };
@@ -67,6 +84,10 @@ function FeedIntro({ open, onDismiss, onSetup }: FeedIntroProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [rendered, onDismiss]);
 
+  /**
+   * Fades the dialog out, then runs the callback.
+   * @param done - Called once the fade finishes.
+   */
   function beginClose(done: () => void) {
     if (closingRef.current) return;
     closingRef.current = true;

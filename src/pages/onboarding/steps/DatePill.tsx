@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Month / day / year select pill shared by the birthday and move-in steps.
+ */
+
 import React, { useEffect, useState } from 'react';
 import {
   MONTH_OPTIONS,
@@ -20,8 +24,10 @@ export type DatePillProps = {
 };
 
 /**
- * Hero MM / DD / YYYY selects — day is always choosable (unlike some native
- * date pickers that trap you in month/year mode). Shared by birthday + move-in.
+ * Hero MM / DD / YYYY selects. Day is always choosable (unlike some native
+ * date pickers that trap you in month/year mode). Shared by birthday and move-in.
+ * @param props - Date value, onChange, year options, aria-label and className.
+ * @returns The date pill.
  */
 function DatePill({
   value,
@@ -39,6 +45,10 @@ function DatePill({
     }
   }, [value]);
 
+  /**
+   * Applies a month/day/year change, clamping the day to the month.
+   * @param patch - Changed parts.
+   */
   const update = (patch: Partial<DateParts>) => {
     setParts((prev) => {
       const next: DateParts = { ...prev, ...patch };

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Root routes: sign-in and onboarding outside the app shell, lazy-loaded tabs inside it.
+ */
+
 import './App.css';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import React, { Suspense, useEffect } from 'react';
@@ -8,6 +12,9 @@ import { setAppNavigate, ROUTES } from './navigation';
 import { AppShell } from './layouts';
 import { registerUniversalLinkHandler } from './native/deepLinks';
 
+/** Proactive session refresh interval, shorter than the access token lifetime. */
+const TOKEN_REFRESH_INTERVAL_MS = 45 * 60 * 1000;
+
 const Feed = React.lazy(() => import('./pages/feed'));
 const Chat = React.lazy(() => import('./pages/chat'));
 const ViewProfile = React.lazy(() => import('./pages/viewProfile'));
@@ -15,6 +22,11 @@ const Survey = React.lazy(() => import('./pages/onboarding'));
 const SignIn = React.lazy(() => import('./pages/signIn'));
 const Rooms = React.lazy(() => import('./pages/rooms'));
 
+/**
+ * Registers router navigation for non-React modules, refreshes the session periodically while
+ * signed in, and renders the routes.
+ * @returns The routed app.
+ */
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -32,10 +44,9 @@ function App() {
   useEffect(() => {
     if (!user) return;
 
-    const refreshIntervalMs = 45 * 60 * 1000;
     const timer = setInterval(() => {
       apiFetch('/auth/refreshToken', { method: 'POST' }).catch(() => {});
-    }, refreshIntervalMs);
+    }, TOKEN_REFRESH_INTERVAL_MS);
 
     return () => clearInterval(timer);
   }, [user, location.pathname]);

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Types for slim onboarding answers, steps and the survey payload.
+ */
+
 import type { SliderRangeAnswer } from '../../types/survey';
 import type { PromptAnswer } from '../../api/prompts';
 
@@ -74,6 +78,6 @@ export type SlimSurveyPayload = {
   gender: string;
   genderPreferences: string[];
   username: string;
-  phone: string;
+  phone?: string;
   prompts: PromptAnswer[];
 };

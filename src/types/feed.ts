@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Feed candidate, image and social-connection shapes returned by the feed API.
+ */
+
 export type FeedPrompt = {
   id?: string;
   prompt: string;

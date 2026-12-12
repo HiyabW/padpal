@@ -1,7 +1,19 @@
+/**
+ * @fileoverview Home feed: the swipeable candidate stack with filters, undo, match overlay,
+ * first-run intro and swipe hint. `?preview=1` and `?skeleton=1` render fixtures for QA.
+ */
+
 import React, { useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Cookies from "js-cookie";
-import { apiFetch } from "../../api/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../../api/queryClient";
+import {
+  FEED_STALE_MS,
+  fetchFeed,
+  fetchOwnProfile,
+  type FeedData,
+} from "../../api/queries";
 import { useAuth } from "../../context/AuthContext";
 import UserCard from "./components/UserCard";
 import FeedChrome from "./components/FeedChrome";
@@ -23,11 +35,9 @@ import Onboarding from "./components/onboarding";
 import { MatchOverlay } from "../../components/match";
 import { preloadImage } from "../../components/match/preloadImage";
 import { FeedSkeleton } from "../../components/skeleton";
-import { normalizeFeedImages } from "../../utils/feedImages";
 import { normalizeHobbyList } from "./components/UserCard/tagLabels";
 import { filterVerifiedUsers } from "./components/feedPreferenceHelpers";
 import type {
-  FeedImageEntry,
   FeedImagesMap,
   FeedUser,
   FeedUsersMap,
@@ -72,6 +82,10 @@ const PREVIEW_IMAGES = [
   { image: "/sign-in/bubbles/card-2.jpeg" },
 ];
 
+/**
+ * Feed screen backed by the cached feed query.
+ * @returns The feed page.
+ */
 const Feed = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -80,13 +94,21 @@ const Feed = () => {
   // `?skeleton=1` pins the loading shimmer for layout QA (KAN-57).
   const forceSkeleton = searchParams.get("skeleton") === "1";
   const { user: authUser, loading, isAuthenticated } = useAuth();
-  const [loaded, setLoaded] = React.useState(false);
-  const [feedError, setFeedError] = React.useState<string | null>(null);
-  const [users, setUsers] = React.useState<FeedUsersMap>({});
-  const [images, setImages] = React.useState<FeedImagesMap>({});
+  const queryClient = useQueryClient();
+  const userId = authUser?.id ? String(authUser.id) : "";
+  const queriesEnabled = !previewMode && isAuthenticated && Boolean(userId);
+  const feedQuery = useQuery({
+    queryKey: queryKeys.feed(userId),
+    queryFn: fetchFeed,
+    enabled: queriesEnabled,
+    staleTime: FEED_STALE_MS,
+  });
+  const ownProfileQuery = useQuery({
+    queryKey: queryKeys.ownProfile(userId),
+    queryFn: fetchOwnProfile,
+    enabled: queriesEnabled,
+  });
   const [match, setMatch] = React.useState<MatchPreview | null>(null);
-  const [currPfp, setCurrPfp] = React.useState<string | null>(null);
-  const [viewerHobbies, setViewerHobbies] = React.useState<string[]>([]);
   const [open, setOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [verifiedOnly, setVerifiedOnly] = React.useState(false);
@@ -119,36 +141,45 @@ const Feed = () => {
     scrollProgressRef.current = percent;
   }, []);
 
-  const reloadFeedCandidates = useCallback(() => {
-    setFeedError(null);
-    return apiFetch("/feed/", {
-      method: "POST",
-      body: JSON.stringify({}),
-    })
-      .then((response) => response.json())
-      .then((data) => {
-        setUsers(data["compatibleUsers"] ?? {});
-        if (Cookies.get("needsOnboarding")) {
-          setOpen(true);
-        }
-        const rawImages = data["images"] as FeedImagesMap | FeedImageEntry[] | undefined;
-        if (rawImages && !Array.isArray(rawImages)) {
-          const next: FeedImagesMap = {};
-          Object.entries(rawImages).forEach(([email, entries]) => {
-            next[email] = normalizeFeedImages(entries, email);
-          });
-          setImages(next);
-        } else {
-          setImages({});
-        }
-        setLoaded(true);
-      })
-      .catch((err) => {
-        console.log(err);
-        setFeedError("Couldn't load candidates. Refresh the page or try again.");
-        setLoaded(true);
+  const users: FeedUsersMap = useMemo(
+    () => (previewMode ? { [PREVIEW_USER.email]: PREVIEW_USER } : feedQuery.data?.users ?? {}),
+    [previewMode, feedQuery.data?.users]
+  );
+  const images: FeedImagesMap = useMemo(
+    () => (previewMode ? { [PREVIEW_USER.email]: PREVIEW_IMAGES } : feedQuery.data?.images ?? {}),
+    [previewMode, feedQuery.data?.images]
+  );
+  const loaded = previewMode || (queriesEnabled && !feedQuery.isPending);
+  const feedError =
+    feedQuery.isError && !feedQuery.data
+      ? "Couldn't load candidates. Refresh the page or try again."
+      : null;
+  const currPfp = previewMode ? null : ownProfileQuery.data?.images[0]?.image ?? null;
+  const viewerHobbies = useMemo(() => {
+    if (previewMode) return PREVIEW_VIEWER_HOBBIES;
+    return normalizeHobbyList(ownProfileQuery.data?.hobbies);
+  }, [previewMode, ownProfileQuery.data?.hobbies]);
+
+  // Swipes edit the cached stack so a revisit doesn't bring back cards already swiped.
+  const setUsers = useCallback<React.Dispatch<React.SetStateAction<FeedUsersMap>>>(
+    (action) => {
+      queryClient.setQueryData<FeedData>(queryKeys.feed(userId), (prev) => {
+        if (!prev) return prev;
+        const nextUsers = typeof action === "function" ? action(prev.users) : action;
+        return { ...prev, users: nextUsers };
       });
-  }, []);
+    },
+    [queryClient, userId]
+  );
+
+  const reloadFeedCandidates = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.feed(userId) });
+  }, [queryClient, userId]);
+
+  const feedUpdatedAt = feedQuery.dataUpdatedAt;
+  useEffect(() => {
+    if (feedUpdatedAt && Cookies.get("needsOnboarding")) setOpen(true);
+  }, [feedUpdatedAt]);
 
   useEffect(() => {
     setVerifiedOnly(authUser?.verifiedOnly === true);
@@ -207,47 +238,10 @@ const Feed = () => {
   }, [authUser?.id]);
 
   useEffect(() => {
-    if (previewMode) {
-      setUsers({ [PREVIEW_USER.email]: PREVIEW_USER });
-      setImages({ [PREVIEW_USER.email]: PREVIEW_IMAGES });
-      setViewerHobbies(PREVIEW_VIEWER_HOBBIES);
-      setLoaded(true);
-      return;
-    }
-    if (!loading && !isAuthenticated) {
+    if (!previewMode && !loading && !isAuthenticated) {
       navigate("/", { replace: true });
-      return;
     }
-    if (isAuthenticated) {
-      void reloadFeedCandidates();
-
-      apiFetch("/feed/getUser", {
-        method: "POST",
-        body: JSON.stringify({}),
-      })
-        .then((response) => response.json())
-        .then((data) => {
-          const ownImages = normalizeFeedImages(
-            data["images"],
-            data?.user?.email
-          );
-          const pfp = ownImages[0]?.image;
-          if (pfp) {
-            preloadImage(pfp);
-            setCurrPfp(pfp);
-          }
-          const hobbies = normalizeHobbyList(
-            data?.user?.hobbies ?? data?.hobbies
-          );
-          if (hobbies.length) {
-            setViewerHobbies(hobbies);
-          }
-        })
-        .catch((err) => {
-          console.log(err);
-        });
-    }
-  }, [loading, isAuthenticated, navigate, previewMode, reloadFeedCandidates]);
+  }, [loading, isAuthenticated, navigate, previewMode]);
 
   const closeMatchScreen = useCallback(() => {
     setMatch(null);
@@ -320,9 +314,7 @@ const Feed = () => {
         onClose={() => setSettingsOpen(false)}
         verifiedOnly={verifiedOnly}
         onVerifiedOnlyChange={setVerifiedOnly}
-        onPreferencesSaved={() => {
-          void reloadFeedCandidates();
-        }}
+        onPreferencesSaved={reloadFeedCandidates}
       />
       {(isAuthenticated || previewMode) && (
         <>

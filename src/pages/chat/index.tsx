@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Chat page: matches strip, searchable inbox and the open chat room,
+ * backed by the cached chats query.
+ */
+
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import './styles.css';
 import React, {
@@ -14,14 +19,23 @@ import ChatRoom from './components/chatRoom';
 import { isIosApp, useEdgeSwipeBack } from '../../components/nav/useEdgeSwipeBack';
 import ChatListSearch from './components/chatListSearch';
 import MatchesStrip from './components/matchesStrip';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../api/client';
+import { queryKeys } from '../../api/queryClient';
 import { useAuth } from '../../context/AuthContext';
 import {
   clearChatSocketHandlers,
   setChatSocketHandlers,
 } from '../../api/socket';
 import { ChatSkeleton } from '../../components/skeleton';
-import type { ChatMessage, ChatThread, ChatsResponse } from '../../types/chat';
+import type { ChatMessage, ChatsResponse } from '../../types/chat';
+import {
+  CHAT_MESSAGE_LIMIT,
+  appendMessageToData,
+  fetchChats,
+  findPartnerId,
+  prependOlderMessagesToData,
+} from './chatCache';
 import { PREVIEW_CHATS } from './previewData';
 import {
   isInboxThread,
@@ -30,101 +44,10 @@ import {
   threadMatchesQuery,
 } from './threadHelpers';
 
-const CHAT_MESSAGE_LIMIT = 25;
-
-function findPartnerId(message: ChatMessage, myId: string | undefined) {
-  return String(message.from) === String(myId)
-    ? String(message.to)
-    : String(message.from);
-}
-
-function prependOlderMessagesToData(
-  prevData: ChatsResponse | null,
-  partnerId: string,
-  olderMessages: ChatMessage[],
-  hasMore: boolean
-): ChatsResponse | null {
-  if (!prevData?.messages) return prevData;
-
-  const chatKey =
-    prevData.messages[partnerId] != null
-      ? partnerId
-      : Object.keys(prevData.messages).find(
-          (key) => String(prevData.messages![key].id) === String(partnerId)
-        );
-
-  if (!chatKey) return prevData;
-
-  const chat = prevData.messages[chatKey];
-  const existing = Array.isArray(chat.sortedMessages)
-    ? chat.sortedMessages
-    : Object.values(chat.sortedMessages || {});
-  const existingIds = new Set(existing.map((entry) => String(entry._id)));
-  const uniqueOlder = olderMessages.filter(
-    (entry) => !existingIds.has(String(entry._id))
-  );
-
-  if (uniqueOlder.length === 0 && chat.hasMore === hasMore) {
-    return prevData;
-  }
-
-  return {
-    ...prevData,
-    messages: {
-      ...prevData.messages,
-      [chatKey]: {
-        ...chat,
-        sortedMessages: [...existing, ...uniqueOlder],
-        hasMore,
-      },
-    },
-  };
-}
-
-function appendMessageToData(
-  prevData: ChatsResponse | null,
-  message: ChatMessage,
-  myId: string | undefined
-): ChatsResponse | null {
-  if (!prevData?.messages) return prevData;
-
-  const partnerId = findPartnerId(message, myId);
-  const chat =
-    prevData.messages[partnerId] ||
-    Object.values(prevData.messages).find(
-      (entry) => String((entry as ChatThread).id) === partnerId
-    );
-
-  if (!chat) return prevData;
-
-  const chatKey =
-    prevData.messages[partnerId] != null
-      ? partnerId
-      : Object.keys(prevData.messages).find(
-          (key) => String(prevData.messages![key].id) === partnerId
-        );
-
-  if (!chatKey) return prevData;
-
-  const existing = Array.isArray(chat.sortedMessages)
-    ? chat.sortedMessages
-    : Object.values(chat.sortedMessages || {});
-  if (existing.some((entry) => String(entry._id) === String(message._id))) {
-    return prevData;
-  }
-
-  return {
-    ...prevData,
-    messages: {
-      ...prevData.messages,
-      [chatKey]: {
-        ...chat,
-        sortedMessages: [message, ...existing],
-      },
-    },
-  };
-}
-
+/**
+ * Chats screen. `?preview=1` renders fixture chats without the API.
+ * @returns The chats page.
+ */
 const Chat = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -138,8 +61,16 @@ const Chat = () => {
   const { user, loading, isAuthenticated } = useAuth();
   const myId = user?.id;
   const [selectedUser, setSelectedUser] = useState<string | false>(false);
-  const [data, setData] = useState<ChatsResponse | null>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const queryClient = useQueryClient();
+  const chatsQuery = useQuery({
+    queryKey: queryKeys.chats(myId ? String(myId) : ''),
+    queryFn: fetchChats,
+    enabled: !previewMode && !forceSkeleton && isAuthenticated && Boolean(myId),
+  });
+  const [previewData, setPreviewData] = useState<ChatsResponse | null>(null);
+  const data = previewMode ? previewData : chatsQuery.data ?? null;
+  const isLoaded =
+    previewMode || forceSkeleton || (Boolean(myId) && !chatsQuery.isPending);
   const [justSent, setJustSent] = useState<string | null>(null);
   const [currViewMobile, setCurrViewMobile] = useState('ChatPreview');
   const [searchQuery, setSearchQuery] = useState('');
@@ -156,22 +87,19 @@ const Chat = () => {
   const hadRoomRef = useRef(false);
   selectedUserRef.current = selectedUser;
 
-  const fetchData = useCallback(async () => {
-    if (!isAuthenticated) return;
-
-    try {
-      const response = await apiFetch('/chat/getChats', {
-        method: 'POST',
-        body: JSON.stringify({ limit: CHAT_MESSAGE_LIMIT }),
-      });
-      const nextData = (await response.json()) as ChatsResponse;
-      setData(nextData);
-      setIsLoaded(true);
-    } catch (err) {
-      console.error('[Chat] fetchData error:', err);
-      setIsLoaded(true);
-    }
-  }, [isAuthenticated]);
+  const setData = useCallback(
+    (update: (prev: ChatsResponse | null) => ChatsResponse | null) => {
+      if (previewMode) {
+        setPreviewData(update);
+        return;
+      }
+      queryClient.setQueryData<ChatsResponse>(
+        queryKeys.chats(myId ? String(myId) : ''),
+        (prev) => update(prev ?? null) ?? undefined
+      );
+    },
+    [previewMode, queryClient, myId]
+  );
 
   const markThreadRead = useCallback(
     (threadKey: string) => {
@@ -204,12 +132,12 @@ const Chat = () => {
         /* KAN-102 endpoint may not exist yet */
       });
     },
-    [previewMode]
+    [previewMode, setData]
   );
 
+  // AppShell writes realtime messages into the cache; the page only tracks unread state.
   const handleIncomingMessage = useCallback(
     (message: ChatMessage) => {
-      setData((prev) => appendMessageToData(prev, message, myId));
       setJustSent(null);
       const partnerId = findPartnerId(message, myId);
       const openKey = selectedUserRef.current;
@@ -238,7 +166,7 @@ const Chat = () => {
       setData((prev) => appendMessageToData(prev, message, myId));
       setJustSent(null);
     },
-    [myId]
+    [myId, setData]
   );
 
   const handleOlderMessagesLoaded = useCallback(
@@ -247,40 +175,22 @@ const Chat = () => {
         prependOlderMessagesToData(prev, partnerId, olderMessages, hasMore)
       );
     },
-    []
+    [setData]
   );
 
-  const handleMatchCreated = useCallback(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const socketHandlersRef = useRef({
-    handleIncomingMessage,
-    handleMatchCreated,
-  });
-
-  socketHandlersRef.current = {
-    handleIncomingMessage,
-    handleMatchCreated,
-  };
+  const socketHandlersRef = useRef({ handleIncomingMessage });
+  socketHandlersRef.current = { handleIncomingMessage };
 
   useEffect(() => {
     if (previewMode) {
-      setData(PREVIEW_CHATS);
-      setIsLoaded(true);
+      setPreviewData(PREVIEW_CHATS);
       return;
     }
-    if (forceSkeleton) {
-      setIsLoaded(true);
-      return;
-    }
-    if (loading) return;
+    if (forceSkeleton || loading) return;
     if (!isAuthenticated) {
       navigate('/', { replace: true });
-      return;
     }
-    fetchData();
-  }, [loading, isAuthenticated, fetchData, navigate, previewMode, forceSkeleton]);
+  }, [loading, isAuthenticated, navigate, previewMode, forceSkeleton]);
 
   useEffect(() => {
     if (previewMode || !isAuthenticated) return;
@@ -288,7 +198,6 @@ const Chat = () => {
     setChatSocketHandlers({
       onNewMessage: (message) =>
         socketHandlersRef.current.handleIncomingMessage(message as ChatMessage),
-      onMatchCreated: () => socketHandlersRef.current.handleMatchCreated(),
     });
 
     return () => clearChatSocketHandlers();
@@ -391,6 +300,7 @@ const Chat = () => {
     messages,
     location.state,
     markThreadRead,
+    setData,
   ]);
 
   const openThread = useCallback(

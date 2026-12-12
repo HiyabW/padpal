@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Photos step: pick, compress and upload up to MAX_ONBOARDING_PHOTOS photos.
+ */
+
 import React, { useRef, useState } from 'react';
 import AddCircleOutlineRoundedIcon from '@mui/icons-material/AddCircleOutlineRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
@@ -15,6 +19,11 @@ export type PhotosStepProps = {
   onChange: (urls: string[]) => void;
 };
 
+/**
+ * Photo grid with add and remove.
+ * @param props - Uploaded URLs, error and onChange.
+ * @returns The step body.
+ */
 function PhotosStep({ value, error = '', onChange }: PhotosStepProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -27,11 +36,19 @@ function PhotosStep({ value, error = '', onChange }: PhotosStepProps) {
   const remaining = MAX_ONBOARDING_PHOTOS - filledCount;
   const canAdd = remaining > 0 && !uploading;
 
+  /**
+   * Opens the file picker.
+   */
   const pickFile = () => {
     if (!canAdd) return;
     inputRef.current?.click();
   };
 
+  /**
+   * Uploads the picked files into the free slots.
+   * @param event - File input change.
+   * @returns Resolves when uploads finish.
+   */
   const onFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files ?? []);
     event.target.value = '';
@@ -62,6 +79,11 @@ function PhotosStep({ value, error = '', onChange }: PhotosStepProps) {
     }
   };
 
+  /**
+   * Removes the photo in a slot.
+   * @param index - Slot index.
+   * @returns Resolves when done.
+   */
   const removeAt = async (index: number) => {
     const removed = slots[index];
     if (!removed) return;

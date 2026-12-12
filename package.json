@@ -14,12 +14,14 @@
     "@mui/icons-material": "^6.1.2",
     "@mui/material": "^6.1.1",
     "@mui/x-date-pickers": "^7.18.0",
+    "@tanstack/query-sync-storage-persister": "^5.108.7",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query-persist-client": "^5.108.7",
     "@testing-library/jest-dom": "^5.17.0",
     "@testing-library/react": "^13.4.0",
     "ably": "^2.30.0",
     "copy-webpack-plugin": "^12.0.2",
     "dayjs": "^1.11.13",
-    "face-api.js": "^0.22.2",
     "framer-motion": "^11.5.5",
     "js-cookie": "^3.0.5",
     "lottie-web": "^5.12.2",
@@ -37,7 +39,7 @@
     "build": "webpack --mode=production --node-env=production",
     "test": "react-scripts test",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\"",
+    "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\" \"e2e/**/*.{js,ts}\" playwright.config.ts",
     "eject": "react-scripts eject",
     "analyze": "webpack-bundle-analyzer --port 8888 --stats stats.json",
     "build:dev": "webpack --mode=development",
@@ -49,13 +51,9 @@
     "cap:ios": "npx cap open ios",
     "cap:android": "npx cap open android",
     "cap:run:ios": "npm run cap:sync && npx cap run ios",
+    "e2e": "playwright test",
+    "e2e:ci": "npm run build:prod && playwright test",
     "test:ci": "CI=true react-scripts test --watchAll=false --coverage --coverageReporters=text --coverageReporters=lcov"
-  },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
   },
   "browserslist": {
     "production": [
@@ -74,6 +72,7 @@
     "@babel/preset-env": "^7.26.0",
     "@babel/preset-react": "^7.29.17",
     "@babel/preset-typescript": "^7.29.17",
+    "@playwright/test": "^1.63.0",
     "@types/js-cookie": "^3.0.6",
     "@types/node": "^20.19.43",
     "@types/react": "^18.3.32",
@@ -81,6 +80,7 @@
     "@webpack-cli/generators": "^3.0.7",
     "babel-loader": "^9.2.1",
     "css-loader": "^7.1.2",
+    "eslint-plugin-jsdoc": "^48.11.0",
     "html-webpack-plugin": "^5.6.3",
     "mini-css-extract-plugin": "^2.9.2",
     "prettier": "^3.3.3",
@@ -96,20 +96,20 @@
   "description": "My webpack project",
   "jest": {
     "collectCoverageFrom": [
-      "src/api/**/*.{ts,tsx}",
-      "src/utils/uploadImage.ts",
-      "src/components/nav/**/*.{ts,tsx}",
-      "src/components/feed/**/*.{ts,tsx}",
-      "src/context/**/*.{ts,tsx}",
+      "src/**/*.{ts,tsx}",
       "!src/**/*.test.{ts,tsx}",
-      "!src/setupTests.ts"
+      "!src/**/*.d.ts",
+      "!src/setupTests.ts",
+      "!src/testUtils/**",
+      "!src/index.tsx",
+      "!src/reportWebVitals.ts"
     ],
     "coverageThreshold": {
       "global": {
-        "statements": 20,
-        "branches": 15,
-        "functions": 15,
-        "lines": 20
+        "statements": 55,
+        "branches": 50,
+        "functions": 50,
+        "lines": 57
       }
     }
   }

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview One row in the chats inbox: photo, name, latest message, time and unread dot.
+ */
+
 import React from 'react';
 import './styles.css';
 import type { ChatThread } from '../../../../types/chat';
@@ -16,6 +20,11 @@ type ChatPreviewProps = {
   onOpen: (userId: string) => void;
 };
 
+/**
+ * Inbox row that opens the thread on tap.
+ * @param props - Thread, its key, selected thread, last sent text, unread flag and onOpen.
+ * @returns The row.
+ */
 const ChatPreview = ({
   userId,
   user,

@@ -1,7 +1,18 @@
+/**
+ * @fileoverview Pure math for the range slider: clamping, ratio conversion and thumb moves.
+ */
+
 import type { SliderRangeAnswer } from '../../../types/survey';
 
 export type RangeThumb = 'min' | 'max';
 
+/**
+ * Rounds and clamps a value into the bounds.
+ * @param value - Value.
+ * @param minBound - Lower bound.
+ * @param maxBound - Upper bound.
+ * @returns The clamped value (minBound for non-numbers).
+ */
 export function clampToBound(
   value: number,
   minBound: number,
@@ -11,6 +22,13 @@ export function clampToBound(
   return Math.min(maxBound, Math.max(minBound, Math.round(value)));
 }
 
+/**
+ * Clamps both ends and swaps them if reversed.
+ * @param range - Range.
+ * @param minBound - Lower bound.
+ * @param maxBound - Upper bound.
+ * @returns A valid range.
+ */
 export function normalizeRange(
   range: SliderRangeAnswer,
   minBound: number,
@@ -22,6 +40,13 @@ export function normalizeRange(
   return { min: max, max };
 }
 
+/**
+ * Value at a position along the rail.
+ * @param ratio - Position from 0 to 1.
+ * @param minBound - Lower bound.
+ * @param maxBound - Upper bound.
+ * @returns The value.
+ */
 export function valueFromRatio(
   ratio: number,
   minBound: number,
@@ -35,6 +60,16 @@ export function valueFromRatio(
   );
 }
 
+/**
+ * Moves one thumb without crossing the other. When thumbs coincide, dragging
+ * past the shared value slides the pair so the control never feels stuck.
+ * @param thumb - Which thumb.
+ * @param nextValue - Target value.
+ * @param range - Current range.
+ * @param minBound - Lower bound.
+ * @param maxBound - Upper bound.
+ * @returns The new range.
+ */
 export function moveRangeThumb(
   thumb: RangeThumb,
   nextValue: number,
@@ -59,6 +94,12 @@ export function moveRangeThumb(
   return { min: range.min, max: Math.max(next, range.min) };
 }
 
+/**
+ * Readout such as "$800–$2500" or "18–35".
+ * @param range - Range.
+ * @param suffix - "$" for money, any other unit suffix, or none.
+ * @returns The readout.
+ */
 export function formatRangeReadout(
   range: SliderRangeAnswer,
   suffix = ''
@@ -72,6 +113,13 @@ export function formatRangeReadout(
   return `${range.min}–${range.max}`;
 }
 
+/**
+ * Position of a value along the rail.
+ * @param value - Value.
+ * @param minBound - Lower bound.
+ * @param maxBound - Upper bound.
+ * @returns 0 to 1.
+ */
 export function ratioFromValue(
   value: number,
   minBound: number,

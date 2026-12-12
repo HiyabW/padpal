@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Floating bottom tab bar (Home, Chat, Profile) with a sliding indicator,
+ * an unread badge on Chat and a spring bounce on tap.
+ */
+
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import HomeIcon from '@mui/icons-material/Home';
@@ -15,8 +20,27 @@ type TabConfig = {
   id: TabId;
   label: string;
   path: string;
-  match: (pathname: string) => boolean;
+  match: (pathname: string, search: URLSearchParams, userId?: string) => boolean;
 };
+
+/**
+ * Whether the current route is the signed-in user's own profile.
+ * @param pathname - Current path.
+ * @param search - Current query string.
+ * @param userId - Signed-in user's id.
+ * @returns True on the user's own profile.
+ */
+function isOwnProfilePath(
+  pathname: string,
+  search: URLSearchParams,
+  userId?: string
+) {
+  if (pathname !== '/viewProfile') return false;
+  if (search.get('as') === 'other') return false;
+  const id = search.get('id');
+  if (!id || id === 'undefined') return true;
+  return Boolean(userId) && id === userId;
+}
 
 const TABS: TabConfig[] = [
   { id: 'home', label: 'Home', path: '/feed', match: (p) => p === '/feed' },
@@ -25,7 +49,7 @@ const TABS: TabConfig[] = [
     id: 'profile',
     label: 'Profile',
     path: '/viewProfile',
-    match: (p) => p === '/viewProfile',
+    match: isOwnProfilePath,
   },
 ];
 
@@ -42,6 +66,11 @@ type BottomNavBarProps = {
   showChatBadge?: boolean;
 };
 
+/**
+ * Bottom navigation for the signed-in app.
+ * @param props - showChatBadge: whether Chat has unread messages.
+ * @returns The tab bar.
+ */
 function BottomNavBar({ showChatBadge = false }: BottomNavBarProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -50,7 +79,10 @@ function BottomNavBar({ showChatBadge = false }: BottomNavBarProps) {
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
   const [indicatorX, setIndicatorX] = useState(0);
 
-  const activeTab = TABS.find((t) => t.match(location.pathname))?.id ?? 'home';
+  const search = new URLSearchParams(location.search);
+  const userId = user?.id ? String(user.id) : undefined;
+  const matchedTab = TABS.find((t) => t.match(location.pathname, search, userId))?.id;
+  const activeTab = matchedTab ?? 'home';
 
   const moveIndicator = useCallback(() => {
     const btn = tabRefs.current[activeTab];
@@ -64,16 +96,27 @@ function BottomNavBar({ showChatBadge = false }: BottomNavBarProps) {
     return () => window.removeEventListener('resize', moveIndicator);
   }, [moveIndicator]);
 
+  /**
+   * Restarts the dock's bounce animation.
+   */
   function triggerSpring() {
     const dock = dockRef.current;
     if (!dock) return;
     dock.classList.remove('is-bouncing');
     void dock.offsetWidth;
     dock.classList.add('is-bouncing');
+    /**
+     * Removes the bounce class once the animation ends.
+     * @returns Nothing.
+     */
     const onEnd = () => dock.classList.remove('is-bouncing');
     dock.addEventListener('animationend', onEnd, { once: true });
   }
 
+  /**
+   * Navigates to a tab. Re-tapping Chat resets it to the matches list.
+   * @param tab - Tapped tab.
+   */
   function handleTabClick(tab: TabConfig) {
     // Re-tapping Chat while already there returns to the matches list (no room back chevron).
     if (tab.id === 'chat' && activeTab === 'chat') {
@@ -84,7 +127,7 @@ function BottomNavBar({ showChatBadge = false }: BottomNavBarProps) {
       triggerSpring();
       return;
     }
-    if (tab.id === activeTab) return;
+    if (tab.id === matchedTab) return;
     if (tab.id === 'profile') {
       if (!user?.id) return;
       navigate(`/viewProfile?id=${user.id}`);
@@ -100,10 +143,13 @@ function BottomNavBar({ showChatBadge = false }: BottomNavBarProps) {
         <div
           className="pp-bottom-nav__indicator"
           aria-hidden="true"
-          style={{ transform: `translateX(${indicatorX}px)` }}
+          style={{
+            transform: `translateX(${indicatorX}px)`,
+            opacity: matchedTab ? 1 : 0,
+          }}
         />
         {TABS.map((tab) => {
-          const isActive = tab.id === activeTab;
+          const isActive = tab.id === matchedTab;
           const Icon = isActive ? ICONS[tab.id].filled : ICONS[tab.id].outlined;
           const chatLabel =
             tab.id === 'chat' && showChatBadge ? 'Chat, unread messages' : tab.label;

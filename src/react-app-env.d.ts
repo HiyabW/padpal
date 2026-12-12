@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Ambient module declarations for CRA and static asset imports.
+ */
+
 /// <reference types="react-scripts" />
 
 declare module '*.svg' {

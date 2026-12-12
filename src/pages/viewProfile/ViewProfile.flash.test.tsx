@@ -5,6 +5,7 @@ import {
   RouterProvider,
 } from 'react-router-dom';
 import ViewProfile from './index';
+import { QueryWrapper } from '../../testUtils/queryWrapper';
 import { apiFetch } from '../../api/client';
 
 jest.mock('../../api/client', () => ({
@@ -76,7 +77,7 @@ describe('ViewProfile chat → peer flash', () => {
       { initialEntries: ['/viewProfile?id=own-1'] }
     );
 
-    render(<RouterProvider router={router} />);
+    render(<RouterProvider router={router} />, { wrapper: QueryWrapper });
 
     await waitFor(() =>
       expect(screen.getByTestId('profile-card')).toHaveTextContent('Alex Own')
@@ -114,7 +115,7 @@ describe('ViewProfile chat → peer flash', () => {
       { initialEntries: ['/viewProfile?id=peer-9'] }
     );
 
-    render(<RouterProvider router={router} />);
+    render(<RouterProvider router={router} />, { wrapper: QueryWrapper });
 
     expect(
       await screen.findByRole('heading', { name: 'Loading profile' })

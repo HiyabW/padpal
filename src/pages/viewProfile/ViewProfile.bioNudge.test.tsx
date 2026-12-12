@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import ViewProfile from './index';
+import { QueryWrapper } from '../../testUtils/queryWrapper';
 import { apiFetch } from '../../api/client';
 
 jest.mock('../../api/client', () => ({
@@ -34,7 +35,7 @@ function renderProfile(id: string, user: Record<string, unknown>) {
     [{ path: '/viewProfile', element: <ViewProfile /> }],
     { initialEntries: [`/viewProfile?id=${id}`] }
   );
-  render(<RouterProvider router={router} />);
+  render(<RouterProvider router={router} />, { wrapper: QueryWrapper });
 }
 
 describe('KAN-164 starter bio nudge', () => {

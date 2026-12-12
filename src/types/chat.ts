@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Chat message and thread shapes returned by the chat API.
+ */
+
 export type ChatMessage = {
   _id?: string;
   from?: string | number;

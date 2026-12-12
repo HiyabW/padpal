@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Feed top bar: PadPal wordmark, undo and filter buttons, and the card scroll progress bar.
+ */
+
 import React, { useEffect, useRef } from 'react';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
@@ -15,8 +19,10 @@ export type FeedChromeProps = {
 };
 
 /**
- * Home-feed top chrome from KAN-9 screenshots:
- * PadPal (left) + undo/filter (right), then a thin scroll progress track below.
+ * Home-feed top chrome from KAN-9 screenshots: PadPal (left) and undo/filter (right),
+ * then a thin scroll progress track below.
+ * @param props - progressRef, onUndo, canUndo and onOpenSettings.
+ * @returns The top bar.
  */
 function FeedChrome({
   progressRef,
@@ -32,6 +38,9 @@ function FeedChrome({
     let raf = 0;
     let lastTarget = Number.NaN;
 
+    /**
+     * Eases the progress fill toward the live scroll target each animation frame.
+     */
     const tick = () => {
       const target = Math.min(100, Math.max(0, progressRef.current || 0));
       const current = displayRef.current;

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Feed card action buttons: Reject, Match and Report.
+ */
+
 import React from 'react';
 import './ActionBar.css';
 
@@ -10,7 +14,9 @@ type ActionBarProps = {
 };
 
 /**
- * Feed card actions (KAN-9 mockup): circular Reject / Match + quiet Report link.
+ * Feed card actions (KAN-9 mockup): circular Reject / Match buttons and a quiet Report link.
+ * @param props - onReject, onMatch, onReport handlers, disabled flag and extra className.
+ * @returns The action bar.
  */
 const ActionBar = ({
   onReject,

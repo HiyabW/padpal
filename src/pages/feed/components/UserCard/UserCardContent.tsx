@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Feed and profile card body: hero photo with name, stats and
+ * social links, then About Me, photos interleaved with prompts, and boards.
+ */
 import React, { useMemo, useState } from 'react';
 import VerifiedRoundedIcon from '@mui/icons-material/VerifiedRounded';
 import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded';
@@ -24,6 +28,13 @@ import {
 } from './tagLabels';
 import './styles.css';
 
+/**
+ * Renders a label whose leading emoji or symbol gets its own styled span.
+ * @param props - Component props.
+ * @param props.label - Text that may start with an emoji or symbol.
+ * @param props.iconClassName - Class for the icon span.
+ * @returns The label with its icon split out.
+ */
 function IconText({
   label,
   iconClassName,
@@ -63,6 +74,12 @@ type SocialLink = {
   label: string;
 };
 
+/**
+ * Turns a stored handle or URL into a profile link for the given network.
+ * @param raw - Handle (with or without @) or full URL.
+ * @param kind - Which network the handle belongs to.
+ * @returns An absolute profile URL.
+ */
 function toSocialHref(raw: string, kind: SocialKind): string {
   const value = raw.trim();
   if (/^https?:\/\//i.test(value)) return value;
@@ -72,11 +89,21 @@ function toSocialHref(raw: string, kind: SocialKind): string {
   return `https://www.tiktok.com/@${handle}`;
 }
 
+/**
+ * Reads the verified Instagram handle from the user's social connections.
+ * @param user - Feed user.
+ * @returns The handle without a leading @, or an empty string.
+ */
 function readConnectionHandle(user: FeedUser): string {
   const handle = user.socialConnections?.instagram?.handle;
   return typeof handle === 'string' ? handle.trim().replace(/^@/, '') : '';
 }
 
+/**
+ * Collects the Instagram, X and TikTok links a user has filled in, in that order.
+ * @param user - Feed user.
+ * @returns One link per network that has a value.
+ */
 function socialLinksFromUser(user: FeedUser): SocialLink[] {
   const links: SocialLink[] = [];
   const ig =
@@ -112,13 +139,22 @@ function socialLinksFromUser(user: FeedUser): SocialLink[] {
   return links;
 }
 
+/**
+ * Reads the top of the user's rent budget.
+ * @param user - Feed user.
+ * @returns The max budget, or null when unset.
+ */
 function readBudgetMax(user: FeedUser): number | null {
   const max = user.budget?.[0]?.max;
   if (typeof max === 'number' && Number.isFinite(max)) return max;
   return null;
 }
 
-/** Picked neighborhood (e.g. Santa Monica), else first move-to city. */
+/**
+ * Picks the location shown on the card.
+ * @param user - Feed user.
+ * @returns The picked neighborhood (e.g. Santa Monica), else the first move-to city, else null.
+ */
 function readMoveToCity(user: FeedUser): string | null {
   if (typeof user.neighborhood === 'string' && user.neighborhood.trim()) {
     return user.neighborhood.trim();
@@ -130,6 +166,8 @@ function readMoveToCity(user: FeedUser): string | null {
 /**
  * Home-feed / profile card body matching the KAN-64 mockups:
  * hero overlays → About Me → photos interleaved with prompts.
+ * @param props - Component props.
+ * @returns The card body.
  */
 function UserCardContent({
   user,
@@ -172,6 +210,11 @@ function UserCardContent({
   const showNewHere = isAccountNewHere(user);
   const hasCommon = onFeed && commonHobbies.length > 0;
 
+  /**
+   * Hides an image whose source failed to load.
+   * @param src - The failed image URL.
+   * @returns Nothing.
+   */
   const markBroken = (src: string | undefined) => {
     if (!src) return;
     setBrokenSrcs((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
@@ -182,6 +225,10 @@ function UserCardContent({
   const nameLine = `${displayName}${ageSuffix}`;
   const verified = showVerifiedBadge(user);
 
+  /**
+   * Shares the profile link with the native share sheet, else copies it.
+   * @returns Resolves once shared, copied or cancelled.
+   */
   const handleShare = async () => {
     const shareUrl = `${shareOrigin(isNativePlatform)}/viewProfile?id=${encodeURIComponent(
       String(user._id ?? user.email)
@@ -270,29 +317,14 @@ function UserCardContent({
           )}
           <div className="pp-user-card__hero-fade" aria-hidden="true" />
 
-          <div className="pp-user-card__actions">
-            <button
-              type="button"
-              className="pp-user-card__share"
-              aria-label={`Share ${user.name ?? 'profile'}`}
-              onClick={handleShare}
-            >
-              <IosShareRoundedIcon className="pp-user-card__share-icon" />
-            </button>
-            {socials.map((s) => (
-              <a
-                key={s.key}
-                className="pp-user-card__social"
-                href={s.href}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={s.label}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <SocialIcon kind={s.key} />
-              </a>
-            ))}
-          </div>
+          <button
+            type="button"
+            className="pp-user-card__share"
+            aria-label={`Share ${user.name ?? 'profile'}`}
+            onClick={handleShare}
+          >
+            <IosShareRoundedIcon className="pp-user-card__share-icon" />
+          </button>
 
           <div className="pp-user-card__hero-footer">
             {showNewHere ? (
@@ -360,6 +392,23 @@ function UserCardContent({
                   </p>
                 ) : null}
               </div>
+              {socials.length > 0 ? (
+                <div className="pp-user-card__socials">
+                  {socials.map((s) => (
+                    <a
+                      key={s.key}
+                      className="pp-user-card__social"
+                      href={s.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={s.label}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <SocialIcon kind={s.key} />
+                    </a>
+                  ))}
+                </div>
+              ) : null}
             </div>
 
             {hasCommon ? (

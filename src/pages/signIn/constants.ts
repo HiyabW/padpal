@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Sign-in image paths and the landing collage layout.
+ */
+
 const bubbleBase = `${process.env.PUBLIC_URL}/sign-in/bubbles`;
 const iconBase = `${process.env.PUBLIC_URL}/sign-in/icons`;
 

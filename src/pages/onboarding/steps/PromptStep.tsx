@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Fun prompts step: pick prompts from the catalog and answer them in a sheet.
+ */
+
 import React, { useEffect, useState } from 'react';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
@@ -19,6 +23,11 @@ export type PromptStepProps = {
   onChange: (answers: Record<string, string>) => void;
 };
 
+/**
+ * Prompt list with an answer sheet.
+ * @param props - Catalog, answers, loading and error state, maxAnswers and onChange.
+ * @returns The step body.
+ */
 function PromptStep({
   catalog,
   answers,
@@ -45,6 +54,10 @@ function PromptStep({
     }
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    /**
+     * Closes the sheet on Escape.
+     * @param event - Key press.
+     */
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeSheet();
     };
@@ -57,6 +70,10 @@ function PromptStep({
     };
   }, [sheetOpen]);
 
+  /**
+   * Opens the answer sheet for a prompt.
+   * @param entry - Prompt.
+   */
   const openSheet = (entry: PromptCatalogEntry) => {
     const existing = String(answers[entry.id] || '').trim();
     if (!existing && atMax) return;
@@ -65,12 +82,18 @@ function PromptStep({
     setSheetOpen(true);
   };
 
+  /**
+   * Closes the answer sheet.
+   */
   const closeSheet = () => {
     setSheetOpen(false);
     setDraftEntry(null);
     setDraftAnswer('');
   };
 
+  /**
+   * Saves the drafted answer, unless the answer limit is reached.
+   */
   const submitAnswer = () => {
     if (!draftEntry) return;
     const next = draftAnswer.trim();
@@ -84,6 +107,9 @@ function PromptStep({
     closeSheet();
   };
 
+  /**
+   * Removes the answer for the open prompt.
+   */
   const clearAnswer = () => {
     if (!draftEntry) return;
     const next = { ...answers };

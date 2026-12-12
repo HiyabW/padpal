@@ -65,4 +65,43 @@ describe('BottomNavBar', () => {
     fireEvent.click(screen.getByRole('button', { name: /profile/i }));
     expect(mockNavigate).toHaveBeenCalledWith('/viewProfile?id=u-1');
   });
+
+  test('profile tab opens my profile while viewing someone else', () => {
+    render(
+      <MemoryRouter initialEntries={['/viewProfile?id=u-2']}>
+        <BottomNavBar />
+      </MemoryRouter>
+    );
+
+    const profile = screen.getByRole('button', { name: /profile/i });
+    expect(profile).not.toHaveAttribute('aria-current');
+    fireEvent.click(profile);
+    expect(mockNavigate).toHaveBeenCalledWith('/viewProfile?id=u-1');
+  });
+
+  test('home and chat work while viewing someone else', () => {
+    render(
+      <MemoryRouter initialEntries={['/viewProfile?id=u-2']}>
+        <BottomNavBar />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /home/i }));
+    expect(mockNavigate).toHaveBeenCalledWith('/feed');
+    fireEvent.click(screen.getByRole('button', { name: /chat/i }));
+    expect(mockNavigate).toHaveBeenCalledWith('/chat');
+  });
+
+  test('profile tab is a no-op on my own profile', () => {
+    render(
+      <MemoryRouter initialEntries={['/viewProfile?id=u-1']}>
+        <BottomNavBar />
+      </MemoryRouter>
+    );
+
+    const profile = screen.getByRole('button', { name: /profile/i });
+    expect(profile).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(profile);
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
 });

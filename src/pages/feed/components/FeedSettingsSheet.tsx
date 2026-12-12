@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Feed filter bottom sheet: verified-only toggle plus gender, neighborhood
+ * and age editors that save to the profile.
+ */
+
 import React, { useEffect, useRef, useState } from 'react';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
@@ -57,6 +62,9 @@ const PREFERENCE_ROWS: Array<{
   },
 ];
 
+const AGE_FILTER_MIN = 18;
+const AGE_FILTER_MAX = 60;
+
 const PANEL_TITLES: Record<PanelId, string> = {
   menu: 'Filters',
   gender: 'Gender',
@@ -65,8 +73,9 @@ const PANEL_TITLES: Record<PanelId, string> = {
 };
 
 /**
- * Instagram-grade feed filter sheet (KAN-100).
- * Bottom sheet + drill-in editors → PATCH /auth/profile.
+ * Instagram-grade feed filter sheet (KAN-100): bottom sheet with drill-in editors that PATCH /auth/profile.
+ * @param props - open, onClose, onPreferencesSaved, verifiedOnly and onVerifiedOnlyChange.
+ * @returns The sheet, or null when closed.
  */
 function FeedSettingsSheet({
   open,
@@ -99,6 +108,10 @@ function FeedSettingsSheet({
   onCloseRef.current = onClose;
   const sheetRef = useRef<HTMLDivElement | null>(null);
 
+  /**
+   * Runs a state update two frames later so the enter transition plays.
+   * @param apply - Update to run.
+   */
   const scheduleEntered = (apply: () => void) => {
     if (enterFrameRef.current != null) {
       window.cancelAnimationFrame(enterFrameRef.current);
@@ -123,6 +136,10 @@ function FeedSettingsSheet({
       const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
 
+      /**
+       * Closes the sheet on Escape.
+       * @param event - Key press.
+       */
       const onKeyDown = (event: KeyboardEvent) => {
         if (event.key === 'Escape') onCloseRef.current();
       };
@@ -169,6 +186,11 @@ function FeedSettingsSheet({
 
   if (!rendered) return null;
 
+  /**
+   * Saves filter fields to the profile, refreshes the user and returns to the menu.
+   * @param payload - Profile fields to PATCH.
+   * @returns True when saved.
+   */
   async function savePayload(payload: Record<string, unknown>) {
     setSaving(true);
     setError('');
@@ -204,6 +226,9 @@ function FeedSettingsSheet({
     }
   }
 
+  /**
+   * Flips the verified-only filter at once and reverts it if saving fails.
+   */
   async function toggleVerified() {
     if (saving) return;
     const next = !verifiedOnly;
@@ -212,6 +237,9 @@ function FeedSettingsSheet({
     if (!saved) onVerifiedOnlyChange?.(!next);
   }
 
+  /**
+   * Validates and saves the open editor, or closes the sheet from the menu.
+   */
   function handleDone() {
     if (panel === 'menu') {
       onClose();
@@ -240,11 +268,11 @@ function FeedSettingsSheet({
     }
 
     if (
-      agePreferences.min < 18 ||
-      agePreferences.max > 60 ||
+      agePreferences.min < AGE_FILTER_MIN ||
+      agePreferences.max > AGE_FILTER_MAX ||
       agePreferences.min > agePreferences.max
     ) {
-      setError('Use an age range between 18 and 60.');
+      setError(`Use an age range between ${AGE_FILTER_MIN} and ${AGE_FILTER_MAX}.`);
       return;
     }
     void savePayload({
@@ -252,12 +280,19 @@ function FeedSettingsSheet({
     });
   }
 
+  /**
+   * Drills into a filter editor.
+   * @param next - Filter to edit.
+   */
   function openPanel(next: FeedFilterId) {
     setPaneDirection('forward');
     setError('');
     setPanel(next);
   }
 
+  /**
+   * Returns to the menu, or closes the sheet from the menu.
+   */
   function handleBack() {
     if (panel === 'menu') {
       onClose();
@@ -420,8 +455,8 @@ function FeedSettingsSheet({
                 <RangeStep
                   value={agePreferences}
                   onChange={setAgePreferences}
-                  minBound={18}
-                  maxBound={60}
+                  minBound={AGE_FILTER_MIN}
+                  maxBound={AGE_FILTER_MAX}
                   minLabel="Minimum age"
                   maxLabel="Maximum age"
                 />

@@ -13,6 +13,7 @@ Full details live in `WORKFLOW.md` at the project root. Read it at the start of 
 - **DO NOT** refactor, optimize, or fix anything outside the current ticket's scope
 - **CONTINUE after opening a PR** — do not wait for user permission to merge, deploy, or smoke-test. Merge into `padpal-v2` only after the PR's `typecheck` and `test` checks have finished and passed, then redeploy, smoke-test live, mark Done, and start the next assigned ticket unless the user explicitly says to wait. A pending check is not a pass. Do not push commits directly to `padpal-v2`. CI: https://github.com/HiyabW/padpal/actions/workflows/ci.yml
 - 1 Jira ticket = 1 feature branch = multiple atomic commits
+- **ALWAYS** run the `padpal-cleanup`, `padpal-lint` and `padpal-test` skills (`.claude/skills/`) on your changes before opening every PR
 
 ## Jira
 

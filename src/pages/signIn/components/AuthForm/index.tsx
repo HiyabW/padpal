@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Log in / sign up form with phone or username login, inline validation
+ * and a show-password toggle.
+ */
+
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FormField, PrimaryButton, TextInput } from '../../../../components/ui';
@@ -10,6 +15,15 @@ type PasswordToggleProps = {
 
 type LoginMethod = 'phone' | 'username';
 
+const PHONE_SYMBOLS = /[-’/`~!#*$@_%+=.,^&(){}[\]|;:”<>?\\]/;
+const US_PHONE_DIGITS = 10;
+const MIN_PASSWORD_LENGTH = 5;
+
+/**
+ * Eye button that shows or hides the password.
+ * @param props - visible flag and onToggle.
+ * @returns The toggle button.
+ */
 function PasswordToggle({ visible, onToggle }: PasswordToggleProps) {
   return (
     <button
@@ -42,12 +56,17 @@ function PasswordToggle({ visible, onToggle }: PasswordToggleProps) {
   );
 }
 
+/**
+ * Whether a phone number is 10 digits with no letters or symbols and no leading 0.
+ * @param phone - Phone number as typed.
+ * @returns True when valid.
+ */
 function isValidPhone(phone: string) {
   return (
     Boolean(phone) &&
     !/[a-zA-Z]/.test(phone) &&
-    !/[-’/`~!#*$@_%+=.,^&(){}[\]|;:”<>?\\]/g.test(phone) &&
-    phone.length === 10 &&
+    !PHONE_SYMBOLS.test(phone) &&
+    phone.length === US_PHONE_DIGITS &&
     phone.at(0) !== '0'
   );
 }
@@ -69,6 +88,11 @@ export type AuthFormProps = {
   onSubmit: (payload: AuthSubmitPayload) => void;
 };
 
+/**
+ * Auth form for either mode; validates before calling onSubmit.
+ * @param props - Mode, loading and error state, and the back, toggle and submit handlers.
+ * @returns The form.
+ */
 function AuthForm({
   isSignIn,
   isLoading,
@@ -89,6 +113,9 @@ function AuthForm({
   const [passwordError, setPasswordError] = useState('');
   const [phoneError, setPhoneError] = useState('');
 
+  /**
+   * Checks every field for the current mode, shows errors, and submits when all pass.
+   */
   const validate = () => {
     let valid = true;
 
@@ -96,7 +123,7 @@ function AuthForm({
       if (loginMethod === 'phone') {
         if (!isValidPhone(loginPhone)) {
           setLoginError(
-            /[-’/`~!#*$@_%+=.,^&(){}[\]|;:”<>?\\]/g.test(loginPhone)
+            PHONE_SYMBOLS.test(loginPhone)
               ? 'Please only include numbers.'
               : 'Please enter a valid phone number.'
           );
@@ -115,7 +142,7 @@ function AuthForm({
         !name ||
         name.length < 2 ||
         /\d/g.test(name) ||
-        /[-’/`~!#*$@_%+=.,^&(){}[\]|;:”<>?\\]/g.test(name) ||
+        PHONE_SYMBOLS.test(name) ||
         /\p{Emoji}/u.test(name)
       ) {
         setNameError('Please enter a valid name.');
@@ -126,7 +153,7 @@ function AuthForm({
 
       if (!isValidPhone(phone)) {
         setPhoneError(
-          /[-’/`~!#*$@_%+=.,^&(){}[\]|;:”<>?\\]/g.test(phone)
+          PHONE_SYMBOLS.test(phone)
             ? 'Please only include numbers.'
             : 'Please enter a valid phone number.'
         );
@@ -136,8 +163,8 @@ function AuthForm({
       }
     }
 
-    if (!password || password.length < 5) {
-      setPasswordError('Password must be at least 5 characters long.');
+    if (!password || password.length < MIN_PASSWORD_LENGTH) {
+      setPasswordError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
       valid = false;
     } else {
       setPasswordError('');

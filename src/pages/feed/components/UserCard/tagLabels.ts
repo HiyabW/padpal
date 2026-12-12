@@ -1,5 +1,5 @@
 /**
- * Map lifestyle survey answers → emoji pills for the home card (KAN-9).
+ * @fileoverview Map lifestyle survey answers → emoji pills for the home card (KAN-9).
  * Only emits tags when the underlying field is present.
  */
 
@@ -36,6 +36,11 @@ const GENDER: Record<string, string> = {
   'Non binary': '⚧ Nonbinary',
 };
 
+/**
+ * Lifestyle pills for a card: zodiac first, then gender, cleanliness, smoking, guests and pets.
+ * @param user - Survey answers and birthday.
+ * @returns The tags for answers that are present.
+ */
 export function lifestyleTagsFromUser(user: {
   cleanlinessPreferences?: string;
   smokerPreferences?: string;
@@ -91,7 +96,11 @@ const HOBBY_EMOJI: Record<string, string> = {
   reading: '📚',
 };
 
-/** Strip leading emoji / pictographs so "👗 Fashion" matches "Fashion". */
+/**
+ * Strips leading emoji / pictographs so "👗 Fashion" matches "Fashion".
+ * @param hobby - Hobby label.
+ * @returns The lower-case match key.
+ */
 export function hobbyMatchKey(hobby: string): string {
   return hobby
     .replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '')
@@ -99,7 +108,11 @@ export function hobbyMatchKey(hobby: string): string {
     .toLowerCase();
 }
 
-/** Normalize API hobby payloads (string[] or { label }[]) into display labels. */
+/**
+ * Normalizes API hobby payloads (string[] or { label }[]) into display labels.
+ * @param raw - Hobbies from the API.
+ * @returns The labels.
+ */
 export function normalizeHobbyList(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const out: string[] = [];
@@ -119,6 +132,14 @@ export function normalizeHobbyList(raw: unknown): string[] {
   return out;
 }
 
+const MAX_SHARED_HOBBIES = 4;
+
+/**
+ * Hobbies the candidate shares with the viewer, in the candidate's order.
+ * @param theirs - Candidate's hobbies.
+ * @param ours - Viewer's hobbies.
+ * @returns Up to MAX_SHARED_HOBBIES shared hobbies.
+ */
 export function sharedHobbyTags(
   theirs: string[] | undefined,
   ours: string[] | undefined
@@ -134,12 +155,16 @@ export function sharedHobbyTags(
     if (!mine.has(key) || seen.has(key)) continue;
     seen.add(key);
     matched.push(hobby);
-    if (matched.length >= 4) break;
+    if (matched.length >= MAX_SHARED_HOBBIES) break;
   }
   return matched;
 }
 
-/** Format a hobby for the shared-interest chip, e.g. "👗 fashion". */
+/**
+ * Formats a hobby for the shared-interest chip, e.g. "👗 fashion".
+ * @param hobby - Hobby label.
+ * @returns The chip label.
+ */
 export function hobbyChipLabel(hobby: string): string {
   const key = hobbyMatchKey(hobby);
   const emoji = HOBBY_EMOJI[key];
@@ -152,8 +177,9 @@ export function hobbyChipLabel(hobby: string): string {
 }
 
 /**
- * Split "🧼 Very Clean" / "♀ Woman" into icon + text so flex can center them.
- * Returns icon: undefined when the label has no leading glyph.
+ * Splits "🧼 Very Clean" / "♀ Woman" into icon and text so flex can center them.
+ * @param label - Tag label.
+ * @returns The icon (undefined when there is no leading glyph) and text.
  */
 export function splitLeadingIcon(label: string): { icon?: string; text: string } {
   const trimmed = label.trim();
@@ -167,6 +193,11 @@ export function splitLeadingIcon(label: string): { icon?: string; text: string }
 
 const NEW_HERE_MS = 30 * 24 * 60 * 60 * 1000;
 
+/**
+ * Parses a Date, ISO string or epoch number.
+ * @param value - Raw value.
+ * @returns The date, or null when invalid.
+ */
 function dateFromUnknown(value: unknown): Date | null {
   if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
   if (typeof value === 'string' || typeof value === 'number') {
@@ -176,7 +207,11 @@ function dateFromUnknown(value: unknown): Date | null {
   return null;
 }
 
-/** Mongo ObjectId timestamp (first 4 bytes) when createdAt is missing. */
+/**
+ * Mongo ObjectId timestamp (first 4 bytes), used when createdAt is missing.
+ * @param id - ObjectId as a string, `{ $oid }` or object.
+ * @returns The creation date, or null when the id isn't an ObjectId.
+ */
 export function createdAtFromObjectId(id: unknown): Date | null {
   const raw =
     typeof id === 'string'
@@ -192,7 +227,12 @@ export function createdAtFromObjectId(id: unknown): Date | null {
   return new Date(seconds * 1000);
 }
 
-/** True when the account is under 30 days old (or explicitly flagged). */
+/**
+ * True when the account is under 30 days old (or explicitly flagged).
+ * @param user - Join/creation fields and any explicit new flags.
+ * @param nowMs - Current time in epoch ms.
+ * @returns Whether to show the "New here" badge.
+ */
 export function isAccountNewHere(
   user: {
     joinedAt?: unknown;
@@ -214,11 +254,20 @@ export function isAccountNewHere(
   return nowMs - created.getTime() < NEW_HERE_MS;
 }
 
-/** Verified badge next to name and age. Only the server flag counts. */
+/**
+ * Verified badge next to name and age. Only the server flag counts.
+ * @param user - Candidate.
+ * @returns True when verified.
+ */
 export function showVerifiedBadge(user: { isVerified?: boolean }): boolean {
   return user.isVerified === true;
 }
 
+/**
+ * Age in whole years from a birthday, or the value itself when it is already a number.
+ * @param birthdayStr - Birthday string or numeric age.
+ * @returns The age, or null when unknown.
+ */
 export function ageFromBirthday(birthdayStr: string | undefined): number | null {
   if (!birthdayStr) return null;
   const today = new Date();
@@ -260,8 +309,10 @@ const ZODIAC_SIGNS: Array<{
 ];
 
 /**
- * Parse month/day from feed birthday payloads.
+ * Parses month/day from feed birthday payloads.
  * Prefers YYYY-MM-DD calendar parts so UTC midnight does not shift the day.
+ * @param birthdayStr - Birthday string.
+ * @returns Month (1-12) and day, or null when unknown.
  */
 export function monthDayFromBirthday(
   birthdayStr: string | undefined
@@ -285,7 +336,11 @@ export function monthDayFromBirthday(
   return { month: parsed.getMonth() + 1, day: parsed.getDate() };
 }
 
-/** Map a birthday string to a zodiac badge label, or null when unknown. */
+/**
+ * Maps a birthday string to a zodiac badge.
+ * @param birthdayStr - Birthday string.
+ * @returns The badge, or null when unknown.
+ */
 export function zodiacFromBirthday(
   birthdayStr: string | undefined
 ): ZodiacBadge | null {
@@ -312,7 +367,11 @@ export type ProfilePrompt = {
   emoji?: string;
 };
 
-/** Normalize optional prompt payloads from the API. */
+/**
+ * Normalizes optional prompt payloads from the API.
+ * @param raw - Prompts from the API.
+ * @returns Prompts with both a question and an answer.
+ */
 export function normalizePrompts(raw: unknown): ProfilePrompt[] {
   if (!Array.isArray(raw)) return [];
   const out: ProfilePrompt[] = [];

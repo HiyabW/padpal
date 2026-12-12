@@ -1,8 +1,14 @@
+/**
+ * @fileoverview Username availability lookup used by onboarding and profile settings.
+ */
+
 import { apiFetch } from './client';
 
 /**
- * KAN-104: GET /auth/username/available?username=
- * Returns true when available; false when taken. Throws on transport/API errors.
+ * Checks whether a username is free (KAN-104), ignoring a leading `@` and case.
+ * @param username - Username as typed by the user.
+ * @returns True when available, false when taken.
+ * @throws Error when the request fails.
  */
 export async function checkUsernameAvailable(username: string): Promise<boolean> {
   const normalized = username.replace(/^@/, '').toLowerCase().trim();
