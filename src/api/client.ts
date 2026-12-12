@@ -1,11 +1,20 @@
 import { updateChatSocketAuth } from './socket';
 import { appNavigate } from '../navigation';
+import {
+  applyNativeAuthHeaders,
+  clearNativeTokens,
+  getNativeRefreshToken,
+  storeNativeTokens,
+  usesNativeAuth,
+} from './nativeAuth';
 import type { ApiErrorBody, ApiFetchOptions } from './types';
 
 // DefinePlugin inlines this at build time; a `typeof process` guard always failed in browsers.
 export const baseURL = process.env.REACT_APP_API_URL || 'http://localhost:3007';
 
 const AUTH_PATHS_NO_REFRESH = ['/auth/login', '/auth/register', '/auth/refreshToken'];
+const TOKEN_ISSUING_PATHS = ['/auth/login', '/auth/register'];
+const SESSION_ENDING_PATHS = ['/auth/logout', '/auth/deleteAccount'];
 
 export class ApiError extends Error {
   status?: number;
@@ -84,15 +93,39 @@ async function throwIfNotOk(response: Response, path: string): Promise<Response>
 
 async function refreshAccessToken(): Promise<boolean> {
   try {
+    const native = usesNativeAuth();
+    const headers = new Headers();
+    applyNativeAuthHeaders(headers);
+    headers.delete('Authorization');
+    if (native) headers.set('Content-Type', 'application/json');
     const res = await fetch(`${baseURL}/auth/refreshToken`, {
       method: 'POST',
       credentials: 'include',
+      headers,
+      body: native ? JSON.stringify({ refreshToken: getNativeRefreshToken() }) : undefined,
     });
     if (!res.ok) throw new Error('Refresh failed');
+    if (native) storeNativeTokens(await res.json());
     updateChatSocketAuth();
     return true;
   } catch {
+    clearNativeTokens();
     return false;
+  }
+}
+
+async function captureNativeTokens(res: Response, path: string): Promise<void> {
+  if (!usesNativeAuth()) return;
+  const pathname = path.split('?')[0];
+  if (res.ok && TOKEN_ISSUING_PATHS.includes(pathname)) {
+    try {
+      storeNativeTokens(await res.clone().json());
+    } catch {
+      // Non-JSON body: nothing to store.
+    }
+  }
+  if (SESSION_ENDING_PATHS.includes(pathname)) {
+    clearNativeTokens();
   }
 }
 
@@ -109,6 +142,8 @@ function buildHeaders(options: ApiFetchOptions): Headers {
   if (isFormData) {
     headers.delete('Content-Type');
   }
+
+  applyNativeAuthHeaders(headers);
 
   return headers;
 }
@@ -137,10 +172,11 @@ export async function apiFetch(path: string, options: ApiFetchOptions = {}): Pro
     res = await fetch(`${baseURL}${normalizedPath}`, {
       ...options,
       credentials: 'include',
-      headers,
+      headers: buildHeaders(options),
     });
   }
 
+  await captureNativeTokens(res, normalizedPath);
   return throwIfNotOk(res, normalizedPath);
 }
 
