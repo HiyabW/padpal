@@ -15,8 +15,20 @@ type TabConfig = {
   id: TabId;
   label: string;
   path: string;
-  match: (pathname: string) => boolean;
+  match: (pathname: string, search: URLSearchParams, userId?: string) => boolean;
 };
+
+function isOwnProfilePath(
+  pathname: string,
+  search: URLSearchParams,
+  userId?: string
+) {
+  if (pathname !== '/viewProfile') return false;
+  if (search.get('as') === 'other') return false;
+  const id = search.get('id');
+  if (!id || id === 'undefined') return true;
+  return Boolean(userId) && id === userId;
+}
 
 const TABS: TabConfig[] = [
   { id: 'home', label: 'Home', path: '/feed', match: (p) => p === '/feed' },
@@ -25,7 +37,7 @@ const TABS: TabConfig[] = [
     id: 'profile',
     label: 'Profile',
     path: '/viewProfile',
-    match: (p) => p === '/viewProfile',
+    match: isOwnProfilePath,
   },
 ];
 
@@ -50,7 +62,10 @@ function BottomNavBar({ showChatBadge = false }: BottomNavBarProps) {
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
   const [indicatorX, setIndicatorX] = useState(0);
 
-  const activeTab = TABS.find((t) => t.match(location.pathname))?.id ?? 'home';
+  const search = new URLSearchParams(location.search);
+  const userId = user?.id ? String(user.id) : undefined;
+  const matchedTab = TABS.find((t) => t.match(location.pathname, search, userId))?.id;
+  const activeTab = matchedTab ?? 'home';
 
   const moveIndicator = useCallback(() => {
     const btn = tabRefs.current[activeTab];
@@ -84,7 +99,7 @@ function BottomNavBar({ showChatBadge = false }: BottomNavBarProps) {
       triggerSpring();
       return;
     }
-    if (tab.id === activeTab) return;
+    if (tab.id === matchedTab) return;
     if (tab.id === 'profile') {
       if (!user?.id) return;
       navigate(`/viewProfile?id=${user.id}`);
@@ -100,10 +115,13 @@ function BottomNavBar({ showChatBadge = false }: BottomNavBarProps) {
         <div
           className="pp-bottom-nav__indicator"
           aria-hidden="true"
-          style={{ transform: `translateX(${indicatorX}px)` }}
+          style={{
+            transform: `translateX(${indicatorX}px)`,
+            opacity: matchedTab ? 1 : 0,
+          }}
         />
         {TABS.map((tab) => {
-          const isActive = tab.id === activeTab;
+          const isActive = tab.id === matchedTab;
           const Icon = isActive ? ICONS[tab.id].filled : ICONS[tab.id].outlined;
           const chatLabel =
             tab.id === 'chat' && showChatBadge ? 'Chat, unread messages' : tab.label;
