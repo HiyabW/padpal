@@ -13,6 +13,7 @@ import {
   useSwipeGesture,
 } from "../../../../components/swipe";
 import UserCardContent from "./UserCardContent";
+import { useNoTopOverscroll } from "./useNoTopOverscroll";
 import { FeedCoachHand, type FeedCoachPhase } from "../FeedSwipeCoach";
 import "./styles.css";
 import type { FeedImageEntry, FeedUser, FeedUsersMap, MatchPreview } from "../../../../types/feed";
@@ -75,6 +76,7 @@ const UserCard = ({
   }, []);
   const stackRotateOffset = isViewProfile ? 0 : stackRotateOffsetProp;
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  useNoTopOverscroll(scrollRef);
 
   const handleSwipe = useCallback(
     (isAMatch: boolean) => {

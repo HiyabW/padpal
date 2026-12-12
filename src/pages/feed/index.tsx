@@ -11,6 +11,7 @@ import { queryKeys } from "../../api/queryClient";
 import {
   FEED_STALE_MS,
   fetchFeed,
+  fetchFreshFeed,
   fetchOwnProfile,
   type FeedData,
 } from "../../api/queries";
@@ -38,6 +39,9 @@ import { FeedSkeleton } from "../../components/skeleton";
 import { normalizeHobbyList } from "./components/UserCard/tagLabels";
 import { filterVerifiedUsers } from "./components/feedPreferenceHelpers";
 import { useFeedNextPage } from "./feedPaging";
+import { markSwiped, withoutSwiped } from "./sessionSwipes";
+import { PULL_THRESHOLD_PX, usePullToRefresh } from "./usePullToRefresh";
+import CircularProgress from "@mui/material/CircularProgress";
 import type {
   FeedImagesMap,
   FeedUser,
@@ -103,6 +107,7 @@ const Feed = () => {
     queryFn: fetchFeed,
     enabled: queriesEnabled,
     staleTime: FEED_STALE_MS,
+    refetchOnWindowFocus: true,
   });
   const ownProfileQuery = useQuery({
     queryKey: queryKeys.ownProfile(userId),
@@ -118,6 +123,7 @@ const Feed = () => {
   const [coachPhase, setCoachPhase] = React.useState<FeedCoachPhase>("right");
   /** Mutated every scroll sample — FeedChrome reads this via rAF (no re-renders). */
   const scrollProgressRef = React.useRef(0);
+  const feedRef = React.useRef<HTMLDivElement | null>(null);
 
   const queueSwipeCoach = useCallback(() => {
     if (previewMode) return;
@@ -143,8 +149,11 @@ const Feed = () => {
   }, []);
 
   const users: FeedUsersMap = useMemo(
-    () => (previewMode ? { [PREVIEW_USER.email]: PREVIEW_USER } : feedQuery.data?.users ?? {}),
-    [previewMode, feedQuery.data?.users]
+    () =>
+      previewMode
+        ? { [PREVIEW_USER.email]: PREVIEW_USER }
+        : withoutSwiped(userId, feedQuery.data?.users ?? {}),
+    [previewMode, userId, feedQuery.data?.users]
   );
   const images: FeedImagesMap = useMemo(
     () => (previewMode ? { [PREVIEW_USER.email]: PREVIEW_IMAGES } : feedQuery.data?.images ?? {}),
@@ -167,6 +176,10 @@ const Feed = () => {
       queryClient.setQueryData<FeedData>(queryKeys.feed(userId), (prev) => {
         if (!prev) return prev;
         const nextUsers = typeof action === "function" ? action(prev.users) : action;
+        markSwiped(
+          userId,
+          Object.keys(prev.users).filter((email) => !(email in nextUsers))
+        );
         return { ...prev, users: nextUsers };
       });
     },
@@ -176,6 +189,25 @@ const Feed = () => {
   const reloadFeedCandidates = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.feed(userId) });
   }, [queryClient, userId]);
+
+  const refreshFeed = useCallback(async () => {
+    const fresh = await fetchFreshFeed();
+    queryClient.setQueryData<FeedData>(queryKeys.feed(userId), fresh);
+  }, [queryClient, userId]);
+
+  const pull = usePullToRefresh({
+    containerRef: feedRef,
+    enabled:
+      queriesEnabled &&
+      loaded &&
+      !settingsOpen &&
+      !match &&
+      !introOpen &&
+      !coachOpen &&
+      !open,
+    onRefresh: refreshFeed,
+  });
+  const pullProgress = Math.min(1, pull.distance / PULL_THRESHOLD_PX);
 
   const feedUpdatedAt = feedQuery.dataUpdatedAt;
   useEffect(() => {
@@ -302,7 +334,11 @@ const Feed = () => {
   }, [frontKey]);
 
   return (
-    <div className="feed">
+    <div
+      ref={feedRef}
+      className={`feed${pull.distance > 0 && !pull.refreshing ? " feed--pulling" : ""}`}
+      style={{ "--pp-feed-pull": `${pull.distance}px` } as React.CSSProperties}
+    >
       <MatchOverlay
         open={Boolean(match && currPfp)}
         currentUser={{ image: currPfp ?? "" }}
@@ -345,6 +381,24 @@ const Feed = () => {
             progressRef={scrollProgressRef}
             onOpenSettings={() => setSettingsOpen(true)}
           />
+
+          <div className="pp-feed-ptr" aria-hidden={!pull.refreshing}>
+            {pull.distance > 0 || pull.refreshing ? (
+              <div
+                className="pp-feed-ptr__spinner"
+                role={pull.refreshing ? "status" : undefined}
+                aria-label={pull.refreshing ? "Refreshing feed" : undefined}
+                style={{ opacity: pull.refreshing ? 1 : pullProgress }}
+              >
+                <CircularProgress
+                  size={24}
+                  color="inherit"
+                  variant={pull.refreshing ? "indeterminate" : "determinate"}
+                  value={pullProgress * 100}
+                />
+              </div>
+            ) : null}
+          </div>
 
           <FeedStack
             items={userCards}
