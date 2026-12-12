@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Floating circular avatar bubble used by the match overlay.
+ */
+
 import React, { memo, type CSSProperties } from 'react';
 import './GlassBubble.css';
 
@@ -17,6 +21,11 @@ type BubblePhotoProps = {
   className?: string;
 };
 
+/**
+ * Eagerly loaded square photo inside a bubble.
+ * @param props - Image src and optional className.
+ * @returns The image element.
+ */
 function BubblePhoto({ src, className }: BubblePhotoProps) {
   return (
     <img

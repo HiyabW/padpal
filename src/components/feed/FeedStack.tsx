@@ -1,7 +1,16 @@
+/**
+ * @fileoverview Card stack for the feed: renders the last few items as a stack with only the
+ * front card interactive, plus loading and empty states.
+ */
+
 import React, { useMemo, type ReactNode } from 'react';
 import { getStackRotateOffset, VISIBLE_STACK_DEPTH } from './getStackRotateOffset';
 import './FeedStack.css';
 
+/**
+ * Empty state shown when the feed has no more candidates.
+ * @returns The empty-state block.
+ */
 function DefaultEmpty() {
   return (
     <div className="pp-feed-stack__empty">
@@ -29,6 +38,11 @@ type FeedStackProps<T = unknown> = {
   className?: string;
 };
 
+/**
+ * Renders the visible top of the card stack.
+ * @param props - Items, renderCard, loading/empty flags and their optional slots, extra className.
+ * @returns The stack, the loading slot, or the empty state.
+ */
 function FeedStack<T = unknown>({
   items = [],
   isLoading = false,

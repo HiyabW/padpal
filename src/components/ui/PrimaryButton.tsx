@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Design-system button with primary, secondary and ghost variants and a loading spinner.
+ */
+
 import React, { type ButtonHTMLAttributes, type ReactNode } from 'react';
 import './PrimaryButton.css';
 
@@ -11,6 +15,11 @@ export type PrimaryButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, '
   loading?: boolean;
 };
 
+/**
+ * Button that disables itself and shows a spinner while loading.
+ * @param props - variant, fullWidth, loading and any native button props.
+ * @returns The button.
+ */
 const PrimaryButton = ({
   children,
   variant = 'primary',

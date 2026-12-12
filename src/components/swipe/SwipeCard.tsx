@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Draggable feed card: wires useSwipeGesture's drag props onto the front card.
+ */
+
 import React, { type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import type { SwipeGestureResult } from './useSwipeGesture';
@@ -13,6 +17,17 @@ type SwipeCardProps = {
   scaleWhenStacked?: boolean;
 };
 
+/**
+ * Leaves framer-motion's drag transform off the card; useSwipeGesture moves the outer shell instead.
+ * @returns An empty transform.
+ */
+const stripDragTransform = () => '';
+
+/**
+ * One card in the swipe stack. Only the front card is draggable; stacked cards shrink slightly.
+ * @param props - Gesture from useSwipeGesture, isStacked, dragEnabled, scaleWhenStacked, className and children.
+ * @returns The animated card.
+ */
 const SwipeCard = ({
   gesture,
   isStacked = false,
@@ -30,8 +45,6 @@ const SwipeCard = ({
   ]
     .filter(Boolean)
     .join(' ');
-
-  const stripDragTransform = () => '';
 
   return (
     <motion.div

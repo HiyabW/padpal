@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Labelled form field wrapper that wires id, aria-invalid and aria-describedby
+ * onto its control and shows error or helper text.
+ */
+
 import React, { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import './FormField.css';
 
@@ -12,6 +17,11 @@ export type FormFieldProps = {
   children?: ReactNode;
 };
 
+/**
+ * Label, optional subtitle, the control, and error/helper text.
+ * @param props - id, label, labelSize, subtitle, error, helper, className and the control as children.
+ * @returns The field.
+ */
 const FormField = ({
   id,
   label,
