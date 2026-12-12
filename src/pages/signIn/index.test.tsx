@@ -104,6 +104,10 @@ describe('SignIn landing (KAN-10 / KAN-150)', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/survey', { replace: true });
     });
     expect(sessionStorage.getItem('padpal.signupOtpHandoff')).toContain('6619772543');
+    expect(mockSendPhoneCode).toHaveBeenCalledTimes(1);
+    expect(mockSendPhoneCode.mock.invocationCallOrder[0]).toBeLessThan(
+      mockRefreshUser.mock.invocationCallOrder[0]
+    );
   });
 
   test('Log In phone segment submits phone via apiFetch', async () => {
